@@ -9,6 +9,8 @@ obj/
 .deploy/
 .plan/
 .reports/
+.venv/
+.tools/
 
 TASKS.md
 .release/
