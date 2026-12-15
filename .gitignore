@@ -7,6 +7,8 @@ obj/
 .tmp/
 .vscode/
 .deploy/
+.plan/
+.reports/
 
 TASKS.md
 .release/
