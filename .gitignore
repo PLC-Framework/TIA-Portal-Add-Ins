@@ -11,6 +11,7 @@ obj/
 .reports/
 .venv/
 .tools/
+.memory/
 
 TASKS.md
 .release/
