@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Worth knowing before you write: **`CLAUDE.md` in the repository root is a decision record** — what was chosen, what was rejected, and why. Several obvious-looking ideas are already in there with the reason they were turned down, and a few were turned down on reasoning that later proved wrong. Either way it is a better starting point than a blank box.
+        Worth knowing before you write: **`docs/decisions.md` is a decision record** — what was chosen, what was rejected, and why. Several obvious-looking ideas are already in there with the reason they were turned down, and a few were turned down on reasoning that later proved wrong. Either way it is a better starting point than a blank box.
 
   - type: textarea
     id: problem
