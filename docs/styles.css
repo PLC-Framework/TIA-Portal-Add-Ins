@@ -18,6 +18,11 @@
   --edge: #d5dae1;
   --link: #b11a39;
   --code-bg: #eef1f5;
+  --diagram-bg: #ffffff;
+  --note: #0969da;
+  --important: #8250df;
+  --warning: #9a6700;
+  --caution: #d1242f;
   color-scheme: light;
 }
 
@@ -31,6 +36,12 @@
   --edge: #5a6473;
   --link: #f0798f;
   --code-bg: #333b47;
+  /* What the diagram filter below turns into --bg: measured, #1e252a against #1e232a. */
+  --diagram-bg: #d5dce1;
+  --note: #4493f8;
+  --important: #ab7df8;
+  --warning: #d29922;
+  --caution: #f85149;
   color-scheme: dark;
 }
 
@@ -324,6 +335,33 @@ blockquote > :last-child {
   margin-bottom: 0;
 }
 
+/* An alert (a note, a warning...) is a quote with a title, coloured by its kind as GitHub does. */
+blockquote.alert {
+  border-left-color: var(--alert);
+}
+
+.alert-title {
+  margin-bottom: 0.25rem;
+  color: var(--alert);
+  font-weight: 600;
+}
+
+.alert-note {
+  --alert: var(--note);
+}
+
+.alert-important {
+  --alert: var(--important);
+}
+
+.alert-warning {
+  --alert: var(--warning);
+}
+
+.alert-caution {
+  --alert: var(--caution);
+}
+
 img {
   max-width: 100%;
 }
@@ -332,7 +370,7 @@ img {
 img.diagram {
   display: block;
   margin: 1rem 0;
-  background: #ffffff;
+  background: var(--diagram-bg);
 }
 
 :root[data-theme="dark"] img.diagram {
