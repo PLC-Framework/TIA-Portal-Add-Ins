@@ -20,7 +20,7 @@ namespace Core.Checks
     /// member is checked by its own name with its parents recorded beside it.
     ///
     /// Pure, and reading only: it is handed a stream and returns rows. The format it reads is
-    /// written down in docs/reference/S7-exports.md, measured off real exports of both TIA
+    /// written down in docs/index.html#s7-exports, measured off real exports of both TIA
     /// versions rather than taken from documentation.
     ///
     /// Two rules decide what comes back, and both are read off the file's shape rather than

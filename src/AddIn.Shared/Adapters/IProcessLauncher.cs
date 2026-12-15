@@ -41,8 +41,9 @@ namespace AddIn.Shared.Adapters
         ///
         /// **The work is a delegate rather than the caller keeping a handle, and that is not
         /// a style choice**: an Add-In may not hold a Siemens engineering object in a field,
-        /// and the Publisher refuses to package one that does - see the note in docs/decisions.md.
-        /// Passing the work inwards keeps the process a local variable of the adapter.
+        /// and the Publisher refuses to package one that does - see "The Publisher inspects
+        /// the assembly" in docs/index.html#openness-notes. Passing the work inwards keeps the
+        /// process a local variable of the adapter.
         ///
         /// A payload of null closes the input with nothing in it, which tells the child the
         /// run produced no report rather than leaving it waiting for one.

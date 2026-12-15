@@ -31,7 +31,7 @@ namespace Core.Repo.PlcProject
     /// project happens to be edited in. The first non-empty one wins.
     ///
     /// Pure and reading only, like <see cref="Core.Checks.SimaticMlInterface"/> beside it, and
-    /// the format it reads is written down in docs/reference/S7-exports.md.
+    /// the format it reads is written down in docs/index.html#s7-exports.
     /// </summary>
     public static class SimaticMlTitle
     {
