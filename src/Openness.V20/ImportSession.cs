@@ -104,6 +104,13 @@ namespace Openness
 
             ImportFile what = file.File;
 
+            // Decided before TIA is touched: a source with no names meets nothing in the search
+            // below, and TIA generates over whatever is there without a word.
+            if (what.DeclaresUnknown && !file.UnknownAccepted)
+                return FileImport.Refused(what,
+                    "What it declares could not be read, so you were never asked whether it may overwrite " +
+                    "what the PLC has, and nothing was written.");
+
             Scope scope = Resolve(place, out string problem);
 
             if (scope == null) return FileImport.Refused(what, problem);

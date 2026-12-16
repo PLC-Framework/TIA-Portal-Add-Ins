@@ -45,11 +45,20 @@ namespace Core.Imports
         public IReadOnlyList<DeclaredObject> Objects { get; }
 
         /// <summary>
-        /// Why the objects inside could not be read, or null. **Not a refusal**: the file is
-        /// still imported, and whether it goes in is TIA's to say. What is lost is knowing
-        /// beforehand whether it would overwrite something.
+        /// Why the objects inside could not be read, or null. **Not a refusal**: the file is a
+        /// unit like any other. What is lost is knowing beforehand whether it would overwrite
+        /// something, so a source with a problem <see cref="DeclaresUnknown"/> and needs the
+        /// operator's yes to go in.
         /// </summary>
         public string Problem { get; }
+
+        /// <summary>
+        /// A source whose declarations could not be read, or that declares nothing: **what it
+        /// would overwrite is not known**, so it never goes in without the operator's explicit
+        /// yes. SimaticML and SIMATIC SD are not this: without a yes they go in with
+        /// <c>None</c>, and TIA refuses what is already there.
+        /// </summary>
+        public bool DeclaresUnknown => Format == ImportFormat.Source && Objects.Count == 0;
 
         /// <summary>
         /// Where the file goes in the order: the earliest its objects need. A source holding a
