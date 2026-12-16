@@ -21,6 +21,7 @@
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="Scriban" Version="7.5.0" />
+    <PackageReference Include="System.Text.Json" Version="11.0.0-rc.3.26522.148" />
   </ItemGroup>
 
   <ItemGroup>
