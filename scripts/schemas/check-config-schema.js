@@ -9,12 +9,12 @@
 // validators, and the schema. Add a type to a closed set in CodingStyleValidator.cs and the
 // schema does not follow on its own - this is what turns that drift into a failing run.
 //
-// ajv is resolved from OUTSIDE the repo, on purpose: this is a .NET solution and a
-// node_modules\ inside it would be the only one, kept alive by a single test. Install it
-// wherever you keep scratch tooling and point NODE_PATH at it:
+// ajv is installed into .vnode\ at the repository root, which git ignores: this is a .NET
+// solution and a versioned node_modules\ would be the only one, kept alive by a single test.
+// From the root:
 //
-//     npm install --prefix %TEMP%\plcfw-tools ajv@8
-//     set NODE_PATH=%TEMP%\plcfw-tools\node_modules
+//     npm install --prefix .vnode ajv@8
+//     set NODE_PATH=%CD%\.vnode\node_modules
 //     node scripts\schemas\check-config-schema.js
 //
 // Newtonsoft.Json.Schema would have been the in-house choice - the repo already carries
