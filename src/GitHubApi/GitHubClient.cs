@@ -314,12 +314,19 @@ namespace GitHubApi
             return location;
         }
 
-        /// <summary>What the repository behind a redirect calls itself, or null.</summary>
+        /// <summary>
+        /// What the repository behind a redirect calls itself, or null.
+        ///
+        /// **Asked only on the configured host, and only over https**: the request carries the
+        /// token in the client's default headers, so a <c>Location</c> pointing anywhere else
+        /// would hand it over - in clear, if that is <c>http</c>. Anywhere else, the move is
+        /// still reported, without the new name.
+        /// </summary>
         private string NamedAt(Uri location)
         {
             Uri repository = RepositoryAt(location);
 
-            if (repository == null) return null;
+            if (repository == null || !SameServer(repository, _http.BaseAddress)) return null;
 
             try
             {
@@ -344,6 +351,17 @@ namespace GitHubApi
                 return null;
             }
         }
+
+        /// <summary>
+        /// Whether <paramref name="location"/> is https on the scheme, host and port of
+        /// <paramref name="api"/>. User information is not compared: it is not where a request
+        /// goes.
+        /// </summary>
+        private static bool SameServer(Uri location, Uri api) =>
+            location != null && location.IsAbsoluteUri &&
+            location.Scheme == Uri.UriSchemeHttps &&
+            Uri.Compare(location, api, UriComponents.SchemeAndServer, UriFormat.SafeUnescaped,
+                        StringComparison.OrdinalIgnoreCase) == 0;
 
         private HttpResponseMessage Send(HttpRequestMessage request)
         {
