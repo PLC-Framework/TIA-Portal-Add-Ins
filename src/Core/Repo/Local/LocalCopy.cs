@@ -128,7 +128,12 @@ namespace Core.Repo.Local
 
             foreach (string path in repositoryPaths ?? new string[0])
             {
-                if (string.IsNullOrWhiteSpace(path)) continue;
+                // Said, not skipped: a source asked for with no path is one the import will miss.
+                if (string.IsNullOrWhiteSpace(path))
+                {
+                    problems.Add("A source was asked for with no path, so nothing was brought down for it.");
+                    continue;
+                }
 
                 string refused = NodePath.Problem(path);
 

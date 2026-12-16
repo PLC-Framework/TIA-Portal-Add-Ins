@@ -96,10 +96,21 @@ namespace Core.Repo.PlcCore
             string tmp = RepoPaths.TmpFor(projectDirectory);
             List<string> paths = new List<string>();
 
-            foreach (Node node in nodes ?? new Node[0])
-                if (!string.IsNullOrWhiteSpace(node?.File)) paths.Add(node.File);
+            // A node with no file is named here, where its id is still known, rather than left
+            // out: the import would otherwise go ahead with its source missing and nothing said.
+            List<string> unnamed = new List<string>();
 
-            if (paths.Count == 0) return PlcCoreSourcesResult.Done(tmp, null, 0, 0, null);
+            foreach (Node node in nodes ?? new Node[0])
+            {
+                if (node == null) continue;
+
+                if (string.IsNullOrWhiteSpace(node.File))
+                    unnamed.Add("'" + (node.Id ?? node.Name) + "' has no file in core.json, so its source cannot be brought down.");
+                else
+                    paths.Add(node.File);
+            }
+
+            if (paths.Count == 0) return PlcCoreSourcesResult.Done(tmp, null, 0, 0, unnamed);
 
             if (origin.Local != null)
             {
@@ -107,7 +118,7 @@ namespace Core.Repo.PlcCore
 
                 return copied.IsRefused
                     ? PlcCoreSourcesResult.Refused(copied.Refusal)
-                    : PlcCoreSourcesResult.Done(tmp, null, copied.Files, 0, copied.Problems);
+                    : PlcCoreSourcesResult.Done(tmp, null, copied.Files, 0, With(unnamed, copied.Problems));
             }
 
             try
@@ -118,13 +129,23 @@ namespace Core.Repo.PlcCore
 
                     return fetched.IsRefused
                         ? PlcCoreSourcesResult.Refused(Explained(fetched.Refusal, origin))
-                        : PlcCoreSourcesResult.Done(tmp, fetched.Commit, fetched.Downloaded, fetched.Kept, fetched.Problems);
+                        : PlcCoreSourcesResult.Done(tmp, fetched.Commit, fetched.Downloaded, fetched.Kept, With(unnamed, fetched.Problems));
                 }
             }
             catch (Exception exception)
             {
                 return PlcCoreSourcesResult.Refused(Explained(exception.Message, origin));
             }
+        }
+
+        /// <summary>The nodes that had no file, then what the copy itself reported.</summary>
+        private static IReadOnlyList<string> With(List<string> unnamed, IReadOnlyList<string> problems)
+        {
+            if (unnamed.Count == 0) return problems;
+
+            if (problems != null) unnamed.AddRange(problems);
+
+            return unnamed;
         }
 
         private static PlcCoreRefreshResult FromLocal(string projectDirectory, LocalSource repository, List<string> notes)
