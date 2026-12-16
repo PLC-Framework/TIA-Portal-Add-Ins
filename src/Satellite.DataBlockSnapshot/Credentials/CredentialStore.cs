@@ -187,9 +187,9 @@ namespace Satellite.DataBlockSnapshot.Credentials
             string path = FilePath;
             Directory.CreateDirectory(Path.GetDirectoryName(path));
 
-            File.WriteAllText(path,
-                new JObject { ["entries"] = entries }.ToString(Formatting.Indented),
-                new UTF8Encoding(false));
+            string text = new JObject { ["entries"] = entries }.ToString(Formatting.Indented);
+
+            SafeFile.Write(path, temporary => File.WriteAllText(temporary, text, new UTF8Encoding(false)), refuseReadOnly: true);
         }
 
         private static string Protect(string password)

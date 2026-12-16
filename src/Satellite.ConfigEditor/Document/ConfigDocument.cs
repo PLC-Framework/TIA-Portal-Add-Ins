@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Text;
 
+using Core;
 using Core.Config;
 using Core.Config.Validation;
 
@@ -309,7 +310,7 @@ namespace Satellite.ConfigEditor.Document
 
                 // No BOM. Core's loader skips one when reading - it has to, because editors
                 // add them - but writing one would make this file need that workaround.
-                File.WriteAllText(Path, text, new UTF8Encoding(false));
+                SafeFile.Write(Path, temporary => File.WriteAllText(temporary, text, new UTF8Encoding(false)), refuseReadOnly: true);
 
                 _saved = text;
                 return null;
