@@ -1,10 +1,11 @@
+using System;
+using System.IO;
 using System.Windows;
 
 using Core.Logging;
 
 using Satellite.ConfigEditor.Document;
 using Satellite.ConfigEditor.Handoff;
-using Satellite.ConfigEditor.Startup;
 
 using UI.Shared;
 
@@ -32,18 +33,11 @@ namespace Satellite.ConfigEditor
 
             if (request.Problem != null) _log.Warn(request.Problem);
 
-            // One editor per TIA Portal - and the tie is worked out here rather than taken
-            // from the handoff, because the Add-In cannot read its own process id under
-            // partial trust. Started by hand there is no TIA parent, and the guard falls
-            // back to one editor per file, which is the half that actually prevents damage:
-            // two windows over one config.json lose each other's changes in silence.
-            // The same resolution the window uses - see ConfigLocation - so two windows
-            // over one file cannot each conclude they are alone.
-            string key = ParentProcess.InstanceKey(ConfigLocation.Resolve(request.ProjectDirectory), out string unknown);
-
-            if (unknown != null)
-                _log.Warn("the process that started this could not be read, so the guard is one editor per file " +
-                          "rather than one per TIA Portal - " + unknown);
+            // One editor per config.json, whoever starts it: two windows over one file lose
+            // each other's changes in silence. The same resolution the window uses - see
+            // ConfigLocation - so two windows over one file cannot each conclude they are alone,
+            // and made absolute, so neither can two spellings of one path.
+            string key = "file-" + SingleInstance.PathKey(Absolute(ConfigLocation.Resolve(request.ProjectDirectory)));
 
             if (!SingleInstance.Claim("ConfigEditor." + key))
             {
@@ -62,6 +56,26 @@ namespace Satellite.ConfigEditor
             _log.Dispose();
 
             base.OnExit(e);
+        }
+
+        /// <summary>
+        /// <paramref name="path"/> made absolute, its "." and ".." segments gone. As written when
+        /// Windows will not take it - the window then says why - and blank when there is none.
+        /// </summary>
+        private string Absolute(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return path;
+
+            try
+            {
+                return Path.GetFullPath(path);
+            }
+            catch (Exception exception)
+            {
+                _log.Warn("the configuration path could not be made absolute, so the guard keys on it as written - " +
+                          exception.Message);
+                return path;
+            }
         }
 
         /// <summary>An argument as the log should carry it, blank and absent reading alike.</summary>
