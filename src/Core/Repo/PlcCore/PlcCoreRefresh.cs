@@ -268,7 +268,7 @@ namespace Core.Repo.PlcCore
             if (MetadataValidator.SourceOf(loaded.Config.Metadata) == MetadataValidator.Remote)
                 return Remote(loaded.Config.CoreRemoteRepositoryConfig, remote);
 
-            LocalSource repository = LocalSource.Of(loaded.Config.CoreLocalRepositoryConfig);
+            LocalSource repository = LocalSource.Of(loaded.Config.CoreLocalRepositoryConfig, DotEnv.Get);
 
             // The fields are all there by now; what is left is a path Windows will not take,
             // which only resolving it can find.
