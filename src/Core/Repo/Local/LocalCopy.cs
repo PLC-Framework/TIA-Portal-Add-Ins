@@ -60,6 +60,10 @@ namespace Core.Repo.Local
         /// landing on the first would import one block's source as another's with nothing saying
         /// so. Neither is copied, and the problem names both.
         ///
+        /// **A path that could leave the repository is refused, not resolved** (a root, a drive,
+        /// a <c>..</c> segment): the node's <c>file</c> comes from a graph that may not be ours,
+        /// and joining it to the root would read whatever it points at.
+        ///
         /// **Never throws**: a file that would not copy is a line in the result, and whoever
         /// asked decides whether an import with a hole in it goes ahead - which it should not.
         /// </summary>
@@ -125,6 +129,14 @@ namespace Core.Repo.Local
             foreach (string path in repositoryPaths ?? new string[0])
             {
                 if (string.IsNullOrWhiteSpace(path)) continue;
+
+                string refused = NodePath.Problem(path);
+
+                if (refused != null)
+                {
+                    problems.Add(path + " is refused: " + refused + ", so it could lead outside the repository.");
+                    continue;
+                }
 
                 string normal = path.Replace('\\', '/').TrimStart('/');
                 string name = Path.GetFileName(normal.Replace('/', Path.DirectorySeparatorChar));

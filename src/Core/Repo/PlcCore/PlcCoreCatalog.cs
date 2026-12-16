@@ -176,13 +176,16 @@ namespace Core.Repo.PlcCore
         }
 
         /// <summary>
-        /// A node's <c>file</c> relative to the core folder, or null when it is not under it.
+        /// A node's <c>file</c> relative to the core folder, or null when it is not under it or
+        /// could leave it (<see cref="NodePath.Problem"/>).
         /// Separate from <see cref="FileOf"/> because the validator needs the question
         /// answered without a path being built.
         /// </summary>
         internal string InsideCore(Node node)
         {
             if (node == null || string.IsNullOrEmpty(node.File)) return null;
+
+            if (NodePath.Problem(node.File) != null) return null;
 
             string file = node.File.Replace('\\', '/').TrimStart('/');
 
