@@ -59,13 +59,16 @@ namespace AddIn.Adapters
             PlcSoftware plc = deviceItem?.GetService<SoftwareContainer>()?.Software as PlcSoftware;
             if (plc == null) return null;
 
+            List<HierarchySoftwareUnitTargets> units = SoftwareUnitsOf(plc, out string unitsProblem);
+
             return new HierarchyTargets
             {
                 Blocks = From(plc.BlockGroup?.Groups),
                 TechnologyObjects = From(plc.TechnologicalObjectGroup?.Groups),
                 TagTables = From(plc.TagTableGroup?.Groups),
                 Types = From(plc.TypeGroup?.Groups),
-                SoftwareUnits = SoftwareUnitsOf(plc)
+                SoftwareUnits = units,
+                SoftwareUnitsProblem = unitsProblem
             };
         }
 
@@ -74,16 +77,34 @@ namespace AddIn.Adapters
         ///
         /// Only the S7-1500 family exposes software units: on an S7-1200 the provider
         /// service is simply not there and GetService returns null, which is a normal
-        /// outcome and not a failure.
+        /// outcome and hands back no problem. **What TIA throws is a failure and is handed
+        /// back** (audit H07, 2026-12-16): it used to go into a Guard that answered null, the
+        /// units dropped out of the walk and the operator was told the hierarchy was ready.
         ///
         /// A unit exposes the very same system-group types as the PLC itself, so the
         /// overloads below take it without a single new one.
         /// </summary>
-        private static List<HierarchySoftwareUnitTargets> SoftwareUnitsOf(PlcSoftware plc)
+        private static List<HierarchySoftwareUnitTargets> SoftwareUnitsOf(PlcSoftware plc, out string problem)
         {
             List<HierarchySoftwareUnitTargets> targets = new List<HierarchySoftwareUnitTargets>();
 
-            PlcUnitComposition units = Guard(() => plc.GetService<PlcUnitProvider>()?.UnitGroup?.Units);
+            PlcUnitComposition units;
+
+            try
+            {
+                units = plc.GetService<PlcUnitProvider>()?.UnitGroup?.Units;
+            }
+            catch (Exception exception)
+            {
+                // Never null and never blank: a null here reads as "no units" again, which is
+                // the silence this replaced, and Message is virtual.
+                problem = string.IsNullOrWhiteSpace(exception.Message)
+                    ? "TIA threw without saying why."
+                    : exception.Message;
+                return targets;
+            }
+
+            problem = null;
             if (units == null) return targets;
 
             foreach (PlcUnit unit in units)
@@ -116,15 +137,5 @@ namespace AddIn.Adapters
 
         private static IGroupNode From(PlcTypeUserGroupComposition groups) =>
             groups == null ? null : new TiaGroupNode(name => From((groups.Find(name) ?? groups.Create(name)).Groups));
-
-        /// <summary>
-        /// For the software units only, where a service that is not there is an S7-1200 rather
-        /// than a failure.
-        /// </summary>
-        private static T Guard<T>(Func<T> resolve) where T : class
-        {
-            try { return resolve(); }
-            catch { return null; }
-        }
     }
 }

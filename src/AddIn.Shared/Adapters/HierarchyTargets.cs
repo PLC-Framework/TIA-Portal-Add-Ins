@@ -21,5 +21,12 @@ namespace AddIn.Shared.Adapters
         /// The Add-In never creates units: it only fills the ones already there.
         /// </summary>
         public List<HierarchySoftwareUnitTargets> SoftwareUnits { get; set; }
+
+        /// <summary>
+        /// Why the software units could not be read, or null when they were - which includes a
+        /// PLC that has none, such as an S7-1200. With a reason here, SoftwareUnits is empty
+        /// because nothing could be read, not because there is nothing.
+        /// </summary>
+        public string SoftwareUnitsProblem { get; set; }
     }
 }

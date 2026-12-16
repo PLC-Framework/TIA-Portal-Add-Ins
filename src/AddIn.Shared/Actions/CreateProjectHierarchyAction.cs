@@ -40,6 +40,12 @@ namespace AddIn.Shared.Actions
                 return;
             }
 
+            // **Units that would not be read are not "no units"** (audit H07, 2026-12-16), and the
+            // log hears of it before anything below can return early: a file with no hierarchy, or
+            // one that does not validate, asked nothing of the units, but the failure happened.
+            if (targets.SoftwareUnitsProblem != null)
+                said.Warn("the software units could not be read - " + targets.SoftwareUnitsProblem);
+
             if (hierarchy == null)
             {
                 notifier.Warning(Title, $"'{ConfigPaths.File}' has no 'projectConfig.hierarchy' section.");
@@ -79,6 +85,11 @@ namespace AddIn.Shared.Actions
 
             int unitCount = targets.SoftwareUnits?.Count ?? 0;
             int unitGroups = EnsureSoftwareUnits(hierarchy.SoftwareUnits, targets.SoftwareUnits, missing, said);
+
+            // Declared in config.json, units that would not be read are a folder missing like any
+            // other; not declared, nothing was asked of them, and the log line above is enough.
+            if (targets.SoftwareUnitsProblem != null && hierarchy.SoftwareUnits != null)
+                missing.Add("softwareUnits: the software units could not be read - " + targets.SoftwareUnitsProblem);
 
             if (groups + unitGroups == 0 && missing.Count == 0)
             {
