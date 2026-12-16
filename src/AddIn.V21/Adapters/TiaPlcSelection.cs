@@ -125,6 +125,10 @@ namespace AddIn.Adapters
             }
             catch (Exception)
             {
+                // Left silent on purpose (audit H07, 2026-12-16): the IP is a help, not the
+                // selection. A node that will not answer here is asked through its attribute
+                // list below; if no node gives one, the capture window opens with the address
+                // box empty for the operator to type, and its log says "addresses (none)".
             }
 
             try
@@ -139,6 +143,8 @@ namespace AddIn.Adapters
             }
             catch (Exception)
             {
+                // Silent for the same reason: this node gives no address and the walk goes on to
+                // the next one; if none gives one, the operator types it into the empty box.
             }
 
             return null;
