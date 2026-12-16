@@ -782,7 +782,8 @@ namespace Satellite.CoreUpdater.Tia
         /// **TIA overwrites an object that exists, silently and where it is** - measured on the
         /// VM: no refusal, no message, and the new block in the old block's folder. With nothing
         /// of that name elsewhere, generating into the family's folder is all there is to do, and
-        /// that includes the ordinary replace of one already in the right place.
+        /// that includes the ordinary replace of one already in the right place, still checked by
+        /// name afterwards.
         ///
         /// **Found elsewhere, it is taken out first**, because Openness has no move and the name
         /// is unique across a PLC's software: exported, deleted, and generated again where it
@@ -811,6 +812,16 @@ namespace Satellite.CoreUpdater.Tia
             if (!elsewhere)
             {
                 generate();
+
+                // Checked rather than trusted from a clean return (audit H08, 2026-12-16): a
+                // source whose declared name is not the node's generates something else or
+                // nothing, and TIA says nothing. **The limit**: when the family's folder already
+                // held an object of that name it is still there whatever the source produced,
+                // so this answers yes - telling the two apart needs a before-and-after
+                // comparison this does not take.
+                if (!arrived())
+                    return ImportedNode.Refused(planned, NotProduced(planned));
+
                 return ImportedNode.Went(planned);
             }
 
@@ -824,6 +835,10 @@ namespace Satellite.CoreUpdater.Tia
             }
             catch (Exception exception)
             {
+                // **arrived() is not asked here**: the old object was never taken out and TIA
+                // replaces it where it stands, so the family's folder never holds it (asking
+                // would turn every in-place replace that worked into a refusal), and a search
+                // of the whole tree would always find the old one.
                 generate();
 
                 return ImportedNode.InPlace(
@@ -839,8 +854,7 @@ namespace Satellite.CoreUpdater.Tia
                 generate();
 
                 if (!arrived())
-                    throw new InvalidOperationException(
-                        "The source did not produce an object called '" + planned.Node.Base + "'.");
+                    throw new InvalidOperationException(NotProduced(planned));
             }
             catch (Exception exception)
             {
@@ -851,6 +865,13 @@ namespace Satellite.CoreUpdater.Tia
 
             return ImportedNode.Moved(planned, planned.From);
         }
+
+        /// <summary>
+        /// The one sentence the report gives when a source generated nothing of the node's name,
+        /// kept in one place so the paths that check it say the same thing.
+        /// </summary>
+        private static string NotProduced(PlannedNode planned) =>
+            "The source did not produce an object called '" + planned.Node.Base + "'.";
 
         /// <summary>
         /// The old object back into the folder it was taken out of, after the new one would not

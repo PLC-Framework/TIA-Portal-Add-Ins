@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>3</td><td>2026-12-16</td><td>The core repository's API URL (<code>apiUrl</code>) must be https; a source whose declarations cannot be read is asked about before it is imported; <code>config.json</code> and <code>credentials.json</code> are written beside the file and swapped in; the configuration editor is one per <code>config.json</code>, no longer one per TIA Portal.</td></tr>
               <tr><td>2</td><td>2026-12-15</td><td>One bilingual page (English and Spanish), published with GitHub Pages; the Openness diagrams as SVG; the decision record leaves the repository.</td></tr>
               <tr><td>1</td><td>2026-09-12</td><td>First public documentation (Markdown, English), with release 1.0.0.</td></tr>
             </tbody>
@@ -263,7 +264,7 @@
           <td><code>apiUrl</code></td>
           <td><strong>Yes</strong></td>
           <td>string</td>
-          <td>The provider's API endpoint. Must be an absolute URI, <code>http</code> or <code>https</code> — <code>https://api.github.com/</code>, or a self-hosted instance's own</td>
+          <td>The provider's API endpoint. Must be an absolute <code>https</code> URI — <code>https://api.github.com/</code>, or a self-hosted instance's own</td>
           </tr>
           <tr>
           <td><code>owner</code></td>
@@ -661,7 +662,7 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           </ul>
           <h4 id="en-configuration-the-json-schema-the-only-validator-that-runs-while-you-type">The JSON Schema: the only validator that runs while you type</h4>
           <p><code>config.schema.json</code>, built 2026-09-11. <strong>Three statements of one contract now exist</strong> — the table above, <code>Core</code>'s validators, and this — and that is a deliberate cost with a specific payoff: the other two run before a save and after a load, while this one runs on every keystroke, in whatever editor opened the file. It is the first safety net the hand-edit path has ever had, and the only one that offers autocomplete over the closed sets.</p>
-          <p><strong>It expresses the mechanical half.</strong> Required fields, types, the five closed <code>type</code> sets, <code>coreSource</code> deciding which repository section is required (<code>if</code>/<code>then</code>) — and validated: a section nobody selected is kept and ignored here as it is in <code>Core</code>, since checking a half-written one only in the schema would underline a file <code>Core</code> loads without a word — the recursive <code>Group</code> through a <code>$ref</code> to itself, the <code>version</code> pattern, an <code>apiUrl</code> that is absolute and <code>http</code>/<code>https</code>, and lists that may be empty but must exist.</p>
+          <p><strong>It expresses the mechanical half.</strong> Required fields, types, the five closed <code>type</code> sets, <code>coreSource</code> deciding which repository section is required (<code>if</code>/<code>then</code>) — and validated: a section nobody selected is kept and ignored here as it is in <code>Core</code>, since checking a half-written one only in the schema would underline a file <code>Core</code> loads without a word — the recursive <code>Group</code> through a <code>$ref</code> to itself, the <code>version</code> pattern, an <code>apiUrl</code> that is absolute and <code>https</code>, and lists that may be empty but must exist.</p>
           <p><strong>Seven rules are beyond it, and they are the ones a typo breaks silently:</strong></p>
           <table>
           <thead>
@@ -716,12 +717,12 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           <p><strong>A schema that cannot be written never fails a save.</strong> It costs autocomplete, not the configuration, so it is reported beside "Saved to …" and stepped over.</p>
           <h5 id="en-configuration-keeping-the-three-in-step">Keeping the three in step</h5>
           <p><code>scripts\schemas\check-config-schema.js</code> is what stops the drift a third statement invites. Add a type to a closed set in <code>CodingStyleValidator.cs</code> and the schema does not follow on its own; this turns that into a failing run.</p>
-          <pre><code>npm install --prefix %TEMP%\plcfw-tools ajv@8
-set NODE_PATH=%TEMP%\plcfw-tools\node_modules
+          <pre><code>npm install --prefix .vnode ajv@8
+set NODE_PATH=%CD%\.vnode\node_modules
 node scripts\schemas\check-config-schema.js
 </code></pre>
-          <p><strong><code>ajv</code> is resolved from outside the repo deliberately</strong> — this is a .NET solution, and a <code>node_modules\</code> inside it would be the only one, kept alive by a single test. <code>Newtonsoft.Json.Schema</code> would have been the in-house choice, since <code>Newtonsoft.Json</code> is already here, and it is commercially licensed beyond 1000 validations an hour: a poor thing to bury in a test.</p>
-          <p>It checks both real configurations and the system template every new one starts from, fifty broken variants — every one rejected, at the right path — and twenty-six documents the schema must accept, <strong>which must pass</strong>: the test asserts the limits rather than trusting this prose. The wiring was then exercised end to end through the real <code>ConfigDocument</code>: the schema lands beside the file, <code>$schema</code> is first, <code>Core</code> still loads and validates a document carrying a key its model does not know, a second save neither duplicates nor moves it, a <code>$schema</code> aimed elsewhere survives untouched with no file written, and the file the editor wrote validates against the copy it wrote next to it.</p>
+          <p><strong><code>ajv</code> is installed into <code>.vnode\</code> at the repository root, which git ignores</strong> — this is a .NET solution, and a versioned <code>node_modules\</code> would be the only one, kept alive by a single test. Run the three lines from the root. <code>Newtonsoft.Json.Schema</code> would have been the in-house choice, since <code>Newtonsoft.Json</code> is already here, and it is commercially licensed beyond 1000 validations an hour: a poor thing to bury in a test.</p>
+          <p>It checks both real configurations and the system template every new one starts from, fifty-one broken variants — every one rejected, at the right path — and twenty-six documents the schema must accept, <strong>which must pass</strong>: the test asserts the limits rather than trusting this prose. The wiring was then exercised end to end through the real <code>ConfigDocument</code>: the schema lands beside the file, <code>$schema</code> is first, <code>Core</code> still loads and validates a document carrying a key its model does not know, a second save neither duplicates nor moves it, a <code>$schema</code> aimed elsewhere survives untouched with no file written, and the file the editor wrote validates against the copy it wrote next to it.</p>
           <h4 id="en-configuration-the-environmental-pass-is-separate-and-that-is-the-point">The environmental pass is separate, and that is the point</h4>
           <p><code>EnvironmentValidator.Validate(config, lookup)</code> checks what depends on the machine: that a local repository path exists, that the core folder and the dependency file under it exist, that the template folder exists when one is named, that every <code>${VAR}</code> resolves.</p>
           <ul>
@@ -1245,8 +1246,8 @@ From   E:\exports\adt                                        [...]
           <li><strong>A Windows folder, then its files</strong> — not its subfolders. It starts in <code>.plc-framework\exports\</code> when the project has one and in the project's folder otherwise, and <strong>TIA reads the files where they are</strong>: nothing is copied first.</li>
           <li><strong>SimaticML <code>.xml</code>, SIMATIC SD <code>.s7dcl</code>, and the sources <code>.scl</code>, <code>.awl</code>, <code>.db</code>, <code>.udt</code>.</strong> A <code>.s7res</code> is not a row of its own: TIA reads it beside its <code>.s7dcl</code> whether ticked or not, so that row says so, and one with no <code>.s7dcl</code> is named under the list as not offered.</li>
           <li><strong>The list is the order they go in</strong>: PLC data types, tag tables, FCs and FBs, data blocks, OBs — a type before the block that names it, an FB before its instance DB. <strong>Each file is one unit</strong>, a source declaring three blocks included.</li>
-          <li><strong>What the project already has is asked about once, in one list</strong>, before anything is written — with <em>Yes to all</em> and <em>No to all</em>, nothing ticked to start with, and <em>Cancel</em> writing nothing. <strong>An object is overwritten where it is</strong>, which may not be the folder that was clicked, and the list says where.</li>
-          <li><strong>Nothing the project has is written without having been asked about</strong>, checked again just before each file, since a source overwrites without saying a word. The one exception is the same object chosen in two formats: it goes in twice, the second over the first.</li>
+          <li><strong>What the project already has is asked about once, in one list</strong>, before anything is written — with <em>Yes to all</em> and <em>No to all</em>, nothing ticked to start with, and <em>Cancel</em> writing nothing. <strong>An object is overwritten where it is</strong>, which may not be the folder that was clicked, and the list says where. <strong>A source whose declarations cannot be read is in that list too</strong>, marked as not known — what it would overwrite cannot be listed — and it goes in only if ticked.</li>
+          <li><strong>Nothing the project has is written without having been asked about</strong>, checked again just before each file, since a source overwrites without saying a word; the session itself refuses an unknown source nobody ticked. The one exception is the same object chosen in two formats: it goes in twice, the second over the first.</li>
           <li><strong>What TIA refuses, it refuses</strong>, and its reason is that file's result — a data type offered to a block folder, a file from the other TIA version that still carries its <code>&lt;Engineering&gt;</code> line. <strong>A refusal does not end the run</strong>, <em>Stop</em> acts between two files, and nothing is compiled or rolled back.</li>
           <li><strong>A source goes in whole or not at all</strong>, and the external source it is generated from is deleted again. A SIMATIC SD file TIA takes with something to say is shown as imported, in amber, with what it said.</li>
           <li>Every file's outcome is in <code>%LOCALAPPDATA%\PLC-Framework\logs\import-objects.log</code>, in the window's own words.</li>
@@ -1316,8 +1317,9 @@ From   E:\exports\adt                                        [...]
           </ul>
           <p><strong>Both sections read <em>Core folder</em>, then <em>Template folder</em>, then <em>Dependency file</em>.</strong> The first was <em>Folder</em> until 2026-09-30, when the templates' folder arrived beside it and a bare "folder" stopped saying which. A file that still says <code>folder</code> opens with it renamed to <code>coreFolder</code> in place — the status line says there is something to save — and one that says both cannot be saved until the stray key is removed by hand, since which was meant is not the editor's to guess. <strong>Template folder is optional</strong>: emptied, its key goes, and on a local repository a folder that is not there is a warning that never blocks <code>Save</code>.</p>
           <p><code>config.json</code> always carries the token as a <code>${VARIABLE}</code> reference — <code>${REPO_TOKEN}</code> for <code>github</code> — never the secret, which goes to the per-user <code>.env</code>. The field is masked with the same twin-control eye as the PLC password, and the <code>.env</code> is written <strong>before</strong> the JSON — there is no point leaving a <code>config.json</code> behind that references a variable nobody managed to set.</p>
-          <h4 id="en-satellites-one-editor-per-tia-portal">One editor per TIA Portal</h4>
-          <p>The satellite works out which TIA launched it <strong>by itself</strong>, from its own parent process — which is TIA because the launcher starts it with <code>UseShellExecute=false</code>. The Add-In could not tell it: under partial trust <code>Process.GetCurrentProcess()</code> throws <code>SecurityException</code>, measured in a restricted <code>AppDomain</code>, and <code>AddIn.Utilities</code> holds only <code>Process</code> and <code>ProcessStartInfo</code>. Reading the parent costs ~170 ms once, cannot be forged by editing the handoff, and degrades correctly when started by hand: no TIA parent, so the guard falls back to one editor per file. Confirmed on the VM.</p>
+          <h4 id="en-satellites-one-editor-per-config-file">One editor per config.json</h4>
+          <p><strong>The guard is the file being edited, whoever starts the editor.</strong> The satellite resolves the file exactly as its window does (<code>ConfigLocation.Resolve</code>), makes the path absolute so two spellings of one file cannot get two keys, and hashes it with <code>SingleInstance.PathKey</code>, so a second editor over the same <code>config.json</code> gives way, whether it comes from TIA Portal or was started by hand, while editors over different files run side by side. Two windows over one file lose each other's changes in silence, which is the damage the guard exists to prevent.</p>
+          <p>Until 2026-12-16 it was one editor per TIA Portal, read from the editor's parent process, but nothing checked that the parent was TIA: started by hand, two editors over different files blocked each other, and one file opened from TIA and by hand got two keys and could be edited twice at once.</p>
           <blockquote>
           <p><strong><code>ConfigLocation.Resolve</code> accepts all three ways of naming a project</strong> — the project folder, the <code>.plc-framework</code> inside it, or the <code>config.json</code> itself. Appending the convention to whatever was picked is wrong the moment somebody picks one step deeper, which is the natural thing to do since <code>.plc-framework</code> is the folder with the file visibly in it. It produced <code>…\.plc-framework\.plc-framework\config.json</code> and a window reporting "no configuration" on a project that had one.</p>
           </blockquote>
@@ -1381,7 +1383,7 @@ From   E:\exports\adt                                        [...]
           <pre><code>src/Core/
 ├── Core.csproj               SDK-style net48, AnyCPU
 ├── Product.cs                literals shared by every consumer
-├── SafeFile.cs               write beside the destination and swap it in — every file repo\ writes
+├── SafeFile.cs               write beside the destination and swap it in — every file repo\ writes, config.json and credentials.json
 ├── CommandLine.cs            arguments quoted by Windows' own rules, so any name comes back whole
 ├── InstallPaths.cs           C:\Program Files\PLC-Framework\ and %LOCALAPPDATA%\...\ per user
 ├── Config/
@@ -1560,13 +1562,11 @@ From   E:\exports\adt                                        [...]
 ├── Satellite.ConfigEditor.csproj   references Core, UI.Shared; Newtonsoft.Json
 ├── Resources/
 │   └── config.template.json  embedded; a copy is written to the per-user folder on use
-├── Startup/
-│   └── ParentProcess.cs      which TIA launched this, read from the parent process
 ├── Handoff/                  EditorRequest + the stdin reader
 ├── Document/
 │   ├── ConfigDocument.cs     the JSON tree, edited in place and validated through Core
 │   └── ConfigTemplate.cs     the per-user template, with the embedded one behind it
-├── App.xaml(.cs)             one instance per TIA Portal
+├── App.xaml(.cs)             one instance per config.json
 └── MainWindow.xaml(.cs)      section navigation; Metadata and Repository so far
 </code></pre>
           <pre><code>src/Satellite.CodingStyleReport/
@@ -4546,6 +4546,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>3</td><td>2026-12-16</td><td>La URL de la API del repositorio del core (<code>apiUrl</code>) tiene que ser https; una fuente cuyas declaraciones no se pueden leer se pregunta antes de importarla; <code>config.json</code> y <code>credentials.json</code> se escriben junto al fichero y se intercambian; el editor de configuración es uno por <code>config.json</code>, ya no uno por TIA Portal.</td></tr>
               <tr><td>2</td><td>2026-12-15</td><td>Una sola página bilingüe (inglés y español), publicada con GitHub Pages; los diagramas de Openness en SVG; el registro de decisiones sale del repositorio.</td></tr>
               <tr><td>1</td><td>2026-09-12</td><td>Primera documentación pública (Markdown, en inglés), con la versión 1.0.0.</td></tr>
             </tbody>
@@ -4761,7 +4762,7 @@ END_FUNCTION
           <td><code>apiUrl</code></td>
           <td><strong>Sí</strong></td>
           <td>cadena</td>
-          <td>El punto de conexión de la API del proveedor. Debe ser un URI absoluto, <code>http</code> o <code>https</code> — <code>https://api.github.com/</code>, o el de una instancia autoalojada</td>
+          <td>El punto de conexión de la API del proveedor. Debe ser un URI <code>https</code> absoluto — <code>https://api.github.com/</code>, o el de una instancia autoalojada</td>
           </tr>
           <tr>
           <td><code>owner</code></td>
@@ -5159,7 +5160,7 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           </ul>
           <h4 id="es-configuration-the-json-schema-the-only-validator-that-runs-while-you-type">El JSON Schema: el único validador que actúa mientras escribes</h4>
           <p><code>config.schema.json</code>, construido el 2026-09-11. <strong>Ahora existen tres formulaciones de un mismo contrato</strong> — la tabla de más arriba, los validadores de <code>Core</code> y esta — y es un coste deliberado con un beneficio concreto: las otras dos se ejecutan antes de guardar y después de cargar, mientras que esta actúa en cada pulsación de tecla, en el editor con el que se haya abierto el fichero. Es la primera red de seguridad que ha tenido nunca el camino de la edición a mano, y la única que ofrece autocompletado sobre los conjuntos cerrados.</p>
-          <p><strong>Expresa la mitad mecánica.</strong> Campos obligatorios, tipos, los cinco conjuntos cerrados de <code>type</code>, <code>coreSource</code> decidiendo qué sección de repositorio es obligatoria (<code>if</code>/<code>then</code>) — y se valida: una sección que nadie ha seleccionado se conserva y se ignora aquí igual que en <code>Core</code>, ya que comprobar una a medio escribir solo en el esquema subrayaría un fichero que <code>Core</code> carga sin decir nada —, el <code>Group</code> recursivo mediante un <code>$ref</code> a sí mismo, el patrón de <code>version</code>, un <code>apiUrl</code> que sea absoluto y <code>http</code>/<code>https</code>, y listas que pueden estar vacías pero deben existir.</p>
+          <p><strong>Expresa la mitad mecánica.</strong> Campos obligatorios, tipos, los cinco conjuntos cerrados de <code>type</code>, <code>coreSource</code> decidiendo qué sección de repositorio es obligatoria (<code>if</code>/<code>then</code>) — y se valida: una sección que nadie ha seleccionado se conserva y se ignora aquí igual que en <code>Core</code>, ya que comprobar una a medio escribir solo en el esquema subrayaría un fichero que <code>Core</code> carga sin decir nada —, el <code>Group</code> recursivo mediante un <code>$ref</code> a sí mismo, el patrón de <code>version</code>, un <code>apiUrl</code> que sea absoluto y <code>https</code>, y listas que pueden estar vacías pero deben existir.</p>
           <p><strong>Siete reglas quedan fuera de su alcance, y son las que un error tipográfico rompe en silencio:</strong></p>
           <table>
           <thead>
@@ -5214,12 +5215,12 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           <p><strong>Un esquema que no se puede escribir nunca hace fallar un guardado.</strong> Cuesta el autocompletado, no la configuración, así que se informa junto a "Saved to …" y se pasa por encima.</p>
           <h5 id="es-configuration-keeping-the-three-in-step">Mantener los tres sincronizados</h5>
           <p><code>scripts\schemas\check-config-schema.js</code> es lo que impide la divergencia que propiciaría una tercera formulación. Añade un tipo a un conjunto cerrado en <code>CodingStyleValidator.cs</code> y el esquema no lo sigue por sí solo; esto lo convierte en una ejecución fallida.</p>
-          <pre><code>npm install --prefix %TEMP%\plcfw-tools ajv@8
-set NODE_PATH=%TEMP%\plcfw-tools\node_modules
+          <pre><code>npm install --prefix .vnode ajv@8
+set NODE_PATH=%CD%\.vnode\node_modules
 node scripts\schemas\check-config-schema.js
 </code></pre>
-          <p><strong><code>ajv</code> se resuelve deliberadamente desde fuera del repo</strong> — esto es una solución de .NET, y un <code>node_modules\</code> dentro sería el único, mantenido vivo por una sola prueba. <code>Newtonsoft.Json.Schema</code> habría sido la opción de la casa, ya que <code>Newtonsoft.Json</code> ya está aquí, y tiene licencia comercial a partir de 1000 validaciones por hora: una mala cosa que enterrar en una prueba.</p>
-          <p>Comprueba las dos configuraciones reales y la plantilla del sistema de la que parte toda configuración nueva, cincuenta variantes rotas — todas rechazadas, en la ruta correcta — y veintiséis documentos que el esquema debe aceptar, <strong>que deben pasar</strong>: la prueba afirma los límites en lugar de fiarse de esta prosa. Después se ejercitó el cableado de extremo a extremo con el <code>ConfigDocument</code> real: el esquema queda junto al fichero, <code>$schema</code> es la primera clave, <code>Core</code> sigue cargando y validando un documento que lleva una clave que su modelo no conoce, un segundo guardado no la duplica ni la mueve, un <code>$schema</code> apuntado a otro sitio sobrevive intacto sin que se escriba ningún fichero, y el fichero que escribió el editor valida contra la copia que escribió a su lado.</p>
+          <p><strong><code>ajv</code> se instala en <code>.vnode\</code>, en la raíz del repositorio, que git ignora</strong> — esto es una solución de .NET, y un <code>node_modules\</code> versionado sería el único, mantenido vivo por una sola prueba. Las tres líneas se ejecutan desde la raíz. <code>Newtonsoft.Json.Schema</code> habría sido la opción de la casa, ya que <code>Newtonsoft.Json</code> ya está aquí, y tiene licencia comercial a partir de 1000 validaciones por hora: una mala cosa que enterrar en una prueba.</p>
+          <p>Comprueba las dos configuraciones reales y la plantilla del sistema de la que parte toda configuración nueva, cincuenta y una variantes rotas — todas rechazadas, en la ruta correcta — y veintiséis documentos que el esquema debe aceptar, <strong>que deben pasar</strong>: la prueba afirma los límites en lugar de fiarse de esta prosa. Después se ejercitó el cableado de extremo a extremo con el <code>ConfigDocument</code> real: el esquema queda junto al fichero, <code>$schema</code> es la primera clave, <code>Core</code> sigue cargando y validando un documento que lleva una clave que su modelo no conoce, un segundo guardado no la duplica ni la mueve, un <code>$schema</code> apuntado a otro sitio sobrevive intacto sin que se escriba ningún fichero, y el fichero que escribió el editor valida contra la copia que escribió a su lado.</p>
           <h4 id="es-configuration-the-environmental-pass-is-separate-and-that-is-the-point">La comprobación del entorno va aparte, y esa es la idea</h4>
           <p><code>EnvironmentValidator.Validate(config, lookup)</code> comprueba lo que depende del equipo: que exista la ruta de un repositorio local, que existan la carpeta del core y el fichero de dependencias dentro de ella, que exista la carpeta de plantillas cuando se nombra una, y que se resuelva cada <code>${VAR}</code>.</p>
           <ul>
@@ -5743,8 +5744,8 @@ From   E:\exports\adt                                        [...]
           <li><strong>Una carpeta de Windows, y luego sus ficheros</strong> — no sus subcarpetas. Empieza en <code>.plc-framework\exports\</code> cuando el proyecto la tiene y en la carpeta del proyecto en caso contrario, y <strong>TIA lee los ficheros donde están</strong>: antes no se copia nada.</li>
           <li><strong>SimaticML <code>.xml</code>, SIMATIC SD <code>.s7dcl</code>, y las fuentes <code>.scl</code>, <code>.awl</code>, <code>.db</code>, <code>.udt</code>.</strong> Un <code>.s7res</code> no es una fila propia: TIA lo lee junto a su <code>.s7dcl</code> esté marcado o no, así que esa fila lo dice, y uno sin <code>.s7dcl</code> se nombra bajo la lista como no ofrecido.</li>
           <li><strong>La lista es el orden en que entran</strong>: tipos de datos PLC, tablas de variables, FC y FB, bloques de datos, OB — un tipo antes del bloque que lo nombra, un FB antes de su DB de instancia. <strong>Cada fichero es una unidad</strong>, incluida una fuente que declara tres bloques.</li>
-          <li><strong>Lo que el proyecto ya tiene se pregunta una sola vez, en una sola lista</strong>, antes de escribir nada — con <em>Yes to all</em> y <em>No to all</em>, nada marcado al empezar, y <em>Cancel</em> sin escribir nada. <strong>Un objeto se sobrescribe donde está</strong>, que puede no ser la carpeta en la que se hizo clic, y la lista dice dónde.</li>
-          <li><strong>Nada de lo que el proyecto tiene se escribe sin haberlo preguntado</strong>, comprobado de nuevo justo antes de cada fichero, ya que una fuente sobrescribe sin decir una palabra. La única excepción es el mismo objeto elegido en dos formatos: entra dos veces, la segunda sobre la primera.</li>
+          <li><strong>Lo que el proyecto ya tiene se pregunta una sola vez, en una sola lista</strong>, antes de escribir nada — con <em>Yes to all</em> y <em>No to all</em>, nada marcado al empezar, y <em>Cancel</em> sin escribir nada. <strong>Un objeto se sobrescribe donde está</strong>, que puede no ser la carpeta en la que se hizo clic, y la lista dice dónde. <strong>Una fuente cuyas declaraciones no se pueden leer también está en esa lista</strong>, marcada como no conocida — lo que sobrescribiría no se puede enumerar — y solo entra si se marca.</li>
+          <li><strong>Nada de lo que el proyecto tiene se escribe sin haberlo preguntado</strong>, comprobado de nuevo justo antes de cada fichero, ya que una fuente sobrescribe sin decir una palabra; la propia sesión rechaza una fuente desconocida que nadie ha marcado. La única excepción es el mismo objeto elegido en dos formatos: entra dos veces, la segunda sobre la primera.</li>
           <li><strong>Lo que TIA rechaza, lo rechaza</strong>, y su motivo es el resultado de ese fichero — un tipo de datos ofrecido a una carpeta de bloques, un fichero de la otra versión de TIA que todavía lleva su línea <code>&lt;Engineering&gt;</code>. <strong>Un rechazo no termina la ejecución</strong>, <em>Stop</em> actúa entre dos ficheros, y no se compila ni se deshace nada.</li>
           <li><strong>Una fuente entra entera o no entra</strong>, y la fuente externa de la que se genera se borra de nuevo. Un fichero SIMATIC SD que TIA acepta con algo que decir se muestra como importado, en ámbar, con lo que dijo.</li>
           <li>El resultado de cada fichero queda en <code>%LOCALAPPDATA%\PLC-Framework\logs\import-objects.log</code>, con las palabras de la propia ventana.</li>
@@ -5814,8 +5815,9 @@ From   E:\exports\adt                                        [...]
           </ul>
           <p><strong>Ambas secciones muestran <em>Core folder</em>, luego <em>Template folder</em>, luego <em>Dependency file</em>.</strong> La primera se llamó <em>Folder</em> hasta 2026-09-30, cuando la carpeta de las plantillas llegó a su lado y un "folder" a secas dejó de decir cuál era. Un fichero que todavía dice <code>folder</code> se abre con ella renombrada a <code>coreFolder</code> en su sitio — la línea de estado dice que hay algo que guardar — y uno que dice ambas no se puede guardar hasta quitar a mano la clave sobrante, ya que cuál se quería decir no le toca adivinarlo al editor. <strong>Template folder es opcional</strong>: si se vacía, su clave desaparece, y en un repositorio local una carpeta que no existe es un aviso que nunca bloquea <code>Save</code>.</p>
           <p><code>config.json</code> lleva siempre el token como una referencia <code>${VARIABLE}</code> — <code>${REPO_TOKEN}</code> para <code>github</code> — nunca el secreto, que va al <code>.env</code> por usuario. El campo está enmascarado con el mismo ojo de control gemelo que la contraseña del PLC, y el <code>.env</code> se escribe <strong>antes</strong> que el JSON — no tiene sentido dejar un <code>config.json</code> que referencia una variable que nadie consiguió definir.</p>
-          <h4 id="es-satellites-one-editor-per-tia-portal">Un editor por TIA Portal</h4>
-          <p>El satélite averigua <strong>por sí mismo</strong> qué TIA lo lanzó, a partir de su propio proceso padre — que es TIA porque el lanzador lo inicia con <code>UseShellExecute=false</code>. El Add-In no podía decírselo: bajo confianza parcial <code>Process.GetCurrentProcess()</code> lanza <code>SecurityException</code>, medido en un <code>AppDomain</code> restringido, y <code>AddIn.Utilities</code> solo contiene <code>Process</code> y <code>ProcessStartInfo</code>. Leer el padre cuesta ~170 ms una vez, no se puede falsificar editando el traspaso, y degrada correctamente cuando se inicia a mano: sin TIA padre, la protección vuelve a un editor por fichero. Confirmado en la VM.</p>
+          <h4 id="es-satellites-one-editor-per-config-file">Un editor por config.json</h4>
+          <p><strong>La protección es el fichero que se edita, lo inicie quien lo inicie.</strong> El satélite resuelve el fichero exactamente como lo hace su ventana (<code>ConfigLocation.Resolve</code>), convierte la ruta en absoluta para que dos formas de escribir el mismo fichero no reciban dos claves y calcula su hash con <code>SingleInstance.PathKey</code>, de modo que un segundo editor sobre el mismo <code>config.json</code> cede el paso, venga de TIA Portal o se haya iniciado a mano, mientras que los editores sobre ficheros distintos conviven. Dos ventanas sobre un mismo fichero se pierden los cambios en silencio, que es el daño que la protección existe para evitar.</p>
+          <p>Hasta el 2026-12-16 era un editor por TIA Portal, leído del proceso padre del editor, pero nada comprobaba que ese padre fuera TIA: iniciados a mano, dos editores sobre ficheros distintos se bloqueaban entre sí, y un mismo fichero abierto desde TIA y a mano obtenía dos claves y podía editarse dos veces a la vez.</p>
           <blockquote>
           <p><strong><code>ConfigLocation.Resolve</code> acepta las tres formas de nombrar un proyecto</strong> — la carpeta del proyecto, el <code>.plc-framework</code> que contiene, o el propio <code>config.json</code>. Añadir la convención a lo que se haya elegido es un error en cuanto alguien elige un nivel más abajo, que es lo natural porque <code>.plc-framework</code> es la carpeta con el fichero a la vista. Producía <code>…\.plc-framework\.plc-framework\config.json</code> y una ventana que informaba de "no configuration" en un proyecto que sí la tenía.</p>
           </blockquote>
@@ -5879,7 +5881,7 @@ From   E:\exports\adt                                        [...]
           <pre><code>src/Core/
 ├── Core.csproj               SDK-style net48, AnyCPU
 ├── Product.cs                literals shared by every consumer
-├── SafeFile.cs               write beside the destination and swap it in — every file repo\ writes
+├── SafeFile.cs               write beside the destination and swap it in — every file repo\ writes, config.json and credentials.json
 ├── CommandLine.cs            arguments quoted by Windows' own rules, so any name comes back whole
 ├── InstallPaths.cs           C:\Program Files\PLC-Framework\ and %LOCALAPPDATA%\...\ per user
 ├── Config/
@@ -6058,13 +6060,11 @@ From   E:\exports\adt                                        [...]
 ├── Satellite.ConfigEditor.csproj   references Core, UI.Shared; Newtonsoft.Json
 ├── Resources/
 │   └── config.template.json  embedded; a copy is written to the per-user folder on use
-├── Startup/
-│   └── ParentProcess.cs      which TIA launched this, read from the parent process
 ├── Handoff/                  EditorRequest + the stdin reader
 ├── Document/
 │   ├── ConfigDocument.cs     the JSON tree, edited in place and validated through Core
 │   └── ConfigTemplate.cs     the per-user template, with the embedded one behind it
-├── App.xaml(.cs)             one instance per TIA Portal
+├── App.xaml(.cs)             one instance per config.json
 └── MainWindow.xaml(.cs)      section navigation; Metadata and Repository so far
 </code></pre>
           <pre><code>src/Satellite.CodingStyleReport/

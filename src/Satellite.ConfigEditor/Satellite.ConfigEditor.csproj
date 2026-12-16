@@ -37,9 +37,6 @@
        when it was started by hand. -->
   <ItemGroup>
     <Reference Include="System.Windows.Forms" />
-    <!-- WMI, to read this process's parent - which is the TIA Portal that launched it.
-         Neither is part of the default net48 reference set. -->
-    <Reference Include="System.Management" />
   </ItemGroup>
 
 </Project>

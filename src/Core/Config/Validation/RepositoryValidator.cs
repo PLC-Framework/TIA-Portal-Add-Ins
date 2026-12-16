@@ -71,8 +71,8 @@ namespace Core.Config.Validation
                     "Must be " + GitHub + ", or absent for " + GitHub + ".");
 
             string apiUrl = Issues.Field(path, "apiUrl");
-            if (issues.Required(apiUrl, remote.ApiUrl) && !IsAbsoluteUrl(remote.ApiUrl))
-                issues.Add(apiUrl, "Must be an absolute URL, such as https://api.github.com/.");
+            if (issues.Required(apiUrl, remote.ApiUrl) && !IsHttpsUrl(remote.ApiUrl))
+                issues.Add(apiUrl, "Must be an absolute https URL, such as https://api.github.com/.");
 
             issues.Required(Issues.Field(path, "owner"), remote.Owner);
             issues.Required(Issues.Field(path, "repository"), remote.Repository);
@@ -141,11 +141,11 @@ namespace Core.Config.Validation
         public static bool Knows(string provider) =>
             string.Equals(provider, GitHub, StringComparison.Ordinal);
 
-        private static bool IsAbsoluteUrl(string value)
+        private static bool IsHttpsUrl(string value)
         {
             Uri parsed;
             return Uri.TryCreate(value, UriKind.Absolute, out parsed) &&
-                   (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps);
+                   parsed.Scheme == Uri.UriSchemeHttps;
         }
     }
 }

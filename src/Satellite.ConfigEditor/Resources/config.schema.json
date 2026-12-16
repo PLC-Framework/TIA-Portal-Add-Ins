@@ -145,8 +145,8 @@
         },
         "apiUrl": {
           "type": "string",
-          "pattern": "^https?://",
-          "description": "The provider's API endpoint, absolute and http or https: https://api.github.com/ for github.com, or a self-hosted instance's own."
+          "pattern": "^https://",
+          "description": "The provider's API endpoint, absolute and https only: https://api.github.com/ for github.com, or a self-hosted instance's own."
         },
         "owner": {
           "type": "string",

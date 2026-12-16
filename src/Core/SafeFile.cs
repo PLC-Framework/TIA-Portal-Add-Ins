@@ -24,7 +24,7 @@ namespace Core
     /// killed before it could clean up is overwritten by the next one rather than collecting
     /// beside it.
     /// </summary>
-    internal static class SafeFile
+    public static class SafeFile
     {
         private const string Suffix = ".writing";
 
@@ -33,8 +33,18 @@ namespace Core
         /// <paramref name="path"/>, then puts it in place. **Throws what the write throws**, so a
         /// caller keeps turning failures into its own sentences; the temporary never survives.
         /// </summary>
-        internal static void Write(string path, Action<string> fill)
+        /// <param name="refuseReadOnly">
+        /// When true, a destination that exists and is read-only is refused with an
+        /// <see cref="UnauthorizedAccessException"/> before anything is written, as
+        /// <c>File.WriteAllText</c> would. By default a read-only destination is replaced.
+        /// </param>
+        public static void Write(string path, Action<string> fill, bool refuseReadOnly = false)
         {
+            if (refuseReadOnly && File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReadOnly) != 0)
+            {
+                throw new UnauthorizedAccessException("Access to the path '" + path + "' is denied.");
+            }
+
             string temporary = path + Suffix;
 
             try
@@ -43,7 +53,7 @@ namespace Core
 
                 fill(temporary);
 
-                Swap(temporary, path);
+                Swap(temporary, path, refuseReadOnly);
 
                 temporary = null;
             }
@@ -69,7 +79,7 @@ namespace Core
                 File.SetAttributes(temporary, FileAttributes.Normal);
             });
 
-        private static void Swap(string temporary, string path)
+        private static void Swap(string temporary, string path, bool refuseReadOnly)
         {
             if (!File.Exists(path))
             {
@@ -77,8 +87,10 @@ namespace Core
                 return;
             }
 
-            // A read-only destination refuses Replace as surely as it refuses Delete.
-            File.SetAttributes(path, FileAttributes.Normal);
+            // A read-only destination refuses Replace as surely as it refuses Delete. When it is
+            // to be refused, the attribute is left alone, so one set while the temporary was being
+            // written is refused by Windows rather than cleared here.
+            if (!refuseReadOnly) File.SetAttributes(path, FileAttributes.Normal);
 
             try
             {

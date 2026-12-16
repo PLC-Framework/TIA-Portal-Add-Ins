@@ -12,6 +12,7 @@ obj/
 .venv/
 .tools/
 .memory/
+.vnode/
 
 TASKS.md
 .release/

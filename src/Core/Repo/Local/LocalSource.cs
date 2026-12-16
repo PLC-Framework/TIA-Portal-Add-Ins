@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 using Core.Config;
+using Core.Secrets;
 
 namespace Core.Repo.Local
 {
@@ -62,8 +65,16 @@ namespace Core.Repo.Local
         /// **Its empty-field checks are a guard, not the validation.** `PlcCoreRefresh` runs
         /// `RepositoryValidator.Validate` first and refuses by path in the file; these stay so a
         /// caller that did not cannot be handed a source built on nothing.
+        ///
+        /// **The three fields are expanded with <paramref name="lookup"/> before any path is
+        /// built**, the way `EnvironmentValidator` expands them (audit finding H03). The editor
+        /// accepts <c>${CORE_ROOT}</c> in them and promises it is resolved; without this the
+        /// updater looked for a folder literally named <c>${CORE_ROOT}</c>. A reference the
+        /// lookup cannot answer is a problem naming the field and the variable - never the
+        /// variable's value - and a null lookup answers nothing, as <see cref="Variables"/>
+        /// already treats it. A lookup that throws is the same as one that does not know.
         /// </summary>
-        public static LocalSource Of(CoreLocalRepositoryConfig local)
+        public static LocalSource Of(CoreLocalRepositoryConfig local, Func<string, string> lookup)
         {
             if (local == null) return Failed("This project names no local repository.");
 
@@ -76,12 +87,22 @@ namespace Core.Repo.Local
             if (string.IsNullOrWhiteSpace(local.DependencyFile))
                 return Failed("coreLocalRepositoryConfig.dependencyFile is empty.");
 
+            string repository = Variables.Expand(local.Repository.Trim(), lookup);
+            string coreFolderValue = Variables.Expand(local.Folder.Trim(), lookup);
+            string dependencyFile = Variables.Expand(local.DependencyFile.Trim(), lookup);
+
+            string unset = Unset("coreLocalRepositoryConfig.repository", local.Repository, repository)
+                ?? Unset("coreLocalRepositoryConfig." + local.FolderKey, local.Folder, coreFolderValue)
+                ?? Unset("coreLocalRepositoryConfig.dependencyFile", local.DependencyFile, dependencyFile);
+
+            if (unset != null) return Failed(unset);
+
             try
             {
-                string root = Path.GetFullPath(local.Repository.Trim());
-                string folder = local.Folder.Trim().Replace('\\', '/').Trim('/');
+                string root = Path.GetFullPath(repository);
+                string folder = coreFolderValue.Replace('\\', '/').Trim('/');
                 string coreFolder = Path.GetFullPath(Path.Combine(root, folder.Replace('/', Path.DirectorySeparatorChar)));
-                string graphFile = Path.Combine(coreFolder, local.DependencyFile.Trim());
+                string graphFile = Path.Combine(coreFolder, dependencyFile);
 
                 return new LocalSource(root, folder, coreFolder, graphFile, null);
             }
@@ -114,6 +135,24 @@ namespace Core.Repo.Local
             {
                 return "The repository could not be read: " + exception.Message;
             }
+        }
+
+        /// <summary>
+        /// The sentence for the first reference <paramref name="written"/> holds that the lookup
+        /// left unanswered in <paramref name="expanded"/>, or null. Only what the configuration
+        /// wrote is named, as <c>EnvironmentValidator</c> names it: a value that itself holds
+        /// <c>${...}</c> is the lookup's text, not a reference anybody configured.
+        /// </summary>
+        private static string Unset(string field, string written, string expanded)
+        {
+            IReadOnlyList<string> left = Variables.References(expanded);
+
+            string name = Variables.References(written).FirstOrDefault(left.Contains);
+
+            if (name == null) return null;
+
+            return field + ": ${" + name + "} is not set. Add it to the .env at " +
+                (InstallPaths.EnvFile ?? "the per-user folder") + ".";
         }
 
         private static LocalSource Failed(string problem) => new LocalSource(null, null, null, null, problem);

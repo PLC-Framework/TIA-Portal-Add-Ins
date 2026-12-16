@@ -15,6 +15,9 @@ namespace GitHubApi
     /// not is a way to read a private one: GitHub answers 404 rather than 401 to an
     /// unauthenticated caller, which the client turns back into something an operator can act
     /// on.
+    ///
+    /// **The API URL must be https**, because the token goes in a header on every request: an
+    /// http URL would send it in clear text, so it is refused here whoever the caller is.
     /// </summary>
     public sealed class GitHubRepository
     {
@@ -33,6 +36,10 @@ namespace GitHubApi
             Token = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
 
             string api = string.IsNullOrWhiteSpace(apiUrl) ? PublicApi : apiUrl.Trim();
+
+            // The message never repeats the value: a URL can carry `user:password@`.
+            if (!Uri.TryCreate(api, UriKind.Absolute, out Uri parsed) || parsed.Scheme != Uri.UriSchemeHttps)
+                throw new ArgumentException("The API URL must be an absolute https URL, such as " + PublicApi + ".", nameof(apiUrl));
 
             // HttpClient's BaseAddress drops everything after the last slash when a relative
             // address is combined with it, so an api URL without one loses its last segment -

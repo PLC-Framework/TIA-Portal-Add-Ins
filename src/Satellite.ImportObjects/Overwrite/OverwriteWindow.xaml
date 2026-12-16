@@ -41,7 +41,7 @@
                    FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
 
         <TextBlock Grid.Row="1" Margin="0,8,0,12" TextWrapping="Wrap" Foreground="{StaticResource InkMuted}"
-                   Text="TIA Portal overwrites an object that is already there without asking, so this is the question. A ticked file overwrites what it meets where that is, which may not be the folder you right-clicked; an unticked one is left out and changes nothing. A file is taken whole: a source declaring several objects cannot be taken in part." />
+                   Text="TIA Portal overwrites an object that is already there without asking, so this is the question. A ticked file overwrites what it meets where that is, which may not be the folder you right-clicked; an unticked one is left out and changes nothing. A file is taken whole: a source declaring several objects cannot be taken in part. A source whose declarations could not be read is in the list too: what it would overwrite is not known, and unticked it is left out." />
 
         <Border Grid.Row="2" Background="{StaticResource Surface}"
                 BorderBrush="{StaticResource FieldEdge}" BorderThickness="1" Padding="4">
