@@ -9,11 +9,14 @@ using Core.Imports;
 namespace Satellite.ImportObjects.Overwrite
 {
     /// <summary>
-    /// One file that would overwrite something, as the question shows it: the file, what it
-    /// meets and where, and what ticking it does. **Ticked is yes** - overwrite, where it is.
+    /// One file that would overwrite something (or may, when what it declares is unknown), as the
+    /// question shows it: the file, what it meets and where, and what ticking it does. **Ticked is
+    /// yes** - overwrite, where it is.
     /// </summary>
     public sealed class OverwriteRow : INotifyPropertyChanged
     {
+        private const string UnknownHeld = "not known - what it declares could not be read, so it may overwrite anything";
+
         private readonly Func<string, Brush> _ink;
         private readonly Action _changed;
         private bool _take;
@@ -49,8 +52,13 @@ namespace Satellite.ImportObjects.Overwrite
 
         public string FileName => File.FileName;
 
-        /// <summary>Every object it would overwrite, each with the folder it is in.</summary>
-        public string Held => string.Join(", ", Meets.Select(m => m.ToString()));
+        /// <summary>
+        /// Every object it would overwrite, each with the folder it is in; for a source whose
+        /// declarations could not be read, that it is not known.
+        /// </summary>
+        public string Held => File.DeclaresUnknown
+            ? UnknownHeld
+            : string.Join(", ", Meets.Select(m => m.ToString()));
 
         /// <summary>
         /// What ticking it does. **"Where it is" is the point**: the folder right-clicked is not

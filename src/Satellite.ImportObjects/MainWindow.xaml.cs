@@ -483,8 +483,9 @@ namespace Satellite.ImportObjects
         }
 
         /// <summary>
-        /// What exists is known: every file that would overwrite something is asked about in one
-        /// list, and the run is what is left.
+        /// What exists is known: every file that would overwrite something, or whose declarations
+        /// are unknown (it may overwrite anything), is asked about in one list, and the run is what
+        /// is left.
         /// </summary>
         private void Asked(ImportSelection selection, Dictionary<string, FileRow> byPath, IReadOnlyList<ExistingObject> existing)
         {
@@ -494,7 +495,7 @@ namespace Satellite.ImportObjects
             foreach (ImportFile file in selection.Files)
             {
                 IReadOnlyList<ExistingObject> meets = Meets(file, existing);
-                if (meets.Count > 0) meeting.Add(new KeyValuePair<ImportFile, IReadOnlyList<ExistingObject>>(file, meets));
+                if (IsAsked(file, meets)) meeting.Add(new KeyValuePair<ImportFile, IReadOnlyList<ExistingObject>>(file, meets));
             }
 
             ISet<ImportFile> yes = new HashSet<ImportFile>();
@@ -521,19 +522,27 @@ namespace Satellite.ImportObjects
 
                 IReadOnlyList<ExistingObject> meets = Meets(file, existing);
 
-                if (meets.Count > 0 && !yes.Contains(file))
+                if (IsAsked(file, meets) && !yes.Contains(file))
                 {
                     // Said no to: nothing is asked of TIA, and the row says so.
                     Record(row, FileImport.Left(file));
                     continue;
                 }
 
-                queue.Add(new KeyValuePair<FileRow, FileToImport>(row, new FileToImport(file, meets)));
+                // An unknown source that gets here was ticked: that is its yes.
+                queue.Add(new KeyValuePair<FileRow, FileToImport>(row, new FileToImport(file, meets, file.DeclaresUnknown)));
             }
 
             _stopping = false;
             Run(queue, 0);
         }
+
+        /// <summary>
+        /// A file is asked about when it meets something, or when what it declares is unknown
+        /// (it meets nothing it can name, yet may overwrite anything).
+        /// </summary>
+        private static bool IsAsked(ImportFile file, IReadOnlyList<ExistingObject> meets) =>
+            meets.Count > 0 || file.DeclaresUnknown;
 
         private static IReadOnlyList<ExistingObject> Meets(ImportFile file, IReadOnlyList<ExistingObject> existing)
         {
