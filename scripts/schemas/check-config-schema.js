@@ -106,6 +106,7 @@ const mustFail = {
     "local selected, section absent":   (d) => drop(set(d, "metadata.coreSource", "local"), "coreLocalRepositoryConfig"),
     "apiUrl not absolute":              (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.apiUrl", "api.github.com"),
     "apiUrl wrong scheme":              (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.apiUrl", "ftp://api.github.com/"),
+    "apiUrl over plain http":           (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.apiUrl", "http://api.github.com/"),
     "branch empty":                     (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.branch", ""),
     "branch only whitespace":           (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.branch", "   "),
     "remote dependencyFile missing":    (d) => drop(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.dependencyFile"),

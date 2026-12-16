@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>3</td><td>2026-12-16</td><td>The core repository's API URL (<code>apiUrl</code>) must be https.</td></tr>
               <tr><td>2</td><td>2026-12-15</td><td>One bilingual page (English and Spanish), published with GitHub Pages; the Openness diagrams as SVG; the decision record leaves the repository.</td></tr>
               <tr><td>1</td><td>2026-09-12</td><td>First public documentation (Markdown, English), with release 1.0.0.</td></tr>
             </tbody>
@@ -263,7 +264,7 @@
           <td><code>apiUrl</code></td>
           <td><strong>Yes</strong></td>
           <td>string</td>
-          <td>The provider's API endpoint. Must be an absolute URI, <code>http</code> or <code>https</code> — <code>https://api.github.com/</code>, or a self-hosted instance's own</td>
+          <td>The provider's API endpoint. Must be an absolute <code>https</code> URI — <code>https://api.github.com/</code>, or a self-hosted instance's own</td>
           </tr>
           <tr>
           <td><code>owner</code></td>
@@ -661,7 +662,7 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           </ul>
           <h4 id="en-configuration-the-json-schema-the-only-validator-that-runs-while-you-type">The JSON Schema: the only validator that runs while you type</h4>
           <p><code>config.schema.json</code>, built 2026-09-11. <strong>Three statements of one contract now exist</strong> — the table above, <code>Core</code>'s validators, and this — and that is a deliberate cost with a specific payoff: the other two run before a save and after a load, while this one runs on every keystroke, in whatever editor opened the file. It is the first safety net the hand-edit path has ever had, and the only one that offers autocomplete over the closed sets.</p>
-          <p><strong>It expresses the mechanical half.</strong> Required fields, types, the five closed <code>type</code> sets, <code>coreSource</code> deciding which repository section is required (<code>if</code>/<code>then</code>) — and validated: a section nobody selected is kept and ignored here as it is in <code>Core</code>, since checking a half-written one only in the schema would underline a file <code>Core</code> loads without a word — the recursive <code>Group</code> through a <code>$ref</code> to itself, the <code>version</code> pattern, an <code>apiUrl</code> that is absolute and <code>http</code>/<code>https</code>, and lists that may be empty but must exist.</p>
+          <p><strong>It expresses the mechanical half.</strong> Required fields, types, the five closed <code>type</code> sets, <code>coreSource</code> deciding which repository section is required (<code>if</code>/<code>then</code>) — and validated: a section nobody selected is kept and ignored here as it is in <code>Core</code>, since checking a half-written one only in the schema would underline a file <code>Core</code> loads without a word — the recursive <code>Group</code> through a <code>$ref</code> to itself, the <code>version</code> pattern, an <code>apiUrl</code> that is absolute and <code>https</code>, and lists that may be empty but must exist.</p>
           <p><strong>Seven rules are beyond it, and they are the ones a typo breaks silently:</strong></p>
           <table>
           <thead>
@@ -4546,6 +4547,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>3</td><td>2026-12-16</td><td>La URL de la API del repositorio del core (<code>apiUrl</code>) tiene que ser https.</td></tr>
               <tr><td>2</td><td>2026-12-15</td><td>Una sola página bilingüe (inglés y español), publicada con GitHub Pages; los diagramas de Openness en SVG; el registro de decisiones sale del repositorio.</td></tr>
               <tr><td>1</td><td>2026-09-12</td><td>Primera documentación pública (Markdown, en inglés), con la versión 1.0.0.</td></tr>
             </tbody>
@@ -4761,7 +4763,7 @@ END_FUNCTION
           <td><code>apiUrl</code></td>
           <td><strong>Sí</strong></td>
           <td>cadena</td>
-          <td>El punto de conexión de la API del proveedor. Debe ser un URI absoluto, <code>http</code> o <code>https</code> — <code>https://api.github.com/</code>, o el de una instancia autoalojada</td>
+          <td>El punto de conexión de la API del proveedor. Debe ser un URI <code>https</code> absoluto — <code>https://api.github.com/</code>, o el de una instancia autoalojada</td>
           </tr>
           <tr>
           <td><code>owner</code></td>
@@ -5159,7 +5161,7 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           </ul>
           <h4 id="es-configuration-the-json-schema-the-only-validator-that-runs-while-you-type">El JSON Schema: el único validador que actúa mientras escribes</h4>
           <p><code>config.schema.json</code>, construido el 2026-09-11. <strong>Ahora existen tres formulaciones de un mismo contrato</strong> — la tabla de más arriba, los validadores de <code>Core</code> y esta — y es un coste deliberado con un beneficio concreto: las otras dos se ejecutan antes de guardar y después de cargar, mientras que esta actúa en cada pulsación de tecla, en el editor con el que se haya abierto el fichero. Es la primera red de seguridad que ha tenido nunca el camino de la edición a mano, y la única que ofrece autocompletado sobre los conjuntos cerrados.</p>
-          <p><strong>Expresa la mitad mecánica.</strong> Campos obligatorios, tipos, los cinco conjuntos cerrados de <code>type</code>, <code>coreSource</code> decidiendo qué sección de repositorio es obligatoria (<code>if</code>/<code>then</code>) — y se valida: una sección que nadie ha seleccionado se conserva y se ignora aquí igual que en <code>Core</code>, ya que comprobar una a medio escribir solo en el esquema subrayaría un fichero que <code>Core</code> carga sin decir nada —, el <code>Group</code> recursivo mediante un <code>$ref</code> a sí mismo, el patrón de <code>version</code>, un <code>apiUrl</code> que sea absoluto y <code>http</code>/<code>https</code>, y listas que pueden estar vacías pero deben existir.</p>
+          <p><strong>Expresa la mitad mecánica.</strong> Campos obligatorios, tipos, los cinco conjuntos cerrados de <code>type</code>, <code>coreSource</code> decidiendo qué sección de repositorio es obligatoria (<code>if</code>/<code>then</code>) — y se valida: una sección que nadie ha seleccionado se conserva y se ignora aquí igual que en <code>Core</code>, ya que comprobar una a medio escribir solo en el esquema subrayaría un fichero que <code>Core</code> carga sin decir nada —, el <code>Group</code> recursivo mediante un <code>$ref</code> a sí mismo, el patrón de <code>version</code>, un <code>apiUrl</code> que sea absoluto y <code>https</code>, y listas que pueden estar vacías pero deben existir.</p>
           <p><strong>Siete reglas quedan fuera de su alcance, y son las que un error tipográfico rompe en silencio:</strong></p>
           <table>
           <thead>
