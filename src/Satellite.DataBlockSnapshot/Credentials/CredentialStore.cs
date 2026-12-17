@@ -1,11 +1,9 @@
 using System;
-using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 
 using Core;
 
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace Satellite.DataBlockSnapshot.Credentials
@@ -61,8 +59,8 @@ namespace Satellite.DataBlockSnapshot.Credentials
         {
             try
             {
-                JArray entries = Load();
-                JObject entry = Match(entries, projectDirectory, Key(plc, address));
+                JArray entries = UserEntries.Load(FilePath);
+                JObject entry = UserEntries.Match(entries, projectDirectory, UserEntries.Key(plc, address));
                 if (entry == null) return null;
 
                 string password = Unprotect(entry["password"]?.Value<string>());
@@ -90,12 +88,12 @@ namespace Satellite.DataBlockSnapshot.Credentials
         {
             try
             {
-                string key = Key(plc, address);
+                string key = UserEntries.Key(plc, address);
                 if (string.IsNullOrWhiteSpace(key))
                     return "There is neither a PLC name nor an address to remember them under.";
 
-                JArray entries = Load();
-                Remove(entries, projectDirectory, key);
+                JArray entries = UserEntries.Load(FilePath);
+                UserEntries.Remove(entries, projectDirectory, key);
 
                 entries.Add(new JObject
                 {
@@ -106,7 +104,7 @@ namespace Satellite.DataBlockSnapshot.Credentials
                     ["password"] = Protect(password)
                 });
 
-                Store(entries);
+                UserEntries.Store(FilePath, entries);
                 return null;
             }
             catch (Exception exception)
@@ -124,8 +122,8 @@ namespace Satellite.DataBlockSnapshot.Credentials
         {
             try
             {
-                JArray entries = Load();
-                if (Remove(entries, projectDirectory, Key(plc, address))) Store(entries);
+                JArray entries = UserEntries.Load(FilePath);
+                if (UserEntries.Remove(entries, projectDirectory, UserEntries.Key(plc, address))) UserEntries.Store(FilePath, entries);
 
                 return null;
             }
@@ -133,63 +131,6 @@ namespace Satellite.DataBlockSnapshot.Credentials
             {
                 return exception.Message;
             }
-        }
-
-        /// <summary>
-        /// The device name from the project, which is stable when an address is not: a CPU
-        /// can be readdressed, and it has several addresses anyway. The address is the
-        /// fallback for a window started by hand, where no project handed a name over.
-        /// </summary>
-        private static string Key(string plc, string address) =>
-            string.IsNullOrWhiteSpace(plc) ? (address ?? string.Empty).Trim() : plc.Trim();
-
-        private static JObject Match(JArray entries, string projectDirectory, string key)
-        {
-            if (string.IsNullOrWhiteSpace(key)) return null;
-
-            foreach (JToken token in entries)
-            {
-                JObject entry = token as JObject;
-                if (entry == null) continue;
-
-                if (Same(entry["project"]?.Value<string>(), projectDirectory) &&
-                    Same(entry["key"]?.Value<string>(), key))
-                    return entry;
-            }
-
-            return null;
-        }
-
-        private static bool Remove(JArray entries, string projectDirectory, string key)
-        {
-            JObject found = Match(entries, projectDirectory, key);
-            if (found == null) return false;
-
-            found.Remove();
-            return true;
-        }
-
-        private static bool Same(string left, string right) =>
-            string.Equals((left ?? string.Empty).Trim(), (right ?? string.Empty).Trim(),
-                          StringComparison.OrdinalIgnoreCase);
-
-        private static JArray Load()
-        {
-            string path = FilePath;
-            if (!File.Exists(path)) return new JArray();
-
-            JObject document = JObject.Parse(File.ReadAllText(path));
-            return document["entries"] as JArray ?? new JArray();
-        }
-
-        private static void Store(JArray entries)
-        {
-            string path = FilePath;
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-
-            string text = new JObject { ["entries"] = entries }.ToString(Formatting.Indented);
-
-            SafeFile.Write(path, temporary => File.WriteAllText(temporary, text, new UTF8Encoding(false)), refuseReadOnly: true);
         }
 
         private static string Protect(string password)
