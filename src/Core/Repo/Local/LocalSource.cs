@@ -99,9 +99,13 @@ namespace Core.Repo.Local
 
             try
             {
-                string root = Path.GetFullPath(repository);
+                // No `Path.GetFullPath`: it demands FileIOPermission and throws inside TIA's
+                // partial trust (audit H22, 2026-12-17). Only separators are normalised, as
+                // `EnvironmentValidator` does; a relative repository stays relative and the
+                // OS resolves it against the working directory when something opens it.
+                string root = repository.Replace('/', Path.DirectorySeparatorChar);
                 string folder = coreFolderValue.Replace('\\', '/').Trim('/');
-                string coreFolder = Path.GetFullPath(Path.Combine(root, folder.Replace('/', Path.DirectorySeparatorChar)));
+                string coreFolder = Path.Combine(root, folder.Replace('/', Path.DirectorySeparatorChar));
                 string graphFile = Path.Combine(coreFolder, dependencyFile);
 
                 return new LocalSource(root, folder, coreFolder, graphFile, null);

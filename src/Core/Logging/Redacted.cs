@@ -45,10 +45,17 @@ namespace Core.Logging
 
         /// <summary>
         /// A value introduced by a word that says what it is. The `${` guard is what keeps a
-        /// `token=${REPO_TOKEN}` readable.
+        /// `token=${REPO_TOKEN}` readable, also after an opening quote.
+        ///
+        /// **The word may be a quoted JSON key, escaped or not** (audit H23, 2026-12-17): a
+        /// closing quote, with an optional backslash before it, is accepted between the word and
+        /// the `:` or `=`, so `{"password":"x"}` and `\"password\":\"x\"` are masked as well. A
+        /// quoted value is read to its real closing quote, escape sequences included, so an
+        /// escaped quote inside a secret does not end it early; masking more than the secret is
+        /// the safe side.
         /// </summary>
         private static readonly Regex Named = new Regex(
-            @"\b(password|passwd|pwd|token|secret|api[_-]?key)\b(\s*[:=]\s*)(?!\$\{)(""[^""]*""|'[^']*'|[^\s,;)]+)",
+            @"\b(password|passwd|pwd|token|secret|api[_-]?key)\b(\\?[""']?\s*[:=]\s*)(?!\\?[""']?\$\{)(\\""(?:\\\\(?:\\""|\\\\|[^\\""])|\\[^\\""]|[^\\""])*\\""|""(?:\\.|[^""\\])*""|'(?:\\.|[^'\\])*'|[^\s,;)]+)",
             RegexOptions.IgnoreCase, Timeout);
 
         /// <summary>
