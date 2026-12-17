@@ -94,6 +94,9 @@ namespace Openness.Shared
             catch (InvalidOperationException)
             {
                 // Posted after Dispose: the window is closing, and there is nobody to answer.
+                // Dropped rather than thrown, but said, so a click that did nothing on the way
+                // out still leaves a line (2026-12-17).
+                _log.Info("work posted after the TIA Portal worker closed was dropped");
             }
         }
 
