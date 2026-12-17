@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,6 +36,10 @@ namespace S7PlcWebserverApi
     /// would buy nothing except keeping a UI thread free, which the caller gets by
     /// running this on a background thread instead. Do not call it from the WPF
     /// dispatcher thread.
+    ///
+    /// The CPU's certificate is pinned by its SHA-256 fingerprint. A client that was given none,
+    /// or a different one, refuses the TLS handshake and raises <see cref="PlcCertificateException"/>
+    /// before any request is sent, so the password only travels to a CPU somebody has accepted.
     /// </summary>
     public sealed partial class PlcClient : IDisposable
     {
@@ -59,7 +64,22 @@ namespace S7PlcWebserverApi
         private readonly HttpClient _http;
         private string _token;
         private int _nextId;
+
+        // Written by the TLS callback, which may run on another thread than Post.
+        private volatile bool _certificateRefused;
+        private volatile string _presentedFingerprint;
+
         public string Ip { get; }
+
+        /// <summary>The fingerprint this client trusts, or null when nothing is trusted yet.</summary>
+        public string ExpectedFingerprint { get; }
+
+        /// <summary>
+        /// The fingerprint of the certificate on the last TLS connection, whether it was accepted
+        /// or not; null before any. It is what the operator is shown on a first use.
+        /// </summary>
+        public string PresentedFingerprint => _presentedFingerprint;
+
         public bool IsLoggedIn => _token != null;
 
         public PlcClient(string ip, string user, string password)
@@ -68,6 +88,21 @@ namespace S7PlcWebserverApi
         }
 
         public PlcClient(string ip, string user, string password, TimeSpan timeout)
+            : this(ip, user, password, timeout, expectedFingerprint: null)
+        {
+        }
+
+        /// <summary>
+        /// A client that connects only to the CPU whose certificate has the given SHA-256
+        /// fingerprint (see <see cref="CertificateFingerprint"/>).
+        ///
+        /// A null <paramref name="expectedFingerprint"/> means nothing is trusted yet, and that is
+        /// refused too, not waved through: the TLS handshake is aborted before any request is sent,
+        /// so the password never leaves for a CPU the operator has not accepted. The caller catches
+        /// <see cref="PlcCertificateException"/> (<see cref="PlcCertificateException.IsFirstUse"/>),
+        /// asks the operator, and tries again with a new client given the fingerprint it saw.
+        /// </summary>
+        public PlcClient(string ip, string user, string password, TimeSpan timeout, string expectedFingerprint)
         {
             if (string.IsNullOrWhiteSpace(ip))
                 throw new ArgumentException("An IP address is required.", nameof(ip));
@@ -76,14 +111,24 @@ namespace S7PlcWebserverApi
             _user = user;
             _password = password;
             _url = "https://" + Ip + JsonRpcPath;
+            ExpectedFingerprint = expectedFingerprint;
 
             // Both settings are deliberately scoped to this handler. Their
             // ServicePointManager equivalents would change TLS negotiation and
             // certificate validation for every connection the process makes.
+            // Every connection this handler opens goes through the same check, a
+            // session renewal included. On .NET Framework each HttpClientHandler has
+            // a connection group of its own, so a new PlcClient always handshakes
+            // again: the retry after the operator accepts a certificate relies on it.
+            // No redirects: following one would resend the login, or the token, to
+            // wherever the answer points - plain HTTP included - past the pin. The
+            // JSON-RPC endpoint never redirects, so a 3xx is reported as the answer it is.
             HttpClientHandler handler = new HttpClientHandler
             {
                 SslProtocols = SslProtocols.Tls12,
-                ServerCertificateCustomValidationCallback = (m, certificate, chain, errors) => true
+                AllowAutoRedirect = false,
+                ServerCertificateCustomValidationCallback =
+                    (m, certificate, chain, errors) => IsCertificateTrusted(certificate)
             };
 
             _http = new HttpClient(handler)
@@ -267,9 +312,27 @@ namespace S7PlcWebserverApi
 
         // -- transport --------------------------------------------------------
 
+        /// <summary>
+        /// The pin. The CPU's certificate is self-signed and carries no name worth checking, so
+        /// the chain and name errors are ignored on purpose: the fingerprint replaces them. A
+        /// refusal is remembered so that <see cref="Post"/> can tell it from an unreachable PLC,
+        /// which the HTTP stack reports as the same exception.
+        /// </summary>
+        private bool IsCertificateTrusted(X509Certificate2 certificate)
+        {
+            string presented = CertificateFingerprint.Of(certificate?.RawData);
+            _presentedFingerprint = presented;
+
+            bool trusted = CertificateFingerprint.Matches(ExpectedFingerprint, presented);
+            if (!trusted) _certificateRefused = true;
+
+            return trusted;
+        }
+
         private JToken Post(string json, bool authenticated)
         {
             HttpResponseMessage response;
+            _certificateRefused = false;
 
             using (HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, _url))
             {
@@ -285,6 +348,9 @@ namespace S7PlcWebserverApi
                 catch (Exception exception)
                     when (exception is HttpRequestException || exception is TaskCanceledException)
                 {
+                    if (_certificateRefused)
+                        throw new PlcCertificateException(Ip, PresentedFingerprint, ExpectedFingerprint, exception);
+
                     throw new PlcConnectionException(
                         $"Cannot reach the PLC at {Ip}: {exception.Message}", exception);
                 }
