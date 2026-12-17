@@ -279,6 +279,18 @@ namespace Satellite.DataBlockSnapshot
                 return;
             }
 
+            // Before anything is reset or sent: a store that cannot be read must not turn every
+            // CPU into a first use, so the capture does not start.
+            string trusted = CertificateStore.Find(
+                _request.ProjectDirectory, _request.PlcName, AddressBox.Text.Trim(), out string unreadable);
+
+            if (unreadable != null)
+            {
+                _log.Warn("capture refused - " + unreadable);
+                StatusLine.Text = "The trusted PLC certificates could not be read, so nothing was sent: " + unreadable;
+                return;
+            }
+
             foreach (DataBlockItem block in chosen) block.Reset();
 
             CaptureSettings settings = new CaptureSettings
@@ -288,7 +300,8 @@ namespace Satellite.DataBlockSnapshot
                 Password = CurrentPassword(),
                 Folder = FolderBox.Text.Trim(),
                 Timeout = TimeSpan.FromSeconds(ParsedTimeout()),
-                DataBlocks = chosen.Select(block => block.Name).ToList()
+                DataBlocks = chosen.Select(block => block.Name).ToList(),
+                Fingerprint = trusted
             };
 
             Dictionary<string, DataBlockItem> byName =
@@ -318,8 +331,30 @@ namespace Satellite.DataBlockSnapshot
             // itself is not affected by it, and saying so mid-read would be overwritten anyway.
             string unremembered = null;
 
-            Action authenticated = () =>
+            // The same for the certificate, and whether the CPU has accepted the login yet: a
+            // refusal before it was sent nothing, one after it stops a capture already under way.
+            string uncertified = null;
+            bool loggedIn = false;
+
+            Action<string> authenticated = presented =>
             {
+                loggedIn = true;
+
+                // Always, whether or not Remember is ticked: the fingerprint is not a secret, and
+                // Remember is about the password. And only here, once the CPU has accepted the
+                // login, like the credentials - a certificate is not trusted on a refused login.
+                string uncertifiedReason = CertificateStore.Save(project, plc, settings.Address, presented);
+                if (uncertifiedReason != null)
+                {
+                    uncertified = "The PLC's certificate could not be remembered, so the next capture asks again: " +
+                                  uncertifiedReason;
+                    log.Warn(uncertified);
+                }
+                else if (!CertificateFingerprint.Matches(trusted, presented))
+                {
+                    log.Info("certificate of " + cpu + " trusted from now on - " + presented);
+                }
+
                 string problem = remember
                     ? CredentialStore.Save(project, plc, settings.Address, settings.User, settings.Password)
                     : CredentialStore.Forget(project, plc, settings.Address);
@@ -351,14 +386,44 @@ namespace Satellite.DataBlockSnapshot
 
             try
             {
-                // PlcClient blocks and a capture runs for tens of seconds; on the
-                // dispatcher thread that would freeze the window solid.
-                await Task.Run(() =>
-                    CaptureRunner.Run(settings, progress, _cancellation.Token, authenticated, log));
+                bool done = false;
+                while (!done)
+                {
+                    try
+                    {
+                        // PlcClient blocks and a capture runs for tens of seconds; on the
+                        // dispatcher thread that would freeze the window solid.
+                        await Task.Run(() =>
+                            CaptureRunner.Run(settings, progress, _cancellation.Token, authenticated, log));
+
+                        done = true;
+                    }
+                    catch (PlcCertificateException exception) when (
+                        !loggedIn && exception.Presented != null && !_cancellation.IsCancellationRequested)
+                    {
+                        // Refused at the login, before anything was sent, and not cancelled while
+                        // it was being refused: the operator decides. A cancelled one is not asked
+                        // about - a Yes would log in after all.
+                        if (!Trusts(exception, settings.Address)) throw;
+
+                        settings.Fingerprint = exception.Presented;
+                        StatusLine.Text = "Connecting...";
+                    }
+                }
 
                 StatusLine.Text = Summarise(chosen);
 
                 _log.Info("capture done - " + StatusLine.Text);
+            }
+            catch (PlcCertificateException exception)
+            {
+                // The operator said no, the CPU presented no certificate, the capture was cancelled
+                // before anyone was asked, or the certificate changed during the capture. Nothing
+                // was sent unless the login had gone through.
+                _log.Warn("certificate of " + cpu + " at " + settings.Address + " not trusted - " +
+                          exception.Message + (loggedIn ? " - capture stopped" : " - nothing sent"));
+                StatusLine.Text = (loggedIn ? "The capture stopped: " : "Nothing was sent to the PLC: ") +
+                                  exception.Message;
             }
             catch (PlcAuthException exception)
             {
@@ -383,11 +448,54 @@ namespace Satellite.DataBlockSnapshot
                 // Whatever the capture came to: a login that went through asked the store, and
                 // what the store could not do is worth the same line either way.
                 if (unremembered != null) StatusLine.Text += "  " + unremembered;
+                if (uncertified != null) StatusLine.Text += "  " + uncertified;
 
                 Working(false);
                 _cancellation.Dispose();
                 _cancellation = null;
             }
+        }
+
+        /// <summary>
+        /// Asks the operator whether to trust the certificate a CPU presented, for the first time
+        /// or because it is not the one trusted before. No is the default button: the dialog is
+        /// all that stands between the password and whoever answers on that address, so Enter
+        /// must not be the way through.
+        /// </summary>
+        private bool Trusts(PlcCertificateException refusal, string address)
+        {
+            string who = string.IsNullOrWhiteSpace(_request.PlcName)
+                ? "the PLC at " + address
+                : _request.PlcName + " at " + address;
+
+            bool firstUse = refusal.IsFirstUse;
+
+            string text = firstUse
+                ? "This computer has not connected to " + who + " before." + Environment.NewLine + Environment.NewLine +
+                  "The SHA-256 fingerprint of its certificate:" + Environment.NewLine + refusal.Presented +
+                  Environment.NewLine + Environment.NewLine + "Trust this certificate and connect?"
+                : "The certificate of " + who + " is not the one trusted before." + Environment.NewLine + Environment.NewLine +
+                  "Trusted:" + Environment.NewLine + refusal.Expected + Environment.NewLine + Environment.NewLine +
+                  "Presented now:" + Environment.NewLine + refusal.Presented + Environment.NewLine + Environment.NewLine +
+                  "A reset or a firmware update of the CPU changes its certificate, but so would someone " +
+                  "between this computer and the CPU." + Environment.NewLine + Environment.NewLine +
+                  "Trust the new certificate and connect?";
+
+            MessageBoxImage icon = firstUse ? MessageBoxImage.Question : MessageBoxImage.Warning;
+
+            bool trusted = MessageBox.Show(
+                this, text, "Data block snapshot", MessageBoxButton.YesNo, icon, MessageBoxResult.No)
+                == MessageBoxResult.Yes;
+
+            if (firstUse)
+                _log.Info("certificate of " + who + " " + (trusted ? "trusted" : "not trusted") +
+                          " by the operator - " + refusal.Presented);
+            else
+                _log.Warn("certificate of " + who + " changed - trusted " + refusal.Expected +
+                          ", presented " + refusal.Presented + " - " + (trusted ? "accepted" : "refused") +
+                          " by the operator");
+
+            return trusted;
         }
 
         private string Validate(IReadOnlyList<DataBlockItem> chosen)

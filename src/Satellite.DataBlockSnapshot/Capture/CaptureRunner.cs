@@ -45,6 +45,12 @@ namespace Satellite.DataBlockSnapshot.Capture
         public string Folder { get; set; }
         public TimeSpan Timeout { get; set; }
         public IReadOnlyList<string> DataBlocks { get; set; }
+
+        /// <summary>
+        /// The SHA-256 fingerprint trusted for this CPU's certificate, or null when none is yet.
+        /// Null is not "accept anything": the client refuses, and the caller asks the operator.
+        /// </summary>
+        public string Fingerprint { get; set; }
     }
 
     /// <summary>
@@ -59,8 +65,10 @@ namespace Satellite.DataBlockSnapshot.Capture
         /// <param name="authenticated">
         /// Called once, on this thread, the moment the CPU has accepted the credentials -
         /// and never if it has not. That distinction is the whole point: it is what lets
-        /// the caller remember a password only when it is known to be the right one. The
-        /// runner itself stays ignorant of what the caller does with the news.
+        /// the caller remember a password only when it is known to be the right one. It is
+        /// handed the fingerprint the CPU presented, which is the one that was trusted to get
+        /// this far, so the caller can remember the certificate on the same terms. The runner
+        /// itself stays ignorant of what the caller does with the news.
         /// </param>
         /// <param name="log">
         /// Where each block's outcome is recorded, with the counts the window has no room for.
@@ -72,18 +80,20 @@ namespace Satellite.DataBlockSnapshot.Capture
             CaptureSettings settings,
             IProgress<CaptureProgress> progress,
             CancellationToken cancellation,
-            Action authenticated = null,
+            Action<string> authenticated = null,
             Log log = null)
         {
             Log said = log ?? Log.Nothing();
 
             using (PlcClient client = new PlcClient(
-                       settings.Address, settings.User, settings.Password, settings.Timeout))
+                       settings.Address, settings.User, settings.Password, settings.Timeout,
+                       settings.Fingerprint))
             {
                 client.Login();
-                said.Info("logged in to " + settings.Address + " as " + settings.User);
+                said.Info("logged in to " + settings.Address + " as " + settings.User +
+                          ", certificate " + client.PresentedFingerprint);
 
-                authenticated?.Invoke();
+                authenticated?.Invoke(client.PresentedFingerprint);
 
                 // One call, before anything long starts. The block names came out of a TIA
                 // project and the operator may be pointing at a different CPU entirely;
@@ -175,6 +185,16 @@ namespace Satellite.DataBlockSnapshot.Capture
                         snapshot.Rows.Count,
                         snapshot.Duration.TotalSeconds,
                         System.IO.Path.GetFileName(target))));
+            }
+            catch (PlcCertificateException exception)
+            {
+                // The certificate changed after the login: the connection is not the one that was
+                // trusted, which is the connection's problem and not this block's. Rethrown, so
+                // the capture stops instead of every block left failing in the same way.
+                said.Warn(block + " - " + exception.Message + " - nothing written, capture stopped");
+                progress?.Report(new CaptureProgress(
+                    block, CaptureOutcome.Failed, "Stopped: the PLC's certificate changed."));
+                throw;
             }
             catch (PlcException exception)
             {

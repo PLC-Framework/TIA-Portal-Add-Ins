@@ -48,7 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
-              <tr><td>4</td><td>2026-12-17</td><td>A node whose <code>file</code> in <code>core.json</code> could leave the core folder is refused instead of being read from outside it; the PLC web server client accepts only the certificate whose fingerprint it was given, instead of any.</td></tr>
+              <tr><td>4</td><td>2026-12-17</td><td>A node whose <code>file</code> in <code>core.json</code> could leave the core folder is refused instead of being read from outside it; the PLC web server client accepts only the certificate whose fingerprint it was given, instead of any; the data block snapshot asks before trusting a CPU's certificate the first time and when it changes, and remembers it in <code>known-certificates.json</code>.</td></tr>
               <tr><td>3</td><td>2026-12-16</td><td>The core repository's API URL (<code>apiUrl</code>) must be https; a source whose declarations cannot be read is asked about before it is imported; <code>config.json</code> and <code>credentials.json</code> are written beside the file and swapped in; the configuration editor is one per <code>config.json</code>, no longer one per TIA Portal.</td></tr>
               <tr><td>2</td><td>2026-12-15</td><td>One bilingual page (English and Spanish), published with GitHub Pages; the Openness diagrams as SVG; the decision record leaves the repository.</td></tr>
               <tr><td>1</td><td>2026-09-12</td><td>First public documentation (Markdown, English), with release 1.0.0.</td></tr>
@@ -916,9 +916,26 @@ Variables.Expand(&quot;Bearer ${REPO_TOKEN}&quot;, lookup);
           <p><strong>Keyed by project directory plus PLC name, because one TIA project routinely holds ten CPUs and each has its own user and password.</strong> Any design keyed by project alone — a pair in <code>.env</code>, a pair in <code>config.json</code> — has ten CPUs overwriting each other, and two open projects overwriting each other again. Both keys already arrive in the handoff, so the Add-In needed no change. The device name is the key rather than the address because a CPU can be readdressed and has several addresses anyway; the address is the fallback for a window started by hand, where no project handed a name over.</p>
           <p><strong>Not inside the TIA project.</strong> That was the first instinct — next to the exports, in <code>.plc-framework\</code> — and it is wrong for one reason: TIA projects are under version control, <code>.version-control\</code> sitting right beside it, so a credential file there reaches a commit or a zipped copy eventually. Per user, outside the project, is what makes that impossible.</p>
           <p><strong>The password is DPAPI-protected at <code>CurrentUser</code> scope</strong>, with application entropy so a protected blob from some other program cannot be pasted in and decrypted. State the consequence plainly: <strong>the file does not travel.</strong> Another user, or the same project on another station, gets nothing back and the credentials are typed once more. That is the price of not having a shared key — and a key baked into the executable would not be encryption but obfuscation, which is worse than plaintext because it looks safe.</p>
-          <p><strong>Nothing is stored until the CPU has accepted the credentials.</strong> <code>CaptureRunner.Run</code> takes an <code>authenticated</code> callback and invokes it on the line after <code>client.Login()</code>, so a wrong password never reaches disk and never has to be removed from it. The runner itself knows nothing about credential storage; it only reports that the login went through.</p>
+          <p><strong>Nothing is stored until the CPU has accepted the credentials.</strong> <code>CaptureRunner.Run</code> takes an <code>authenticated</code> callback and invokes it on the line after <code>client.Login()</code>, so a wrong password never reaches disk and never has to be removed from it. The runner itself knows nothing about credential storage; it only reports that the login went through. The callback also receives the fingerprint the CPU presented, and the certificate follows the same rule: it is remembered only once the CPU has accepted the login.</p>
           <p>A <em>Remember</em> checkbox sits on the same row as the user and the password, ticked already when something is stored for that CPU; its tooltip carries the full sentence the label has no room for. Unticking it and capturing <strong>forgets</strong> the entry, which is what unticking means. It starts unticked on a CPU never captured before: storing a password nobody asked to store is not a good default. The timeout moved down to a row of its own, right-aligned — it is a setting one touches once, and giving it a column beside the credentials was what squeezed the two fields that matter.</p>
           <p><strong>The store never throws.</strong> A corrupt file, a blob written by another Windows user, a missing folder — every one of them degrades to "nothing remembered" and the window opens normally. A credential cache that breaks the application it exists to smooth would be worse than no cache.</p>
+          <h4 id="en-satellites-trusting-the-cpu-certificate">Trusting the CPU's certificate</h4>
+          <p>The CPU's web server certificate is self-signed, so there is no authority to ask whether it is the CPU the operator means. The client <strong>pins its SHA-256 fingerprint on first use</strong> instead, and remembers it per user:</p>
+          <pre><code>%LOCALAPPDATA%\PLC-Framework\known-certificates.json
+</code></pre>
+          <pre><code class="language-jsonc">{
+  &quot;entries&quot;: [
+    { &quot;project&quot;:     &quot;E:\\proyectos\\Planta1&quot;,
+      &quot;key&quot;:         &quot;PLC_1&quot;,
+      &quot;address&quot;:     &quot;192.168.0.20&quot;,
+      &quot;fingerprint&quot;: &quot;3F:A1:…:9C&quot; }
+  ]
+}
+</code></pre>
+          <p><strong>The first capture of a CPU asks.</strong> The key is the same as the credentials' — project directory plus PLC. The window shows the fingerprint and asks whether to trust it, with <em>No</em> as the default button. <em>Yes</em> connects with that fingerprint. It is stored only once the CPU has accepted the login, <strong>whether or not Remember is ticked</strong>: the fingerprint is not a secret, and Remember is about the password — unticking it forgets the password, not the certificate.</p>
+          <p><strong>Later captures connect only if the certificate matches</strong>, without asking. A different certificate is refused and the window shows both fingerprints, with the warning that a reset or a firmware update of the CPU changes it legitimately, but so would someone between this computer and the CPU; again <em>No</em> is the default. A certificate that changes in the middle of a capture stops it without asking, and a CPU that presents no certificate is refused.</p>
+          <p><strong>An unreadable file refuses the capture.</strong> Unlike the credentials store, a <code>known-certificates.json</code> that cannot be read, or that holds anything but a list of entries each with a valid fingerprint, is not read as empty: that would make every CPU a first use again and the question a habit answered without looking. The window says why and nothing is sent. A file that cannot be parsed is never overwritten.</p>
+          <p>The fingerprints go to the log, as they are not secret; the password never does.</p>
           <h4 id="en-satellites-showing-the-password">Showing the password</h4>
           <p>An eye inside the password field reveals it, and that matters more once credentials are remembered rather than typed: when a password arrives pre-filled from the store, revealing it is the only way to check <em>which</em> one came back.</p>
           <p>WPF gives no help here. <code>PasswordBox</code> cannot display what it holds, and <code>Password</code> is not even a dependency property, so there is nothing to bind a "reveal" flag to. The shape that works is <strong>twin controls in one grid cell</strong> — the <code>PasswordBox</code> and a plain <code>TextBox</code> — with one of the two always <code>Collapsed</code>:</p>
@@ -1384,7 +1401,7 @@ From   E:\exports\adt                                        [...]
           <pre><code>src/Core/
 ├── Core.csproj               SDK-style net48, AnyCPU
 ├── Product.cs                literals shared by every consumer
-├── SafeFile.cs               write beside the destination and swap it in — every file repo\ writes, config.json and credentials.json
+├── SafeFile.cs               write beside the destination and swap it in — every file repo\ writes, config.json, credentials.json and known-certificates.json
 ├── CommandLine.cs            arguments quoted by Windows' own rules, so any name comes back whole
 ├── InstallPaths.cs           C:\Program Files\PLC-Framework\ and %LOCALAPPDATA%\...\ per user
 ├── Config/
@@ -1884,6 +1901,11 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <td><code>credentials.json</code></td>
           <td><code>Satellite.DataBlockSnapshot</code>, only after a login the CPU accepted</td>
           <td>web server user and password per project + PLC; the password under DPAPI <code>CurrentUser</code></td>
+          </tr>
+          <tr>
+          <td><code>known-certificates.json</code></td>
+          <td><code>Satellite.DataBlockSnapshot</code>, only after a login the CPU accepted</td>
+          <td>SHA-256 fingerprint of each CPU's web server certificate per project + PLC; not a secret, and kept whether or not Remember is ticked</td>
           </tr>
           <tr>
           <td><code>.env</code></td>
@@ -4547,7 +4569,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
-              <tr><td>4</td><td>2026-12-17</td><td>Un nodo cuyo <code>file</code> en <code>core.json</code> podría salir de la carpeta del core se rechaza en lugar de leerse desde fuera de ella; el cliente del servidor web del PLC solo acepta el certificado cuya huella se le ha dado, en lugar de cualquiera.</td></tr>
+              <tr><td>4</td><td>2026-12-17</td><td>Un nodo cuyo <code>file</code> en <code>core.json</code> podría salir de la carpeta del core se rechaza en lugar de leerse desde fuera de ella; el cliente del servidor web del PLC solo acepta el certificado cuya huella se le ha dado, en lugar de cualquiera; la captura de DB pregunta antes de confiar en el certificado de una CPU la primera vez y cuando cambia, y lo recuerda en <code>known-certificates.json</code>.</td></tr>
               <tr><td>3</td><td>2026-12-16</td><td>La URL de la API del repositorio del core (<code>apiUrl</code>) tiene que ser https; una fuente cuyas declaraciones no se pueden leer se pregunta antes de importarla; <code>config.json</code> y <code>credentials.json</code> se escriben junto al fichero y se intercambian; el editor de configuración es uno por <code>config.json</code>, ya no uno por TIA Portal.</td></tr>
               <tr><td>2</td><td>2026-12-15</td><td>Una sola página bilingüe (inglés y español), publicada con GitHub Pages; los diagramas de Openness en SVG; el registro de decisiones sale del repositorio.</td></tr>
               <tr><td>1</td><td>2026-09-12</td><td>Primera documentación pública (Markdown, en inglés), con la versión 1.0.0.</td></tr>
@@ -5415,9 +5437,26 @@ Variables.Expand(&quot;Bearer ${REPO_TOKEN}&quot;, lookup);
           <p><strong>La clave es el directorio del proyecto más el nombre del PLC, porque un proyecto de TIA contiene con toda normalidad diez CPU y cada una tiene su propio usuario y su propia contraseña.</strong> Cualquier diseño con clave solo de proyecto — un par en <code>.env</code>, un par en <code>config.json</code> — hace que las diez CPU se pisen entre sí, y que dos proyectos abiertos se pisen otra vez. Las dos claves ya llegan en el traspaso, así que el Add-In no necesitó cambios. La clave es el nombre del dispositivo y no la dirección, porque una CPU puede cambiar de dirección y de todos modos tiene varias; la dirección es el recurso de reserva para una ventana arrancada a mano, donde ningún proyecto entregó un nombre.</p>
           <p><strong>No dentro del proyecto de TIA.</strong> Fue el primer instinto — junto a las exportaciones, en <code>.plc-framework\</code> — y es un error por una razón: los proyectos de TIA están bajo control de versiones, con <code>.version-control\</code> justo al lado, así que un fichero de credenciales ahí acaba tarde o temprano en un commit o en una copia comprimida. Por usuario y fuera del proyecto es lo que lo hace imposible.</p>
           <p><strong>La contraseña se protege con DPAPI en el ámbito <code>CurrentUser</code></strong>, con entropía de la aplicación para que no se pueda pegar y descifrar un blob protegido por otro programa. Hay que decir la consecuencia sin rodeos: <strong>el fichero no viaja.</strong> Otro usuario, o el mismo proyecto en otra estación, no recupera nada y las credenciales se vuelven a escribir una vez más. Ese es el precio de no tener una clave compartida — y una clave metida en el ejecutable no sería cifrado sino ofuscación, que es peor que el texto plano porque parece segura.</p>
-          <p><strong>No se guarda nada hasta que la CPU ha aceptado las credenciales.</strong> <code>CaptureRunner.Run</code> recibe un callback <code>authenticated</code> y lo invoca en la línea siguiente a <code>client.Login()</code>, de modo que una contraseña incorrecta nunca llega al disco y nunca hay que quitarla de él. El propio runner no sabe nada del almacenamiento de credenciales; solo informa de que el inicio de sesión salió bien.</p>
+          <p><strong>No se guarda nada hasta que la CPU ha aceptado las credenciales.</strong> <code>CaptureRunner.Run</code> recibe un callback <code>authenticated</code> y lo invoca en la línea siguiente a <code>client.Login()</code>, de modo que una contraseña incorrecta nunca llega al disco y nunca hay que quitarla de él. El propio runner no sabe nada del almacenamiento de credenciales; solo informa de que el inicio de sesión salió bien. El callback recibe también la huella que presentó la CPU, y el certificado sigue la misma regla: solo se recuerda cuando la CPU ha aceptado el inicio de sesión.</p>
           <p>Una casilla <em>Remember</em> está en la misma fila que el usuario y la contraseña, ya marcada cuando hay algo guardado para esa CPU; su tooltip lleva la frase completa para la que la etiqueta no tiene sitio. Desmarcarla y capturar <strong>olvida</strong> la entrada, que es lo que significa desmarcarla. Empieza sin marcar en una CPU que nunca se ha capturado: guardar una contraseña que nadie pidió guardar no es un buen valor por defecto. El tiempo de espera bajó a una fila propia, alineado a la derecha — es un ajuste que se toca una vez, y darle una columna junto a las credenciales era lo que apretaba los dos campos que importan.</p>
           <p><strong>El almacén nunca lanza excepciones.</strong> Un fichero corrupto, un blob escrito por otro usuario de Windows, una carpeta que falta — todos acaban en "no se recuerda nada" y la ventana se abre con normalidad. Una caché de credenciales que rompe la aplicación a la que debe facilitar el trabajo sería peor que no tener caché.</p>
+          <h4 id="es-satellites-trusting-the-cpu-certificate">Confiar en el certificado de la CPU</h4>
+          <p>El certificado del servidor web de la CPU es autofirmado, así que no hay autoridad a la que preguntar si es la CPU que el operador quiere. En su lugar el cliente <strong>ancla su huella SHA-256 la primera vez</strong> y la recuerda por usuario:</p>
+          <pre><code>%LOCALAPPDATA%\PLC-Framework\known-certificates.json
+</code></pre>
+          <pre><code class="language-jsonc">{
+  &quot;entries&quot;: [
+    { &quot;project&quot;:     &quot;E:\\proyectos\\Planta1&quot;,
+      &quot;key&quot;:         &quot;PLC_1&quot;,
+      &quot;address&quot;:     &quot;192.168.0.20&quot;,
+      &quot;fingerprint&quot;: &quot;3F:A1:…:9C&quot; }
+  ]
+}
+</code></pre>
+          <p><strong>La primera captura de una CPU pregunta.</strong> La clave es la misma que la de las credenciales: directorio del proyecto más nombre del PLC. La ventana muestra la huella y pregunta si se confía en ella, con <em>No</em> como botón por defecto. <em>Sí</em> conecta con esa huella. Solo se guarda cuando la CPU ha aceptado el inicio de sesión, <strong>esté o no marcada Remember</strong>: la huella no es un secreto, y Remember trata de la contraseña — desmarcarla olvida la contraseña, no el certificado.</p>
+          <p><strong>Las capturas siguientes conectan solo si el certificado coincide</strong>, sin preguntar. Un certificado distinto se rechaza y la ventana muestra las dos huellas, con la advertencia de que un reset o una actualización de firmware de la CPU lo cambia legítimamente, pero también lo haría alguien situado entre este equipo y la CPU; otra vez <em>No</em> es el valor por defecto. Un certificado que cambia en mitad de una captura la detiene sin preguntar, y una CPU que no presenta certificado se rechaza.</p>
+          <p><strong>Un fichero ilegible rechaza la captura.</strong> A diferencia del almacén de credenciales, un <code>known-certificates.json</code> que no se puede leer, o que contiene algo distinto de una lista de entradas con una huella válida cada una, no se lee como vacío: eso convertiría cada CPU en una primera vez otra vez y la pregunta en un hábito que se contesta sin mirar. La ventana dice por qué y no se envía nada. Un fichero que no se puede interpretar nunca se sobrescribe.</p>
+          <p>Las huellas van al log, porque no son secretas; la contraseña nunca.</p>
           <h4 id="es-satellites-showing-the-password">Mostrar la contraseña</h4>
           <p>Un ojo dentro del campo de contraseña la revela, y eso importa más ahora que las credenciales se recuerdan en lugar de escribirse: cuando una contraseña llega rellenada desde el almacén, revelarla es la única forma de comprobar <em>cuál</em> ha vuelto.</p>
           <p>WPF no ayuda aquí. <code>PasswordBox</code> no puede mostrar lo que contiene, y <code>Password</code> ni siquiera es una propiedad de dependencia, así que no hay nada a lo que enlazar un indicador de "revelar". La forma que funciona son <strong>controles gemelos en una misma celda de la cuadrícula</strong> — el <code>PasswordBox</code> y un <code>TextBox</code> normal — con uno de los dos siempre <code>Collapsed</code>:</p>
@@ -5883,7 +5922,7 @@ From   E:\exports\adt                                        [...]
           <pre><code>src/Core/
 ├── Core.csproj               SDK-style net48, AnyCPU
 ├── Product.cs                literals shared by every consumer
-├── SafeFile.cs               write beside the destination and swap it in — every file repo\ writes, config.json and credentials.json
+├── SafeFile.cs               write beside the destination and swap it in — every file repo\ writes, config.json, credentials.json and known-certificates.json
 ├── CommandLine.cs            arguments quoted by Windows' own rules, so any name comes back whole
 ├── InstallPaths.cs           C:\Program Files\PLC-Framework\ and %LOCALAPPDATA%\...\ per user
 ├── Config/
@@ -6383,6 +6422,11 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <td><code>credentials.json</code></td>
           <td><code>Satellite.DataBlockSnapshot</code>, solo tras un inicio de sesión que la CPU aceptó</td>
           <td>usuario y contraseña del servidor web por proyecto + PLC; la contraseña bajo DPAPI <code>CurrentUser</code></td>
+          </tr>
+          <tr>
+          <td><code>known-certificates.json</code></td>
+          <td><code>Satellite.DataBlockSnapshot</code>, solo tras un inicio de sesión que la CPU aceptó</td>
+          <td>huella SHA-256 del certificado del servidor web de cada CPU por proyecto + PLC; no es un secreto, y se conserva esté o no marcada Remember</td>
           </tr>
           <tr>
           <td><code>.env</code></td>
