@@ -59,6 +59,10 @@ namespace S7PlcWebserverApi
             {
                 throw;                        // a dead session is not a per-tag problem
             }
+            catch (PlcCertificateException)
+            {
+                throw;                        // nor is a CPU that is no longer the one trusted
+            }
             catch (PlcException)
             {
                 _batchReads = false;
@@ -103,6 +107,10 @@ namespace S7PlcWebserverApi
                         path, ToClr(Rpc("PlcProgram.Read", new JObject { ["var"] = path })), null));
                 }
                 catch (PlcAuthException)
+                {
+                    throw;
+                }
+                catch (PlcCertificateException)
                 {
                     throw;
                 }
