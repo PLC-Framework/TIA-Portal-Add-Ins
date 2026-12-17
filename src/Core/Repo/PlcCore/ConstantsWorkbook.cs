@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace Core.Repo.PlcCore
@@ -312,7 +313,20 @@ namespace Core.Repo.PlcCore
 
             if (entry == null) return null;
 
-            using (Stream stream = entry.Open()) return XDocument.Load(stream).Root;
+            XmlReaderSettings settings = new XmlReaderSettings
+            {
+                // A workbook never carries a DTD, and refusing one closes the door on a file
+                // that points at something else on the machine (audit H26, 2026-12-17).
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                // What XDocument.Load(stream) did on its own, so a run of spaces in a cell reads
+                // as it did before.
+                IgnoreWhitespace = true
+            };
+
+            using (Stream stream = entry.Open())
+            using (XmlReader reader = XmlReader.Create(stream, settings))
+                return XDocument.Load(reader).Root;
         }
 
         private static string Named(string file)
