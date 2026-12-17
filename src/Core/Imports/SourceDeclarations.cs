@@ -30,9 +30,11 @@ namespace Core.Imports
     {
         // A keyword at the start of a line, then the name - quoted as TIA writes it, or bare
         // as a hand-written source may. FUNCTION_BLOCK comes before FUNCTION, which would
-        // otherwise never be reached: an underscore is not a separator.
+        // otherwise never be reached: an underscore is not a separator. The name may be on a
+        // later line (audit H09, 2026-12-17): TIA reads it there too, so a declaration split
+        // that way must not go uncounted.
         private static readonly Regex Declaration = new Regex(
-            @"^[ \t]*(?<keyword>FUNCTION_BLOCK|FUNCTION|ORGANIZATION_BLOCK|DATA_BLOCK|TYPE)[ \t]+(?:""(?<quoted>[^""\r\n]+)""|(?<bare>[A-Za-z_][A-Za-z0-9_]*))",
+            @"^[ \t]*(?<keyword>FUNCTION_BLOCK|FUNCTION|ORGANIZATION_BLOCK|DATA_BLOCK|TYPE)\s+(?:""(?<quoted>[^""\r\n]+)""|(?<bare>[A-Za-z_][A-Za-z0-9_]*))",
             RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         /// <summary>Every declaration in the text, in its order. Empty when there is none.</summary>
