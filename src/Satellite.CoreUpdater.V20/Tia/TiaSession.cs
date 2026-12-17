@@ -555,10 +555,25 @@ namespace Satellite.CoreUpdater.Tia
 
             if (!workbook.Read) return ImportedNode.Refused(planned, workbook.Problem);
 
+            // Checked before anything reaches TIA (audit H09, 2026-12-17): the table the workbook
+            // names is the one looked up and deleted below, whatever the node is called.
+            string named = DownloadGuard.TableProblem(workbook.Name, planned.Node.Base);
+
+            if (named != null) return ImportedNode.Refused(planned, named);
+
             PlcTagTableGroup root = into == null ? (PlcTagTableGroup)software.TagTableGroup : into.TagTableGroup;
+            PlcTagTable existing = FoundTable(root, workbook.Name);
+
+            // The last look before anything is written (audit H09, 2026-12-17), so before even the
+            // folders are made: a table the comparison did not include was never put in front of
+            // the operator.
+            string appeared = DownloadGuard.AppearedProblem(
+                HeldAtLoad(planned, Destination.TagTable), existing != null, workbook.Name);
+
+            if (appeared != null) return ImportedNode.Refused(planned, appeared);
+
             PlcTagTableGroup group = Tables(root, planned.Folder);
 
-            PlcTagTable existing = FoundTable(root, workbook.Name);
             string backup = null;
             PlcTagTableGroup home = null;
             bool moved = false;
@@ -727,16 +742,39 @@ namespace Satellite.CoreUpdater.Tia
 
             try
             {
+                // Before anything is written (audit H09, 2026-12-17): generating from a source
+                // writes everything it declares and overwrites each of them unasked, so one that
+                // declares more than its node, another name or the other kind is not generated at
+                // all, and neither is one whose object the comparison did not include. No folder
+                // and no external source is created for a refused entry; the finally below still
+                // removes the downloaded file.
+                Destination where = Where(planned.Source);
+                string name = planned.Node.Base;
+                PlcTypeGroup typeRoot = into == null ? (PlcTypeGroup)software.TypeGroup : into.TypeGroup;
+                PlcBlockGroup blockRoot = into == null ? (PlcBlockGroup)software.BlockGroup : into.BlockGroup;
+
+                string declared = DownloadGuard.SourceProblem(planned.Source, name, where == Destination.Type);
+
+                if (declared != null) return ImportedNode.Refused(planned, declared);
+
+                bool heldNow = where == Destination.Type
+                    ? FoundType(typeRoot, name) != null
+                    : FoundBlock(blockRoot, name) != null;
+
+                string appeared = DownloadGuard.AppearedProblem(
+                    HeldAtLoad(planned, where == Destination.Type ? Destination.Type : Destination.Block), heldNow, name);
+
+                if (appeared != null) return ImportedNode.Refused(planned, appeared);
+
                 source = sources.ExternalSources.CreateFromFile(Path.GetFileName(path), path);
 
                 PlcExternalSource from = source;
 
-                if (Where(planned.Source) == Destination.Type)
+                if (where == Destination.Type)
                 {
-                    PlcTypeGroup root = into == null ? (PlcTypeGroup)software.TypeGroup : into.TypeGroup;
+                    PlcTypeGroup root = typeRoot;
                     PlcTypeUserGroup family = Types(software, into, planned.Folder);
                     PlcTypeGroup destination = (PlcTypeGroup)family ?? root;
-                    string name = planned.Node.Base;
 
                     PlcType elsewhere = destination.Types.Find(name) != null ? null : FoundType(root, name);
 
@@ -751,10 +789,9 @@ namespace Satellite.CoreUpdater.Tia
                 }
                 else
                 {
-                    PlcBlockGroup root = into == null ? (PlcBlockGroup)software.BlockGroup : into.BlockGroup;
+                    PlcBlockGroup root = blockRoot;
                     PlcBlockUserGroup family = Blocks(software, into, planned.Folder);
                     PlcBlockGroup destination = (PlcBlockGroup)family ?? root;
-                    string name = planned.Node.Base;
 
                     PlcBlock elsewhere = destination.Blocks.Find(name) != null ? null : FoundBlock(root, name);
 
@@ -1269,6 +1306,15 @@ namespace Satellite.CoreUpdater.Tia
 
             return Destination.Block;
         }
+
+        /// <summary>
+        /// Whether the comparison showed the operator this entry's collision in this tree. **The
+        /// comparison is matched by name only, across blocks, data types and tag tables**, so a
+        /// block <c>X</c> found at Load is no consent for a tag table <c>X</c>: only an object of
+        /// the same tree counts (audit H09, 2026-12-17).
+        /// </summary>
+        private static bool HeldAtLoad(PlannedNode planned, Destination tree) =>
+            planned.Found != null && For(planned.Found.Kind) == tree;
 
         /// <summary>
         /// The object, wherever in the tree it is. **By name**, which is exact: a name is unique
