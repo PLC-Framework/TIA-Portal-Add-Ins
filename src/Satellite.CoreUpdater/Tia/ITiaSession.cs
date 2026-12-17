@@ -5,6 +5,8 @@ using Core.Repo;
 using Core.Repo.PlcProject;
 using Core.Repo.PlcCore;
 
+using Openness.Shared;
+
 namespace Satellite.CoreUpdater.Tia
 {
     /// <summary>
@@ -20,36 +22,16 @@ namespace Satellite.CoreUpdater.Tia
     /// Add-In between executions; nothing inspects an ordinary executable. That is what lets
     /// the attachment live for the window's lifetime instead of being taken and dropped.
     ///
-    /// > **Every call happens on one thread**, the one <see cref="TiaWorker"/> owns. Openness
-    /// > objects belong to the thread that obtained them, and this interface is written as
-    /// > though that were not true - so nothing but the worker may call it.
+    /// **Attaching is inherited from <see cref="ITiaClient"/>**: `Attach` and `AttachTo`, which
+    /// every satellite that talks to TIA Portal shares, and which never pick between two
+    /// candidates. What follows is what this satellite then does with the attached project.
+    ///
+    /// > **Every call happens on one thread**, the one <see cref="TiaWorker{TSession}"/> owns.
+    /// > Openness objects belong to the thread that obtained them, and this interface is
+    /// > written as though that were not true - so nothing but the worker may call it.
     /// </summary>
-    public interface ITiaSession : IDisposable
+    public interface ITiaSession : ITiaClient, IDisposable
     {
-        /// <summary>
-        /// Attaches to a running TIA Portal and reads what identifies its project. Called
-        /// once, first; everything else needs it to have succeeded.
-        ///
-        /// **It never picks between two candidates.** Each signal has to name exactly one
-        /// instance, and when none does the answer is a refusal carrying the list - which the
-        /// window turns into a choice rather than a dead end.
-        /// </summary>
-        /// <param name="wanted">
-        /// How to recognise the right instance: the project the Add-In was in, and the
-        /// processes this one descends from. <see cref="TiaWanted.Nothing"/> for a window
-        /// started by hand.
-        /// </param>
-        TiaAttachment Attach(TiaWanted wanted);
-
-        /// <summary>
-        /// Attaches to one named instance, because the operator picked it out of the list.
-        ///
-        /// **It looks the machine up again rather than trusting the list**, which may be a
-        /// minute old by the time somebody clicks: an instance that has closed in between is
-        /// reported as gone, with whatever is running now, instead of throwing.
-        /// </summary>
-        TiaAttachment AttachTo(int processId);
-
         /// <summary>The PLCs the attached project holds, in the order the project lists them.</summary>
         IReadOnlyList<string> Plcs();
 

@@ -19,6 +19,8 @@ using Core.Repo.PlcCore.Graph;
 using Core.Repo.PlcProject;
 using Core.Repo.Remote;
 
+using Openness.Shared;
+
 using Satellite.CoreUpdater.Compare;
 using Satellite.CoreUpdater.Download;
 using Satellite.CoreUpdater.Remote;
@@ -37,7 +39,7 @@ namespace Satellite.CoreUpdater
     /// there yet reads as an application that failed to start.
     ///
     /// **Nothing here touches TIA Portal directly.** Every call goes through
-    /// <see cref="TiaWorker"/>, which owns the one thread the session belongs to, and every
+    /// <see cref="TiaWorker{TSession}"/>, which owns the one thread the session belongs to, and every
     /// answer comes back on this one.
     /// </summary>
     public partial class MainWindow : Window
@@ -58,7 +60,7 @@ namespace Satellite.CoreUpdater
         /// <summary>The unit the compared map covers, which names the project tree's root.</summary>
         private string _scope;
 
-        private TiaWorker _worker;
+        private TiaWorker<ITiaSession> _worker;
         private string _projectDirectory;
         private string _plc;
         private string _unit;
@@ -132,7 +134,7 @@ namespace Satellite.CoreUpdater
         }
 
         /// <summary>The worker is handed over once the application has built it.</summary>
-        public void Uses(TiaWorker worker)
+        public void Uses(TiaWorker<ITiaSession> worker)
         {
             _worker = worker;
         }

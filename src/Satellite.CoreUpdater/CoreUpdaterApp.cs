@@ -4,6 +4,8 @@ using System.Windows;
 
 using Core.Logging;
 
+using Openness.Shared;
+
 using Satellite.CoreUpdater.Startup;
 using Satellite.CoreUpdater.Tia;
 
@@ -46,7 +48,7 @@ namespace Satellite.CoreUpdater
         /// </summary>
         private readonly Log _log = Log.For(LogPaths.CoreUpdater);
 
-        private TiaWorker _worker;
+        private TiaWorker<ITiaSession> _worker;
 
         private CoreUpdaterApp(
             Func<Log, ITiaSession> connect, Func<string> whereItLooked, Requested requested, string tiaVersion)
@@ -112,7 +114,10 @@ namespace Satellite.CoreUpdater
             window.ShowWaiting(TiaWanted.Of(_requested.Project, null).ProjectName);
             window.Show();
 
-            _worker = new TiaWorker(() => _connect(_log), Dispatcher, _log);
+            _worker = new TiaWorker<ITiaSession>(
+                () => _connect(_log),
+                action => Dispatcher.BeginInvoke(action),
+                _log);
             window.Uses(_worker);
 
             // **The ancestry is read on the worker's thread, not here.** It is one query over
@@ -132,7 +137,7 @@ namespace Satellite.CoreUpdater
                 },
                 attachment => window.Arrived(attachment, _requested.Plc, _requested.Unit),
                 exception => window.Arrived(
-                    TiaAttachment.Failed(Describe(exception) + Looked()), _requested.Plc, _requested.Unit));
+                    TiaAttachment.Failed(exception, Looked()), _requested.Plc, _requested.Unit));
         }
 
         protected override void OnExit(ExitEventArgs e)
@@ -157,36 +162,15 @@ namespace Satellite.CoreUpdater
         /// <summary>What the resolver searched, when it has anything to say.</summary>
         private string Looked()
         {
-            string report = null;
-
             try
             {
-                if (_whereItLooked != null) report = _whereItLooked();
+                return _whereItLooked == null ? null : _whereItLooked();
             }
             catch (Exception)
             {
                 // A diagnostic that throws must not replace the problem it was explaining.
+                return null;
             }
-
-            return string.IsNullOrWhiteSpace(report) ? string.Empty : "\n\n" + report;
-        }
-
-        /// <summary>
-        /// The two failures worth telling apart by name, because the answers differ: the
-        /// assemblies are not there at all, or they are and the attach was refused.
-        /// </summary>
-        private static string Describe(Exception exception)
-        {
-            if (exception is System.IO.FileNotFoundException || exception is System.IO.FileLoadException)
-                return "The TIA Openness assemblies could not be loaded, so this cannot talk to " +
-                       "TIA Portal on this machine.\n\n" + exception.Message;
-
-            if (exception is UnauthorizedAccessException)
-                return "TIA Portal refused the connection. The Windows user has to belong to the " +
-                       "local \"Siemens TIA Openness\" group, and the membership is read at logon.\n\n" +
-                       exception.Message;
-
-            return "TIA Portal could not be attached to.\n\n" + exception.Message;
         }
 
         private static ResourceDictionary Dictionary(string name) =>

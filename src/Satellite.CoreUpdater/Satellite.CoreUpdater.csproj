@@ -23,18 +23,16 @@
     <ProjectReference Include="..\Core\Core.csproj" />
     <ProjectReference Include="..\UI.Shared\UI.Shared.csproj" />
 
+    <!-- The worker thread, the project lookup and the attachment result every satellite that
+         talks to TIA Portal shares. Still no Siemens assembly: this is a library for both
+         versions, and the executables beside it carry the Openness side. -->
+    <ProjectReference Include="..\Openness.Shared\Openness.Shared.csproj" />
+
     <!-- The GitHub client, for a core that lives in a repository rather than in a folder.
          It is a project of its own so it can be exercised against a real repository without
          the framework, and it cannot be in `Core`: that assembly is loaded inside TIA
          Portal's process and may not take `System.Net.Http`. -->
     <ProjectReference Include="..\GitHubApi\GitHubApi.csproj" />
-  </ItemGroup>
-
-  <!-- WMI, to read this process's parent - which is the TIA Portal that launched it, and
-       therefore the instance to attach to when several are open. Not part of the default
-       net48 reference set. -->
-  <ItemGroup>
-    <Reference Include="System.Management" />
   </ItemGroup>
 
 </Project>

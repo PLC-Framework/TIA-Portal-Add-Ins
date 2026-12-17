@@ -11,6 +11,8 @@ using Core.Repo;
 using Core.Repo.PlcProject;
 using Core.Repo.PlcCore;
 
+using Openness.Shared;
+
 using Siemens.Engineering;
 using Siemens.Engineering.HW;
 using Siemens.Engineering.HW.Features;
