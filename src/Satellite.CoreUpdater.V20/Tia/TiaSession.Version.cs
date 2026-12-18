@@ -14,7 +14,7 @@ namespace Satellite.CoreUpdater.Tia
     /// The V20-only part of the session: V17-V20 has no `Title` on blocks or types, so each title
     /// is read out of an export written to a scratch folder, which needs the folder, its
     /// clean-up, and more frequent progress to match. The rest is in
-    /// `src/Satellite.CoreUpdater.Siemens/Tia/TiaSession.cs`, which both executables compile.
+    /// `src/Satellite.CoreUpdater.Siemens/Tia/TiaSession*.cs`, which both executables compile.
     /// </summary>
     internal sealed partial class TiaSession
     {
