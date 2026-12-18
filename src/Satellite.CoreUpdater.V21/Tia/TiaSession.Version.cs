@@ -7,8 +7,8 @@ namespace Satellite.CoreUpdater.Tia
 {
     /// <summary>
     /// The V21-only part of the session: V21 has `Title` as a typed property on blocks and types,
-    /// so a title is read directly and nothing is exported. The rest is in the V20 project's
-    /// `TiaSession.cs`, which this project compiles too.
+    /// so a title is read directly and nothing is exported. The rest is in
+    /// `src/Satellite.CoreUpdater.Siemens/Tia/TiaSession*.cs`, which both executables compile.
     /// </summary>
     internal sealed partial class TiaSession
     {
