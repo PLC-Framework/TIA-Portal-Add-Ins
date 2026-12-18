@@ -12,11 +12,8 @@ using Core.Repo.PlcProject;
 using Core.Repo.PlcCore;
 
 using Openness;
-using Openness.Shared;
 
 using Siemens.Engineering;
-using Siemens.Engineering.HW;
-using Siemens.Engineering.HW.Features;
 using Siemens.Engineering.SW;
 using Siemens.Engineering.SW.Blocks;
 using Siemens.Engineering.SW.ExternalSources;
@@ -31,10 +28,15 @@ namespace Satellite.CoreUpdater.Tia
     /// Reads and changes a PLC of the running TIA Portal through Openness. The attachment and the
     /// PLC lookup come from `Openness.TiaClient`; this adds what the core updater does with them.
     ///
-    /// Duplicated in the V21 executable (which has not moved onto `Openness.V21` yet), for the
-    /// reason the Add-In adapters already are: the surface it touches is the same in both - read off both
-    /// assemblies - but it lives in `Siemens.Engineering` (token `d29ec89bac048f84`) and
-    /// `Siemens.Engineering.Base` (token `29bfe5fdf4ba5d3b`), so one binary cannot serve both.
+    /// One source, compiled twice: by the V20 executable as it stands and by the V21 one through a
+    /// linked `Compile` item, for the reason the Add-In adapters are duplicated - the surface it
+    /// touches is the same in both, read off both assemblies, but it lives in
+    /// `Siemens.Engineering` (token `d29ec89bac048f84`) and `Siemens.Engineering.Base` (token
+    /// `29bfe5fdf4ba5d3b`), so one binary cannot serve both.
+    ///
+    /// What differs between the versions lives in each project's `TiaSession.Version.cs`: how a
+    /// title is read (V20 exports every object, V21 reads a typed property), how often the
+    /// progress text changes, and V20's scratch folder for those exports.
     ///
     /// > **This walk is the satellite's own, not `TiaProjectPlaces` a fourth time.** The
     /// > Add-In's version answers "where is this object", climbing upwards from something the
@@ -43,7 +45,7 @@ namespace Satellite.CoreUpdater.Tia
     /// > copy** - which the decision record already names as the mechanism for identical code
     /// > with Siemens dependencies.
     /// </summary>
-    internal sealed class TiaSession : TiaClient, ITiaSession
+    internal sealed partial class TiaSession : TiaClient, ITiaSession
     {
         /// <summary>
         /// Deep enough for any folder tree an engineer builds by hand, and a guarantee that a
@@ -54,11 +56,7 @@ namespace Satellite.CoreUpdater.Tia
         /// <summary>How many objects a run may name before it only counts the rest.</summary>
         private const int ListedProblems = 10;
 
-        /// <summary>How many objects pass between two updates of the text the window shows.</summary>
-        private const int ProgressEvery = 10;
-
         private Action<string> _progress;
-        private string _scratch;
         private int _done;
         private int _refused;
 
@@ -66,9 +64,10 @@ namespace Satellite.CoreUpdater.Tia
         private MapFilter _filter = MapFilter.Everything;
 
         /// <summary>
-        /// Counts what the map walks, which in this version is where the saving is: the counting
-        /// half costs nothing and the reading half is one export per object, so a second pass
-        /// for the numbers would have been minutes spent on what this one produces for free.
+        /// Counts what the map walks, which is where the saving is: the counting half costs
+        /// nothing and the reading half is the expensive one (in V17-V20 an export per object),
+        /// so a second pass for the numbers would have been time spent on what this one
+        /// produces for free.
         ///
         /// **Core's, not this adapter's**: how many of a kind there are is not a TIA question,
         /// and two adapters keeping their own tallies would drift the first time one learned a
@@ -153,6 +152,7 @@ namespace Satellite.CoreUpdater.Tia
             // window offer the tick boxes next time without walking the project again.
             map.Counts = _survey.Done();
 
+            // Each version's own closing remarks: what it counted that would not be read.
             Noted(map);
             return map;
         }
@@ -205,10 +205,9 @@ namespace Satellite.CoreUpdater.Tia
         // ---- What happens at a leaf -----------------------------------------------------------
 
         /// <summary>
-        /// **The filter is applied here, before the export.** That is the whole of its value in
-        /// this version: the kind and the language are two typed property reads, and the line
-        /// below them writes the object out to disk and reads it back. Filtering afterwards
-        /// would pay the minutes and then throw the answer away.
+        /// **The filter is applied here, before anything is read.** The kind and the language
+        /// are typed properties that cost nothing; in V17-V20 the line below them exports the
+        /// object. Filtering after the read would keep the cost and throw the answer away.
         /// </summary>
         private void Mapped(PlcBlock block, string folder, ProjectMap map)
         {
@@ -1314,104 +1313,9 @@ namespace Satellite.CoreUpdater.Tia
             Described(type.Name, CodingStyleNames.PlcStruct, folder, TitleOf(type, map));
 
         /// <summary>
-        /// **Every block and every type is exported to read its title**, which is the whole
-        /// difference between this adapter and V21's.
-        ///
-        /// V17-V20 has no `Title` property on `PlcBlock` or `PlcType`, and the untyped escape
-        /// hatch refuses it outright - measured on the VM: *"'Title' is not supported by type
-        /// 'Siemens.Engineering.SW.Blocks.OB'"*. The export is the only way left, and it is a
-        /// way this project already trusts: the coding-style check reads interfaces out of
-        /// exactly these files, in exactly this TIA version.
-        ///
-        /// **It is not free and it is not optional.** One export per object, so a PLC of four
-        /// hundred is four hundred of them - which is why this reports progress and why the
-        /// maintainer was asked before it went in. Without it a block would be identified only
-        /// by its native `VERSION` and `FAMILY` headers and a PLC data type, which has neither
-        /// in any TIA version, not at all - and 91 of the core's 249 sources are data types.
-        ///
-        /// **`ExportOptions.None`**: the file is read for one string and deleted a moment
-        /// later, so there is no reason to ask TIA to write out every default value as well.
-        /// </summary>
-        private string TitleOf(PlcBlock block, ProjectMap map) =>
-            Exported(file => block.Export(file, ExportOptions.None), block.Name, map);
-
-        private string TitleOf(PlcType type, ProjectMap map) =>
-            Exported(file => type.Export(file, ExportOptions.None), type.Name, map);
-
-        private string Exported(Action<FileInfo> export, string name, ProjectMap map)
-        {
-            string folder = Scratch(map);
-            if (folder == null) return null;
-
-            // One file, reused: it is written, read and deleted before the next object, so a
-            // run leaves nothing behind even if it is interrupted half way.
-            string path = Path.Combine(folder, "read.xml");
-
-            try
-            {
-                Fresh(path);
-                export(new FileInfo(path));
-
-                using (FileStream stream = File.OpenRead(path))
-                {
-                    string problem;
-                    string title = SimaticMlTitle.Read(stream, out problem);
-
-                    if (problem != null) Refused(map, name + ": " + problem);
-
-                    return title;
-                }
-            }
-            catch (Exception exception)
-            {
-                // Know-how protected, inconsistent, or something TIA will not write out. One
-                // object without metadata, not the end of a walk over several thousand.
-                Refused(map, name + ": " + exception.Message);
-                return null;
-            }
-            finally
-            {
-                Fresh(path);
-            }
-        }
-
-        /// <summary>
-        /// Where the exports go: the project's own <c>repo\tmp\</c>, which exists for this.
-        ///
-        /// **Inside the project rather than in %TEMP%**, for the reason the coding-style check
-        /// already records: what is in these files is somebody's source code, and the folder
-        /// beside it is the one the project already gitignores.
-        /// </summary>
-        private string Scratch(ProjectMap map)
-        {
-            if (_scratch != null) return _scratch;
-
-            string folder = RepoPaths.TmpFor(AttachedProject?.Path?.DirectoryName);
-
-            if (folder == null)
-            {
-                Refused(map, "This project has no folder, so there is nowhere to export to.");
-                return null;
-            }
-
-            try
-            {
-                Directory.CreateDirectory(folder);
-                _scratch = folder;
-            }
-            catch (Exception exception)
-            {
-                Refused(map, "The scratch folder could not be created: " + exception.Message);
-                return null;
-            }
-
-            return _scratch;
-        }
-
-        /// <summary>
-        /// Says where the walk has got to, every tenth object. **Not every one**: each is a
-        /// call across to the UI thread, and a number changing four hundred times is not a
-        /// number anybody reads.
+        /// Says where the walk has got to, every `ProgressEvery` objects. **Not every one**:
+        /// each is a call across to the UI thread, and a number changing that often is not a
+        /// number anybody reads. The rate is each version's own, in its `TiaSession.Version.cs`.
         /// </summary>
         private void Tick()
         {
@@ -1422,62 +1326,16 @@ namespace Satellite.CoreUpdater.Tia
             _progress("Read " + _done + " objects...");
         }
 
-        private static void Fresh(string path)
-        {
-            try
-            {
-                if (File.Exists(path)) File.Delete(path);
-            }
-            catch (Exception)
-            {
-                // Left silent on purpose, unlike the rest of this file's clean-ups: a file that
-                // will not go makes the next export into it fail, and that refusal already
-                // reaches the map's problems naming the object. A line per object here would
-                // say the same thing again, four hundred times.
-            }
-        }
-
         /// <summary>
-        /// One object that would not come out. **Named for the first ten and counted after**:
-        /// a PLC where every block is know-how protected would otherwise bury the map's other
-        /// problems under four hundred identical lines.
+        /// One object that would not be read. **Named for the first ten and counted after**: a
+        /// PLC where every block is know-how protected, or where TIA refuses every title, would
+        /// otherwise bury the map's other problems under a line per object.
         /// </summary>
         private void Refused(ProjectMap map, string problem)
         {
             _refused++;
 
             if (_refused <= ListedProblems) map.Problems.Add(problem);
-        }
-
-        /// <summary>What the run has to say for itself once the walk is over.</summary>
-        private void Noted(ProjectMap map)
-        {
-            if (_refused > ListedProblems)
-                map.Problems.Add("…and " + (_refused - ListedProblems) + " more that would not be read.");
-
-            Discard();
-        }
-
-        /// <summary>
-        /// The scratch folder goes when the run ends, whatever happened - it held the
-        /// project's own source code for as long as one file at a time.
-        /// </summary>
-        private void Discard()
-        {
-            if (_scratch == null) return;
-
-            try
-            {
-                Directory.Delete(_scratch, true);
-            }
-            catch (Exception exception)
-            {
-                // The next run reuses it, and there is nothing to tell the operator. But it held
-                // the project's source one file at a time, and one that stayed is the log's to say.
-                _log.Warn("the scratch folder " + _scratch + " could not be removed after the map - " + exception.Message);
-            }
-
-            _scratch = null;
         }
 
         /// <summary>A native header field, or null when TIA will not answer for it.</summary>
@@ -1569,9 +1427,9 @@ namespace Satellite.CoreUpdater.Tia
         /// **A title that will not come back is a problem of the map, not a silence.** It is
         /// still not a reason to lose the object, which arrives with no metadata - but that is
         /// exactly what "not from the core" looks like, and that filter starts off, so a core
-        /// table TIA would not describe used to vanish from the one panel meant to show it
-        /// with nothing anywhere saying why. Counted with the exports that would not come out,
-        /// under the same limit of ten named.
+        /// object TIA would not describe used to vanish from the one panel meant to show it
+        /// with nothing anywhere saying why. Counted with the other objects that would not be
+        /// read, under the same limit of ten named.
         /// </summary>
         private string Title(Func<MultilingualText> read, string name, ProjectMap map)
         {
