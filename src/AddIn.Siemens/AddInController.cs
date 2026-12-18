@@ -1,11 +1,8 @@
-using AddIn.Adapters;
-using AddIn.Shared.Actions;
-using AddIn.Shared.Adapters;
-using Core;
-using Core.Checks;
-using Core.Config;
-using Core.Imports;
-using Core.Logging;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+
 using Siemens.Engineering;
 using Siemens.Engineering.AddIn.Menu;
 using Siemens.Engineering.HW;
@@ -15,32 +12,26 @@ using Siemens.Engineering.SW.Tags;
 using Siemens.Engineering.SW.TechnologicalObjects;
 using Siemens.Engineering.SW.Types;
 using Siemens.Engineering.SW.Units;
-using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Linq;
+
+using AddIn.Shared.Actions;
+using AddIn.Shared.Adapters;
+
+using Core;
+using Core.Checks;
+using Core.Config;
+using Core.Imports;
+
+using AddIn.Adapters;
 
 namespace AddIn
 {
-    public class AddInController : ContextMenuAddIn
+    /// <summary>
+    /// The menu wiring of the Add-In, the same for both TIA versions. What differs per version,
+    /// <c>TiaVersion</c> and <c>LogName</c>, is in each version project's
+    /// <c>AddInController.Version.cs</c>.
+    /// </summary>
+    public partial class AddInController : ContextMenuAddIn
     {
-        /// <summary>
-        /// Which TIA version this Add-In was built for, which decides the executable a
-        /// version-specific satellite is launched from.
-        ///
-        /// **A literal, because no Siemens API answers it** - neither `TiaPortal` nor the
-        /// whole `Siemens.Engineering.AddIn` namespace exposes the running version. The one
-        /// thing that knows is the project this file is compiled in.
-        /// </summary>
-        private const string TiaVersion = "V21";
-
-        /// <summary>
-        /// The log every click of this Add-In writes to - one per TIA version, because the two
-        /// Add-Ins are two packages TIA loads apart, where the core updater's two executables
-        /// are one application built twice and share a file.
-        /// </summary>
-        private const string LogName = LogPaths.AddInV21;
-
         /// <summary>How many selected objects a click's first line names before it counts the rest.</summary>
         private const int NamesShown = 10;
 
@@ -92,7 +83,7 @@ namespace AddIn
             // entry on narrower nodes is registered below, after the actions that belong
             // to those nodes.
             AddCheck<Project>(menuAddInRoot, "project", "projects", TiaCheckedObjects.FromProjects);
-
+            
             // On a device rather than the project root: the hierarchy is created inside a PLC.
             AddAction<DeviceItem>(
                 menuAddInRoot,
@@ -297,7 +288,7 @@ namespace AddIn
                         click.Log);
                 });
         }
-        
+
         /// <summary>
         /// Adds a menu entry with its icon, falling back to the plain overload when the
         /// icon is not embedded. Keeps a missing asset from breaking the whole menu.
@@ -379,9 +370,9 @@ namespace AddIn
         }
 
         /// <summary>
-        /// The open project's own file, <c>…\LabSlave.ap21</c> - which is what a satellite
-        /// attaching through Openness matches against `TiaPortalProcess.ProjectPath` to tell
-        /// one running TIA Portal from another.
+        /// The open project's own file, <c>…\LabSlave.ap20</c>, or <c>.ap21</c> in V21 - which
+        /// is what a satellite attaching through Openness matches against
+        /// `TiaPortalProcess.ProjectPath` to tell one running TIA Portal from another.
         /// </summary>
         private string ProjectFile() =>
             _tiaPortal?.Projects?.FirstOrDefault()?.Path?.FullName;

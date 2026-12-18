@@ -1640,6 +1640,7 @@ From   E:\exports\adt                                        [...]
           <p>Both version projects have the same shape, and the code they share lives in one source folder that each of them compiles:</p>
           <pre><code>src/AddIn.Siemens/            sources only, no project: compiled into both version projects
 ├── AddInProvider.cs          ProjectTreeAddInProvider — entry point
+├── AddInController.cs        ContextMenuAddIn — menu wiring
 └── Adapters/
     ├── TiaGroupNode.cs       IGroupNode over this version's group compositions
     ├── TiaBusy.cs            ITiaBusy over ExclusiveAccess: text, and a Cancel that is obeyed
@@ -1650,7 +1651,7 @@ From   E:\exports\adt                                        [...]
 
 src/AddIn.VXX/
 ├── AddIn.VXX.csproj          SDK-style net48 x64, Siemens references + Publisher target, compiles AddIn.Siemens
-├── AddInController.cs        ContextMenuAddIn — menu wiring
+├── AddInController.Version.cs TiaVersion and LogName of this version
 ├── Adapters/
 │   └── TiaNotifier.cs        ITiaNotifier against this version's message box
 └── Config.xml                PackageConfiguration for the Publisher
@@ -6189,6 +6190,7 @@ From   E:\exports\adt                                        [...]
           <p>Los dos proyectos de versión tienen la misma forma, y el código que comparten vive en una carpeta de fuentes que cada uno compila:</p>
           <pre><code>src/AddIn.Siemens/            sources only, no project: compiled into both version projects
 ├── AddInProvider.cs          ProjectTreeAddInProvider — entry point
+├── AddInController.cs        ContextMenuAddIn — menu wiring
 └── Adapters/
     ├── TiaGroupNode.cs       IGroupNode over this version's group compositions
     ├── TiaBusy.cs            ITiaBusy over ExclusiveAccess: text, and a Cancel that is obeyed
@@ -6199,7 +6201,7 @@ From   E:\exports\adt                                        [...]
 
 src/AddIn.VXX/
 ├── AddIn.VXX.csproj          SDK-style net48 x64, Siemens references + Publisher target, compiles AddIn.Siemens
-├── AddInController.cs        ContextMenuAddIn — menu wiring
+├── AddInController.Version.cs TiaVersion and LogName of this version
 ├── Adapters/
 │   └── TiaNotifier.cs        ITiaNotifier against this version's message box
 └── Config.xml                PackageConfiguration for the Publisher
