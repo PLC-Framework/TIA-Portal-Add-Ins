@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Core\Core.csproj" />
     <ProjectReference Include="..\UI.Shared\UI.Shared.csproj" />
+    <ProjectReference Include="..\UI.Openness\UI.Openness.csproj" />
     <ProjectReference Include="..\Openness.Shared\Openness.Shared.csproj" />
   </ItemGroup>
 

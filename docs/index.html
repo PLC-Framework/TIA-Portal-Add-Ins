@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>9</td><td>2026-12-18</td><td>Import objects shows its waiting, refusal and choice of TIA Portal through a new shared <code>UI.Openness</code> project; nothing changes on screen.</td></tr>
               <tr><td>8</td><td>2026-12-18</td><td>The core updater, V20 and V21, attaches through the shared <code>Openness.V20</code> / <code>Openness.V21</code> client and resolver, so a project open in several TIA Portals is named as such.</td></tr>
               <tr><td>7</td><td>2026-12-17</td><td>The core updater uses the shared <code>Openness.Shared</code> worker, project lookup and attachment instead of its own copies, so closing its window while it works no longer throws.</td></tr>
               <tr><td>6</td><td>2026-12-17</td><td>The log also masks a secret written as a quoted JSON key, escaped or not; the local repository path is resolved without <code>Path.GetFullPath</code>, which partial trust refuses; a constants workbook whose XML carries a DTD is refused, as every other XML reader already does.</td></tr>
@@ -1359,6 +1360,7 @@ From   E:\exports\adt                                        [...]
     ├── Core/                 (net48, AnyCPU) — model, no host types at all          ← EXISTS
     ├── AddIn.Shared/         (net48, AnyCPU) — the Add-In layer, NO Siemens          ← EXISTS
     ├── UI.Shared/            (net48, WPF) — brand resources, shared windows          ← EXISTS
+    ├── UI.Openness/          (net48, WPF) — what a window shows while it attaches to TIA Portal ← EXISTS
     ├── S7PlcWebserverApi/    (net48, AnyCPU) — JSON-RPC client for a CPU's webserver ← EXISTS
     ├── GitHubApi/            (net48, AnyCPU) — REST client for a core kept in a repository ← EXISTS
     ├── BlockTemplate/        (net48, AnyCPU) — the template engine: reads, renders and checks a block template ← EXISTS
@@ -1581,6 +1583,16 @@ From   E:\exports\adt                                        [...]
           <p><strong>Merging <code>Controls.xaml</code> is enough.</strong> It pulls <code>Theme.xaml</code> in, so a consumer cannot get the order wrong or take half of it. Listing both would just load the palette twice. <code>Satellite.About</code> merges <code>Theme.xaml</code> alone, because it has no form.</p>
           <p><strong>Where a consumer merges them decides whether the XAML designer works.</strong> Four satellites do it in <code>App.xaml</code>, which is also where Visual Studio reads the design-time <code>Application.Resources</code> from. <code>Satellite.CoreUpdater</code> has no <code>App.xaml</code> — that is what lets one library serve two executables — so its window merges them in its own <code>Window.Resources</code>, exactly as <code>BrandHeader.xaml</code> does one level down. Merging into <code>Application.Resources</code> from code works at run time and leaves the designer resolving nothing: every <code>{StaticResource}</code> comes back as <code>XDG-0001</code> on a window that compiles and runs, because WPF resolves them at load time rather than at compile time. Two consequences: a property on the <code>Window</code> <strong>start tag</strong> has to become a property element below <code>Window.Resources</code>, since an attribute is set before the parser reaches the dictionary; and the designer needs <code>UI.Shared</code> <strong>built</strong>, because it resolves <code>pack://application:,,,/PLC-Framework.UI.Shared;component/…</code> out of the compiled assembly.</p>
           </blockquote>
+          <pre><code>src/UI.Openness/
+├── UI.Openness.csproj        SDK-style net48, UseWPF, references UI.Shared and Openness.Shared
+├── AttachSize.cs             Waiting, Choosing, Attached: how much of the screen a window has asked for
+├── AttachWindowSize.cs       parks a window in the corner while it waits, then grows and centres it
+└── Controls/
+    └── AttachPanel.xaml      the waiting line, the refusal, what was running and the instances to pick from
+</code></pre>
+          <blockquote>
+          <p><strong>A project of its own rather than a folder of <code>UI.Shared</code>.</strong> The layer of a type is decided by what it depends on: <code>AttachPanel</code> speaks <code>TiaAttachment</code> and <code>RunningPortal</code>, which are <code>Openness.Shared</code> vocabulary, and <code>UI.Shared</code> also serves four satellites that never talk to TIA. A project that references <code>UI.Openness</code> talks to TIA; <code>UI.Shared</code> stays free of Openness. Like <code>Openness.Shared</code> it references no Siemens assembly, which is checked in the metadata. Each window keeps what differs: its sizes, its status line, its log and the worker the attach is posted to; the panel raises <code>AttachRequested</code> and leaves the posting to the window.</p>
+          </blockquote>
           <pre><code>src/Satellite.ConfigEditor/
 ├── Satellite.ConfigEditor.csproj   references Core, UI.Shared; Newtonsoft.Json
 ├── Resources/
@@ -1605,9 +1617,9 @@ From   E:\exports\adt                                        [...]
 └── MainWindow.xaml(.cs)      the table, filters, export; import only when TIA sent nothing
 </code></pre>
           <pre><code>src/Satellite.ImportObjects/
-├── Satellite.ImportObjects.csproj  LIBRARY: references Core, UI.Shared, Openness.Shared; System.Windows.Forms
+├── Satellite.ImportObjects.csproj  LIBRARY: references Core, UI.Shared, UI.Openness, Openness.Shared; System.Windows.Forms
 ├── ImportObjectsApp.cs       the application both executables run: the place off the command line, then attach
-├── MainWindow.xaml(.cs)      the folder clicked, a Windows folder, its files in import order, one run
+├── MainWindow.xaml(.cs)      the folder clicked, a Windows folder, its files in import order, one run; the attach panels and sizing come from UI.Openness
 ├── Files/FileRow.cs          one file as the list shows it, and what became of it
 └── Overwrite/                the one question: what would be overwritten, Yes to all / No to all
     ├── OverwriteWindow.xaml(.cs)
@@ -1709,6 +1721,11 @@ From   E:\exports\adt                                        [...]
           <td><code>UI.Shared</code></td>
           <td><code>Core</code> + WPF</td>
           <td><code>mscorlib</code>, <code>System</code> — see below</td>
+          </tr>
+          <tr>
+          <td><code>UI.Openness</code></td>
+          <td><code>UI.Shared</code>, <code>Openness.Shared</code> + WPF, and nothing of Siemens</td>
+          <td><code>mscorlib</code>, <code>System</code>, <code>System.Xaml</code>, <code>PresentationCore</code>, <code>PresentationFramework</code>, <code>WindowsBase</code>, <code>PLC-Framework.Openness.Shared</code></td>
           </tr>
           <tr>
           <td><code>S7PlcWebserverApi</code></td>
@@ -4574,6 +4591,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>9</td><td>2026-12-18</td><td>Importar objetos muestra su espera, su rechazo y la elección de TIA Portal mediante un nuevo proyecto compartido <code>UI.Openness</code>; nada cambia en pantalla.</td></tr>
               <tr><td>8</td><td>2026-12-18</td><td>El actualizador del core, V20 y V21, se conecta mediante el cliente y el resolvedor compartidos de <code>Openness.V20</code> / <code>Openness.V21</code>, así que un proyecto abierto en varios TIA Portal se nombra como tal.</td></tr>
               <tr><td>7</td><td>2026-12-17</td><td>El actualizador del core usa el worker, la búsqueda de proyecto y el resultado de la conexión compartidos de <code>Openness.Shared</code> en lugar de sus propias copias, así que cerrar su ventana mientras trabaja ya no lanza una excepción.</td></tr>
               <tr><td>6</td><td>2026-12-17</td><td>El log también enmascara un secreto escrito como clave JSON entre comillas, escapadas o no; la ruta del repositorio local se resuelve sin <code>Path.GetFullPath</code>, que la confianza parcial rechaza; se rechaza un libro de constantes cuyo XML lleva un DTD, como ya hacen los demás lectores de XML.</td></tr>
@@ -5885,6 +5903,7 @@ From   E:\exports\adt                                        [...]
     ├── Core/                 (net48, AnyCPU) — model, no host types at all          ← EXISTS
     ├── AddIn.Shared/         (net48, AnyCPU) — the Add-In layer, NO Siemens          ← EXISTS
     ├── UI.Shared/            (net48, WPF) — brand resources, shared windows          ← EXISTS
+    ├── UI.Openness/          (net48, WPF) — what a window shows while it attaches to TIA Portal ← EXISTS
     ├── S7PlcWebserverApi/    (net48, AnyCPU) — JSON-RPC client for a CPU's webserver ← EXISTS
     ├── GitHubApi/            (net48, AnyCPU) — REST client for a core kept in a repository ← EXISTS
     ├── BlockTemplate/        (net48, AnyCPU) — the template engine: reads, renders and checks a block template ← EXISTS
@@ -6107,6 +6126,16 @@ From   E:\exports\adt                                        [...]
           <p><strong>Basta con combinar <code>Controls.xaml</code>.</strong> Incorpora <code>Theme.xaml</code> por sí mismo, así que un consumidor no puede equivocarse en el orden ni quedarse con la mitad. Listar ambos solo cargaría la paleta dos veces. <code>Satellite.About</code> combina solo <code>Theme.xaml</code>, porque no tiene formulario.</p>
           <p><strong>Dónde los combina un consumidor decide si funciona el diseñador de XAML.</strong> Cuatro satélites lo hacen en <code>App.xaml</code>, que es también de donde Visual Studio lee los <code>Application.Resources</code> en tiempo de diseño. <code>Satellite.CoreUpdater</code> no tiene <code>App.xaml</code> — eso es lo que permite que una biblioteca sirva a dos ejecutables —, así que su ventana los combina en su propio <code>Window.Resources</code>, igual que lo hace <code>BrandHeader.xaml</code> un nivel más abajo. Combinar en <code>Application.Resources</code> desde código funciona en tiempo de ejecución y deja al diseñador sin resolver nada: cada <code>{StaticResource}</code> devuelve <code>XDG-0001</code> en una ventana que compila y se ejecuta, porque WPF los resuelve al cargar y no al compilar. Dos consecuencias: una propiedad en la <strong>etiqueta de apertura</strong> de <code>Window</code> tiene que pasar a ser un elemento de propiedad bajo <code>Window.Resources</code>, ya que un atributo se establece antes de que el analizador llegue al diccionario; y el diseñador necesita <code>UI.Shared</code> <strong>compilado</strong>, porque resuelve <code>pack://application:,,,/PLC-Framework.UI.Shared;component/…</code> a partir del ensamblado compilado.</p>
           </blockquote>
+          <pre><code>src/UI.Openness/
+├── UI.Openness.csproj        SDK-style net48, UseWPF, references UI.Shared and Openness.Shared
+├── AttachSize.cs             Waiting, Choosing, Attached: how much of the screen a window has asked for
+├── AttachWindowSize.cs       parks a window in the corner while it waits, then grows and centres it
+└── Controls/
+    └── AttachPanel.xaml      the waiting line, the refusal, what was running and the instances to pick from
+</code></pre>
+          <blockquote>
+          <p><strong>Un proyecto propio y no una carpeta de <code>UI.Shared</code>.</strong> La capa de un tipo la decide aquello de lo que depende: <code>AttachPanel</code> habla de <code>TiaAttachment</code> y <code>RunningPortal</code>, que son vocabulario de <code>Openness.Shared</code>, y <code>UI.Shared</code> sirve también a cuatro satélites que nunca hablan con TIA. Un proyecto que referencia <code>UI.Openness</code> habla con TIA; <code>UI.Shared</code> sigue libre de Openness. Igual que <code>Openness.Shared</code>, no referencia ningún ensamblado de Siemens, algo que se comprueba en los metadatos. Cada ventana conserva lo que difiere: sus tamaños, su línea de estado, su log y el worker al que se envía la conexión; el panel lanza <code>AttachRequested</code> y deja el envío a la ventana.</p>
+          </blockquote>
           <pre><code>src/Satellite.ConfigEditor/
 ├── Satellite.ConfigEditor.csproj   references Core, UI.Shared; Newtonsoft.Json
 ├── Resources/
@@ -6131,9 +6160,9 @@ From   E:\exports\adt                                        [...]
 └── MainWindow.xaml(.cs)      the table, filters, export; import only when TIA sent nothing
 </code></pre>
           <pre><code>src/Satellite.ImportObjects/
-├── Satellite.ImportObjects.csproj  LIBRARY: references Core, UI.Shared, Openness.Shared; System.Windows.Forms
+├── Satellite.ImportObjects.csproj  LIBRARY: references Core, UI.Shared, UI.Openness, Openness.Shared; System.Windows.Forms
 ├── ImportObjectsApp.cs       the application both executables run: the place off the command line, then attach
-├── MainWindow.xaml(.cs)      the folder clicked, a Windows folder, its files in import order, one run
+├── MainWindow.xaml(.cs)      the folder clicked, a Windows folder, its files in import order, one run; the attach panels and sizing come from UI.Openness
 ├── Files/FileRow.cs          one file as the list shows it, and what became of it
 └── Overwrite/                the one question: what would be overwritten, Yes to all / No to all
     ├── OverwriteWindow.xaml(.cs)
@@ -6235,6 +6264,11 @@ From   E:\exports\adt                                        [...]
           <td><code>UI.Shared</code></td>
           <td><code>Core</code> + WPF</td>
           <td><code>mscorlib</code>, <code>System</code> — véase más abajo</td>
+          </tr>
+          <tr>
+          <td><code>UI.Openness</code></td>
+          <td><code>UI.Shared</code>, <code>Openness.Shared</code> + WPF, y nada de Siemens</td>
+          <td><code>mscorlib</code>, <code>System</code>, <code>System.Xaml</code>, <code>PresentationCore</code>, <code>PresentationFramework</code>, <code>WindowsBase</code>, <code>PLC-Framework.Openness.Shared</code></td>
           </tr>
           <tr>
           <td><code>S7PlcWebserverApi</code></td>
