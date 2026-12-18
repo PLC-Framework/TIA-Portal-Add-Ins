@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,7 +20,7 @@ using Openness.Shared;
 
 using Satellite.CoreUpdater.Compare;
 using Satellite.CoreUpdater.Download;
-using Satellite.CoreUpdater.Remote;
+using Satellite.CoreUpdater.Sync;
 using Satellite.CoreUpdater.Tia;
 
 using UI.Openness;
@@ -1414,6 +1413,12 @@ namespace Satellite.CoreUpdater
             string directory = _projectDirectory;
             string readAt = _shown.Core.Fetched?.Commit;
 
+            Download(plan, plc, unit, directory, readAt);
+        }
+
+        /// <summary>Prepares the screen and brings the sources of what the import will write.</summary>
+        private void Download(DownloadPlan plan, string plc, string unit, string directory, string readAt)
+        {
             Working(true);
             DownloadButton.IsEnabled = false;
             StatusText.Text = "Bringing the sources…";
@@ -1422,13 +1427,7 @@ namespace Satellite.CoreUpdater
             Problems(null);
             ProjectSays("Writing " + plan.Nodes.Count + " objects into the project.");
 
-            // Only what the import will write. A skipped entry is one the project keeps as it is,
-            // and bringing its source would be a request - remotely, one of sixty an hour without
-            // a token - for a file nothing reads.
-            List<Node> needed = new List<Node>();
-
-            foreach (PlannedNode one in plan.Nodes)
-                if (one.Action != DownloadAction.Skip) needed.Add(one.Node);
+            List<Node> needed = DownloadFlow.Needed(plan);
 
             Dispatcher dispatcher = Dispatcher;
             Action<string> progress = text => dispatcher.BeginInvoke(new Action(() => StatusText.Text = text));
@@ -1436,61 +1435,50 @@ namespace Satellite.CoreUpdater
             // Off the UI thread and off the worker's: this is a folder copy or a few requests,
             // and neither is an Openness call - the worker's thread is the one Openness objects
             // belong to, and a download queued behind it would wait on nothing.
-            Task.Run(() => PlcCoreRefresh.Sources(directory, needed, new GitHubPlcCore(), progress)).ContinueWith(done =>
-                dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (done.Exception != null)
-                    {
-                        Working(false);
-                        Failed(done.Exception.GetBaseException());
-                        return;
-                    }
+            Task.Run(() => DownloadFlow.Sources(directory, needed, progress)).ContinueWith(done =>
+                dispatcher.BeginInvoke(new Action(() => Fetched(done, plan, plc, unit, readAt))));
+        }
 
-                    PlcCoreSourcesResult sources = done.Result;
+        /// <summary>
+        /// Handles what the sources came to: stops when they did not all come down, and otherwise
+        /// posts the import to the worker.
+        /// </summary>
+        private void Fetched(Task<PlcCoreSourcesResult> done, DownloadPlan plan, string plc, string unit, string readAt)
+        {
+            if (done.Exception != null)
+            {
+                Working(false);
+                Failed(done.Exception.GetBaseException());
+                return;
+            }
 
-                    // **All of them, or none of it.** An import missing a source is one whose
-                    // dependency may never arrive, and the object that needed it would fail to
-                    // build as the import's fault rather than the download's. Nothing has been
-                    // written yet, so stopping here costs the project nothing.
-                    if (!sources.Ready)
-                    {
-                        Working(false);
-                        Told(
-                            "Nothing was imported: the core's sources did not all come down. " +
-                            (sources.Refusal ?? string.Join(" ", sources.Problems)),
-                            "Not imported.");
-                        return;
-                    }
+            PlcCoreSourcesResult sources = done.Result;
 
-                    // The head is the source of truth, and a core that moved since the Load is
-                    // still imported from it - but not in silence: what is on screen was compared
-                    // against another commit, and the reload after the import is what brings the
-                    // two back together.
-                    if (!string.IsNullOrEmpty(readAt) && !string.IsNullOrEmpty(sources.Commit) &&
-                        !string.Equals(readAt, sources.Commit, StringComparison.OrdinalIgnoreCase))
-                    {
-                        _notice = "The core moved since it was loaded - compared at " + Short(readAt) +
-                                  ", imported from " + Short(sources.Commit) + ".";
-                    }
+            if (!sources.Ready)
+            {
+                Working(false);
+                Told(DownloadFlow.NotFetched(sources), "Not imported.");
+                return;
+            }
 
-                    StatusText.Text = "Importing…";
+            string moved = DownloadFlow.CoreMoved(readAt, sources.Commit);
 
-                    _worker.Post(
-                        session => session.Import(plc, unit, plan, Say),
-                        // Logged from the notice the window just composed rather than from the report
+            if (moved != null) _notice = moved;
+
+            StatusText.Text = "Importing…";
+
+            _worker.Post(
+                session => session.Import(plc, unit, plan, Say),
+                // Logged from the notice the window just composed rather than from the report
                 // again: it is the same account, already worded for a person, and the one thing
                 // the reload that follows is about to take off the screen.
                 report => { Working(false); Wrote(report, plan, plc, unit); _log.Info("imported - " + _notice); },
-                        exception =>
-                        {
-                            Working(false);
-                            Failed(exception);
-                        });
-                })));
+                exception =>
+                {
+                    Working(false);
+                    Failed(exception);
+                });
         }
-
-        private static string Short(string commit) =>
-            string.IsNullOrEmpty(commit) ? "?" : (commit.Length <= 7 ? commit : commit.Substring(0, 7));
 
         private void Wrote(ImportReport report, DownloadPlan plan, string plc, string unit)
         {
@@ -1500,37 +1488,14 @@ namespace Satellite.CoreUpdater
                 return;
             }
 
-            string summary = string.Format(
-                CultureInfo.CurrentCulture,
-                "{0} of {1} went in{2}, {3} left as they were, {4} refused.",
-                report.Imported,
-                plan.Nodes.Count - report.Skipped,
-                report.Moved == 0
-                    ? string.Empty
-                    : string.Format(CultureInfo.CurrentCulture, " ({0} moved into their family's folder)", report.Moved),
-                report.Skipped,
-                report.Failed);
+            string summary = DownloadFlow.Summary(report, plan);
 
-            List<string> lines = new List<string> { summary };
-
-            // Said before the import started - that the core moved since it was loaded - and it
-            // outlives the import for the same reason the summary does: the reload that follows
-            // rewrites everything else on screen.
-            if (!string.IsNullOrEmpty(_notice)) lines.Add("    " + _notice);
-
-            foreach (string problem in report.Problems) lines.Add("    " + problem);
-
-            // What did not go in, and what went in and is still not as asked - a block replaced
-            // where it stood because TIA would not export it to move it.
-            foreach (ImportedNode one in report.Results)
-                if (one.Problem != null) lines.Add("    " + one.Name + ": " + one.Problem);
-
-            _notice = string.Join(Environment.NewLine, lines);
+            _notice = DownloadFlow.Notice(summary, _notice, report);
 
             // The comparison on screen described the project as it was a moment ago, and it no
             // longer does. Told empties both trees; the reload straight after fills them from
             // the project as it is now.
-            Told(summary, report.Failed > 0 ? "Imported, with refusals." : "Imported.");
+            Told(summary, DownloadFlow.Status(report));
 
             Again(plc, unit);
         }
@@ -1587,42 +1552,11 @@ namespace Satellite.CoreUpdater
                 });
         }
 
-        /// <summary>
-        /// Says what would move, and says what a move is.
-        ///
-        /// **Every object is named, up to a point.** "12 objects will be moved" is not something
-        /// anybody can check; a list of names against their destinations is. Past twenty the
-        /// list stops being read, so it stops.
-        /// </summary>
+        /// <summary>Asks before moving, with the question <see cref="SyncFlow.Question"/> words.</summary>
         private static bool Agreed(SyncPlan plan)
         {
-            const int Most = 20;
-
-            List<string> lines = new List<string>
-            {
-                plan.Count == 1
-                    ? "One object is not in the folder its family names:"
-                    : plan.Count + " objects are not in the folders their families name:",
-                string.Empty
-            };
-
-            for (int i = 0; i < plan.Objects.Count && i < Most; i++)
-            {
-                MisplacedObject one = plan.Objects[i];
-
-                lines.Add("    " + one.Name + "   " + one.From + "  ->  " + one.Family);
-            }
-
-            if (plan.Count > Most) lines.Add("    …and " + (plan.Count - Most) + " more");
-
-            lines.Add(string.Empty);
-            lines.Add(
-                "Openness cannot move an object, so each one is exported, deleted and imported " +
-                "into its new folder. Anything that will not go back in is left as a file and " +
-                "named here afterwards.");
-
             return MessageBox.Show(
-                string.Join(Environment.NewLine, lines),
+                SyncFlow.Question(plan),
                 Product.Title + " - Sync folders with core",
                 MessageBoxButton.OKCancel,
                 MessageBoxImage.Warning) == MessageBoxResult.OK;
@@ -1636,24 +1570,11 @@ namespace Satellite.CoreUpdater
                 return;
             }
 
-            string summary = string.Format(
-                CultureInfo.CurrentCulture,
-                "{0} of {1} moved, {2} did not.", report.Moved, plan.Count, report.Failed);
+            string summary = SyncFlow.Summary(report, plan);
 
-            List<string> lines = new List<string> { summary };
+            _notice = SyncFlow.Notice(summary, report);
 
-            foreach (string problem in report.Problems) lines.Add("    " + problem);
-
-            foreach (MovedObject one in report.Results)
-                if (!one.Done) lines.Add("    " + one.Name + ": " + one.Problem);
-
-            _notice = string.Join(Environment.NewLine, lines);
-
-            Told(
-                summary,
-                report.Stranded > 0
-                    ? "Moved, and " + report.Stranded + " left as files."
-                    : report.Failed > 0 ? "Moved, with refusals." : "Moved.");
+            Told(summary, SyncFlow.Status(report));
 
             Again(plc, unit);
         }
