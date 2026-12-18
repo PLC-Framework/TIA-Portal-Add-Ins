@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -18,6 +17,7 @@ using Openness.Shared;
 using Satellite.ImportObjects.Files;
 using Satellite.ImportObjects.Overwrite;
 
+using UI.Openness;
 using UI.Shared;
 
 namespace Satellite.ImportObjects
@@ -40,6 +40,7 @@ namespace Satellite.ImportObjects
     public partial class MainWindow : Window
     {
         private readonly List<FileRow> _rows = new List<FileRow>();
+        private readonly AttachWindowSize _size;
 
         private TiaWorker<IImportSession> _worker;
         private ImportPlace _place;
@@ -70,25 +71,15 @@ namespace Satellite.ImportObjects
         {
             InitializeComponent();
 
+            _size = new AttachWindowSize(this);
+            Attach.AttachRequested += AttachChosen;
+
             Title = Product.Title + " - Import objects";
             StatusText.Text = "Starting…";
 
-            Corner();
-        }
-
-        /// <summary>
-        /// Puts the waiting window at the bottom right of the work area, out of the middle of the
-        /// screen - where TIA centres the dialog in which it asks whether this may access the
-        /// project. Over it, the two would wait for each other. The core updater measured it.
-        /// </summary>
-        private void Corner()
-        {
-            Rect work = SystemParameters.WorkArea;
-
-            const double Margin = 24;
-
-            Left = work.Right - Width - Margin;
-            Top = work.Bottom - Height - Margin;
+            // Out of the middle of the screen, where TIA centres the dialog in which it asks
+            // whether this may access the project: over it, the two would wait for each other.
+            _size.Corner();
         }
 
         /// <summary>The worker is handed over once the application has built it.</summary>
@@ -116,10 +107,7 @@ namespace Satellite.ImportObjects
 
             string project = place == null ? null : TiaWanted.Of(place.Project, null).ProjectName;
 
-            WaitingText.Text = string.IsNullOrWhiteSpace(project)
-                ? "Looking for a running TIA Portal…"
-                : string.Format(CultureInfo.CurrentCulture,
-                    "Attaching to the TIA Portal that has '{0}' open…", project);
+            Attach.ShowWaiting(project);
 
             StatusText.Text = string.Empty;
         }
@@ -131,76 +119,14 @@ namespace Satellite.ImportObjects
         /// </summary>
         public void NotLaunched(string problem)
         {
-            WaitingPanel.Visibility = Visibility.Collapsed;
-            Grow(Sized.Choosing, 620, 320, 460, 240);
+            _size.Grow(AttachSize.Choosing, 620, 320, 460, 240);
 
-            ProblemPanel.Visibility = Visibility.Visible;
-            ProblemText.Text = (string.IsNullOrWhiteSpace(problem) ? string.Empty : problem + "\n\n") +
+            Attach.ShowProblem((string.IsNullOrWhiteSpace(problem) ? string.Empty : problem + "\n\n") +
                                "Open this from TIA Portal: right-click a folder of program blocks, PLC data types, " +
                                "PLC tags or technology objects, and choose Import objects. The folder you right-click " +
-                               "is where the files go.";
-            ConsideredText.Visibility = Visibility.Collapsed;
-            OfferChoices(null);
+                               "is where the files go.");
 
             StatusText.Text = "Nowhere to import into.";
-        }
-
-        // ---- size and place --------------------------------------------------------------------
-
-        /// <summary>
-        /// How much of the screen this window has asked for so far. **Growing is one way**: once
-        /// the list is up, the size is the operator's.
-        /// </summary>
-        private enum Sized
-        {
-            Waiting,
-            Choosing,
-            Attached
-        }
-
-        private Sized _sized = Sized.Waiting;
-
-        /// <summary>
-        /// Gives the window the size of what it is about to show. **Leaving the corner means
-        /// centring** - the corner was never a place anybody chose - and every growth after that
-        /// keeps the centre it has, so a window the operator moved stays where they put it.
-        /// </summary>
-        private void Grow(Sized wanted, double width, double height, double leastWidth, double leastHeight)
-        {
-            if (_sized == wanted || _sized == Sized.Attached) return;
-
-            bool parked = _sized == Sized.Waiting;
-
-            _sized = wanted;
-
-            double x = Left + ActualWidth / 2;
-            double y = Top + ActualHeight / 2;
-
-            MinWidth = leastWidth;
-            MinHeight = leastHeight;
-            Width = width;
-            Height = height;
-
-            Rect work = SystemParameters.WorkArea;
-
-            if (parked || double.IsNaN(x) || double.IsNaN(y))
-            {
-                Left = work.Left + (work.Width - width) / 2;
-                Top = work.Top + (work.Height - height) / 2;
-                return;
-            }
-
-            Left = Inside(x - width / 2, SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenWidth, width);
-            Top = Inside(y - height / 2, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenHeight, height);
-        }
-
-        private static double Inside(double wanted, double start, double length, double size)
-        {
-            double last = start + length - size;
-
-            if (wanted < start) return start;
-
-            return wanted > last ? Math.Max(start, last) : wanted;
         }
 
         // ---- attaching -------------------------------------------------------------------------
@@ -208,8 +134,6 @@ namespace Satellite.ImportObjects
         /// <summary>The answer to the attach, whichever it is.</summary>
         public void Arrived(TiaAttachment attachment)
         {
-            WaitingPanel.Visibility = Visibility.Collapsed;
-
             if (attachment == null)
             {
                 _log.Error("attach - nothing came back");
@@ -226,12 +150,12 @@ namespace Satellite.ImportObjects
 
             if (!Claimed(attachment)) return;
 
-            Grow(Sized.Attached, 1000, 660, 740, 460);
+            _size.Grow(AttachSize.Attached, 1000, 660, 740, 460);
 
             _projectDirectory = attachment.ProjectDirectory;
             _log.About(attachment.ProjectName, attachment.ProjectDirectory);
 
-            ProblemPanel.Visibility = Visibility.Collapsed;
+            Attach.Hide();
             AttachedPanel.Visibility = Visibility.Visible;
 
             Header.Subtitle = string.IsNullOrWhiteSpace(attachment.ProjectName)
@@ -671,52 +595,22 @@ namespace Satellite.ImportObjects
         /// </summary>
         private void Refused(TiaAttachment attachment)
         {
-            bool choose = attachment.CanChoose;
+            _size.Grow(AttachSize.Choosing, 720, 520, 480, 320);
 
-            Grow(Sized.Choosing, 720, 520, 480, 320);
-
-            ProblemPanel.Visibility = Visibility.Visible;
-            ProblemText.Text = attachment.Problem;
-
-            string considered = Considered(attachment.Considered, choose);
-
-            ConsideredText.Text = considered;
-            ConsideredText.Visibility = considered.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-
-            OfferChoices(choose ? attachment.Considered : null);
+            bool choose = Attach.ShowRefused(attachment);
 
             StatusText.Text = choose ? "Pick a TIA Portal." : "Not attached.";
         }
 
-        /// <summary>The running instances to choose from, **nothing preselected**.</summary>
-        private void OfferChoices(IReadOnlyList<RunningPortal> choices)
+        /// <summary>The operator picked an instance: attach to that one, and say so.</summary>
+        private void AttachChosen(RunningPortal chosen)
         {
-            ChoicesList.Items.Clear();
+            if (_worker == null)
+            {
+                Attach.OfferAgain();
+                return;
+            }
 
-            if (choices != null)
-                foreach (RunningPortal one in choices) ChoicesList.Items.Add(one);
-
-            Visibility shown = choices == null ? Visibility.Collapsed : Visibility.Visible;
-
-            ChoicesList.Visibility = shown;
-            ChoicesList.IsEnabled = true;
-            AttachButton.Visibility = shown;
-            AttachButton.IsEnabled = false;
-        }
-
-        private void ChoiceChanged(object sender, SelectionChangedEventArgs e)
-        {
-            AttachButton.IsEnabled = ChoicesList.SelectedItem is RunningPortal;
-        }
-
-        private void AttachClicked(object sender, RoutedEventArgs e)
-        {
-            RunningPortal chosen = ChoicesList.SelectedItem as RunningPortal;
-
-            if (chosen == null || _worker == null) return;
-
-            ChoicesList.IsEnabled = false;
-            AttachButton.IsEnabled = false;
             StatusText.Text = "Attaching…";
 
             _worker.Post(
@@ -725,31 +619,9 @@ namespace Satellite.ImportObjects
                 exception =>
                 {
                     _log.Failed("attaching to process " + chosen.Id, exception);
-                    ChoicesList.IsEnabled = true;
-                    AttachButton.IsEnabled = true;
+                    Attach.OfferAgain();
                     StatusText.Text = exception.Message;
                 });
-        }
-
-        /// <summary>
-        /// What was running, so "none" and "several, and not that one" read apart. **Null means
-        /// nothing ever looked**, and saying "none was running" there would be a claim never checked.
-        /// </summary>
-        private static string Considered(IReadOnlyList<RunningPortal> considered, bool choosing)
-        {
-            if (considered == null) return string.Empty;
-
-            if (considered.Count == 0)
-                return "No TIA Portal was running when this window opened.";
-
-            string heading = considered.Count == 1
-                ? "One TIA Portal was running:"
-                : string.Format(CultureInfo.CurrentCulture, "{0} TIA Portals were running:", considered.Count);
-
-            if (choosing) return heading;
-
-            return heading + Environment.NewLine + "    " +
-                   string.Join(Environment.NewLine + "    ", considered);
         }
     }
 }

@@ -35,6 +35,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Satellite.CoreUpdater\Satellite.CoreUpdater.csproj" />
+    <ProjectReference Include="..\Openness.V20\Openness.V20.csproj" />
   </ItemGroup>
 
 </Project>

@@ -38,8 +38,16 @@
     </Reference>
   </ItemGroup>
 
+  <!-- The V20 executable's session, compiled here as well: the surface it touches is the same
+       in both versions but lives in different assemblies, so one binary cannot serve both. What
+       differs is `Tia\TiaSession.Version.cs`, written in this folder. -->
+  <ItemGroup>
+    <Compile Include="..\Satellite.CoreUpdater.V20\Tia\TiaSession.cs" Link="Tia\TiaSession.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Satellite.CoreUpdater\Satellite.CoreUpdater.csproj" />
+    <ProjectReference Include="..\Openness.V21\Openness.V21.csproj" />
   </ItemGroup>
 
 </Project>

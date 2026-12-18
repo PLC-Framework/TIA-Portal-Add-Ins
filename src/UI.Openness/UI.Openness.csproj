@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The WPF pieces shared by the satellites that talk to TIA Portal: what a window says and
+       how it sizes itself while it attaches. A separate project from UI.Shared because the layer
+       of a type is decided by what it depends on: this one needs Openness.Shared (TiaAttachment,
+       RunningPortal), and UI.Shared serves satellites that never talk to TIA. Like Openness.Shared,
+       it references no Siemens assembly. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>UI.Openness</RootNamespace>
+    <AssemblyName>PLC-Framework.UI.Openness</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\UI.Shared\UI.Shared.csproj" />
+    <ProjectReference Include="..\Openness.Shared\Openness.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:UI.Shared.Controls;assembly=PLC-Framework.UI.Shared"
+        xmlns:uio="clr-namespace:UI.Openness.Controls;assembly=PLC-Framework.UI.Openness"
         Title="Core updater"
         Height="220" Width="460"
         MinHeight="180" MinWidth="360"
@@ -59,19 +60,9 @@
              ceremony around a few assignments. -->
         <Grid Grid.Row="1" Margin="0,18,0,0">
 
-            <!-- The window it opens at is this panel's size, and that is deliberate: see
-                 `Grow` in the code-behind. TIA Portal asks the engineer to confirm the
-                 access while this is still attaching, and a window the size of the one
-                 below covers the box it asks in. The text wraps rather than being cut,
-                 because a project name can be as long as somebody wants it. -->
-            <StackPanel x:Name="WaitingPanel" VerticalAlignment="Center">
-                <TextBlock x:Name="WaitingText"
-                           Text="Looking for the TIA Portal that opened this…"
-                           FontSize="14" Foreground="{StaticResource Ink}"
-                           TextWrapping="Wrap" TextAlignment="Center"
-                           HorizontalAlignment="Center" />
-                <ProgressBar IsIndeterminate="True" Height="4" Width="260" Margin="0,14,0,0" />
-            </StackPanel>
+            <!-- The waiting line, and the refusal with its choice of TIA Portal: the same cell as
+                 the attached panel, which takes it over once something is attached. -->
+            <uio:AttachPanel x:Name="Attach" />
 
             <Grid x:Name="AttachedPanel" Visibility="Collapsed">
                 <Grid.RowDefinitions>
@@ -332,33 +323,6 @@
                     </Border>
                 </Popup>
             </Grid>
-
-            <!-- Scrolled, because the failure that matters most is the longest: when the
-                 Openness assemblies cannot be found, this carries the account of every
-                 registry key that was read and every folder that was probed. The first
-                 version centred it in a fixed row and clipped it on the VM, cutting off
-                 the half that said where it had looked. -->
-            <ScrollViewer x:Name="ProblemPanel" Visibility="Collapsed"
-                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel>
-                    <TextBlock x:Name="ProblemText" FontSize="14" TextWrapping="Wrap"
-                               Foreground="{StaticResource InkBad}" />
-                    <TextBlock x:Name="ConsideredText" Margin="0,14,0,0" TextWrapping="Wrap"
-                               Foreground="{StaticResource InkMuted}" />
-
-                    <!-- When it could not tell which TIA Portal this belongs to, the same list
-                         it would otherwise have printed becomes the choice. Nothing is
-                         preselected: a highlighted row invites the click that this panel
-                         exists to stop being automatic. -->
-                    <ListBox x:Name="ChoicesList" Visibility="Collapsed"
-                             Margin="0,12,0,0" MaxHeight="150"
-                             SelectionChanged="ChoiceChanged" />
-                    <Button x:Name="AttachButton" Content="Attach" Visibility="Collapsed"
-                            Style="{StaticResource Primary}" IsEnabled="False"
-                            HorizontalAlignment="Left" Margin="0,12,0,0"
-                            Click="AttachClicked" />
-                </StackPanel>
-            </ScrollViewer>
 
         </Grid>
 

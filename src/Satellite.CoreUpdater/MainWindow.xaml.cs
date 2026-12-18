@@ -19,11 +19,14 @@ using Core.Repo.PlcCore.Graph;
 using Core.Repo.PlcProject;
 using Core.Repo.Remote;
 
+using Openness.Shared;
+
 using Satellite.CoreUpdater.Compare;
 using Satellite.CoreUpdater.Download;
 using Satellite.CoreUpdater.Remote;
 using Satellite.CoreUpdater.Tia;
 
+using UI.Openness;
 using UI.Shared;
 
 namespace Satellite.CoreUpdater
@@ -37,7 +40,7 @@ namespace Satellite.CoreUpdater
     /// there yet reads as an application that failed to start.
     ///
     /// **Nothing here touches TIA Portal directly.** Every call goes through
-    /// <see cref="TiaWorker"/>, which owns the one thread the session belongs to, and every
+    /// <see cref="TiaWorker{TSession}"/>, which owns the one thread the session belongs to, and every
     /// answer comes back on this one.
     /// </summary>
     public partial class MainWindow : Window
@@ -49,6 +52,7 @@ namespace Satellite.CoreUpdater
         private readonly List<CheckBox> _chips = new List<CheckBox>();
         private readonly List<CheckBox> _repoChips = new List<CheckBox>();
         private readonly List<Pick> _picks = new List<Pick>();
+        private readonly AttachWindowSize _size;
 
         private PlcCoreComparison _compared;
 
@@ -58,7 +62,7 @@ namespace Satellite.CoreUpdater
         /// <summary>The unit the compared map covers, which names the project tree's root.</summary>
         private string _scope;
 
-        private TiaWorker _worker;
+        private TiaWorker<ITiaSession> _worker;
         private string _projectDirectory;
         private string _plc;
         private string _unit;
@@ -101,38 +105,19 @@ namespace Satellite.CoreUpdater
         {
             InitializeComponent();
 
+            _size = new AttachWindowSize(this);
+            Attach.AttachRequested += AttachChosen;
+
             Title = Product.Title + " - Core updater";
             StatusText.Text = "Starting…";
 
-            Corner();
-        }
-
-        /// <summary>
-        /// Puts the waiting window out of the way: the bottom right of the work area, a thumb's
-        /// width in.
-        ///
-        /// **Small was not enough, and the middle of the screen is the one place it must not be.**
-        /// TIA Portal asks the engineer to confirm the access in a dialog it centres, so a window
-        /// centred at the same moment lands on top of it whatever size it is - and the two then
-        /// wait for each other, because TIA answers the attach only once somebody confirms. Out
-        /// of the centre it is a notice beside the question rather than over it.
-        ///
-        /// **It is centred again when it grows**, which is where a window with two panels in it
-        /// belongs. The cost is that a waiting window somebody dragged somewhere goes back to the
-        /// middle when TIA answers, which is a second of movement against a dialog nobody can see.
-        /// </summary>
-        private void Corner()
-        {
-            Rect work = SystemParameters.WorkArea;
-
-            const double Margin = 24;
-
-            Left = work.Right - Width - Margin;
-            Top = work.Bottom - Height - Margin;
+            // Out of the middle of the screen, where TIA centres the dialog in which it asks
+            // whether this may access the project: over it, the two would wait for each other.
+            _size.Corner();
         }
 
         /// <summary>The worker is handed over once the application has built it.</summary>
-        public void Uses(TiaWorker worker)
+        public void Uses(TiaWorker<ITiaSession> worker)
         {
             _worker = worker;
         }
@@ -162,105 +147,12 @@ namespace Satellite.CoreUpdater
             Header.Badge = tiaVersion;
         }
 
-        /// <summary>
-        /// What the window shows while the attach is still running.
-        ///
-        /// **It names the project, not the process that launched this.** It used to say
-        /// "Attaching to the TIA Portal that opened this window (process 12896)" - which named
-        /// a number that turned out not to identify any TIA Portal at all, and that no operator
-        /// could act on either. The project is both what decides the attach and what somebody
-        /// recognises on screen.
-        /// </summary>
+        /// <summary>What the window shows while the attach is still running.</summary>
         public void ShowWaiting(string project)
         {
-            WaitingText.Text = string.IsNullOrWhiteSpace(project)
-                ? "Looking for a running TIA Portal…"
-                : string.Format(CultureInfo.CurrentCulture,
-                    "Attaching to the TIA Portal that has '{0}' open…", project);
+            Attach.ShowWaiting(project);
 
             StatusText.Text = string.Empty;
-        }
-
-        /// <summary>
-        /// How much of the screen this window has asked for so far.
-        ///
-        /// **It opens at the size of the one panel it is showing, and grows when TIA answers**
-        /// (2026-09-21, and the reason came off a real station): TIA Portal asks the engineer to
-        /// confirm that an application may access the project, and it asks while this window is
-        /// starting - so a window of 1180 by 860 in the middle of the screen sits squarely on top
-        /// of the box it asks in. The two then wait for each other: TIA will not answer the attach
-        /// until somebody confirms, and nobody can confirm a dialog they cannot see.
-        ///
-        /// **Growing is one way.** Once the panels are up, the size is the operator's: a second
-        /// trip through the chooser must not undo a window they resized or moved.
-        /// </summary>
-        private enum Sized
-        {
-            /// <summary>Attaching: one line and a progress bar, and nothing in the way.</summary>
-            Waiting,
-
-            /// <summary>The refusal, and the instances to pick from — longer than it is wide.</summary>
-            Choosing,
-
-            /// <summary>The two panels, which is what this window is for.</summary>
-            Attached
-        }
-
-        private Sized _sized = Sized.Waiting;
-
-        /// <summary>
-        /// Gives the window the size of what it is about to show, and puts it where that size
-        /// belongs.
-        ///
-        /// **Leaving the corner means centring**, because the corner was never a position
-        /// somebody chose - it is where <see cref="Corner"/> parks the window so TIA's own
-        /// dialog is not covered. Growing from there would leave a window with two panels in it
-        /// hanging off the bottom right of the screen.
-        ///
-        /// **Every later growth keeps the centre it has**, so a window the operator has moved
-        /// stays where they put it.
-        ///
-        /// The minimums travel with it. They are what a window may be dragged down to, and the
-        /// one this opens at is smaller than anything the panels can be read in.
-        /// </summary>
-        private void Grow(Sized wanted, double width, double height, double leastWidth, double leastHeight)
-        {
-            // Attached is the last word: the panels are the window, and a chooser that came back
-            // afterwards would otherwise shrink it around them.
-            if (_sized == wanted || _sized == Sized.Attached) return;
-
-            bool parked = _sized == Sized.Waiting;
-
-            _sized = wanted;
-
-            double x = Left + ActualWidth / 2;
-            double y = Top + ActualHeight / 2;
-
-            MinWidth = leastWidth;
-            MinHeight = leastHeight;
-            Width = width;
-            Height = height;
-
-            Rect work = SystemParameters.WorkArea;
-
-            if (parked || double.IsNaN(x) || double.IsNaN(y))
-            {
-                Left = work.Left + (work.Width - width) / 2;
-                Top = work.Top + (work.Height - height) / 2;
-                return;
-            }
-
-            Left = Inside(x - width / 2, SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenWidth, width);
-            Top = Inside(y - height / 2, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenHeight, height);
-        }
-
-        private static double Inside(double wanted, double start, double length, double size)
-        {
-            double last = start + length - size;
-
-            if (wanted < start) return start;
-
-            return wanted > last ? Math.Max(start, last) : wanted;
         }
 
         /// <summary>The answer to the attach, whichever of the three it is.</summary>
@@ -270,8 +162,6 @@ namespace Satellite.CoreUpdater
             // arrive back here - at which point this needs to know what to fill in again.
             _plc = plc;
             _unit = unit;
-
-            WaitingPanel.Visibility = Visibility.Collapsed;
 
             if (attachment == null)
             {
@@ -296,7 +186,7 @@ namespace Satellite.CoreUpdater
 
             // TIA has answered, so its confirmation dialog is gone and the panels can have the
             // room they need.
-            Grow(Sized.Attached, 1180, 860, 880, 560);
+            _size.Grow(AttachSize.Attached, 1180, 860, 880, 560);
 
             _projectDirectory = attachment.ProjectDirectory;
 
@@ -305,7 +195,7 @@ namespace Satellite.CoreUpdater
 
             // A second attempt succeeding has to clear the first one's refusal, or the window
             // shows a project and the reason it could not be reached at the same time.
-            ProblemPanel.Visibility = Visibility.Collapsed;
+            Attach.Hide();
             AttachedPanel.Visibility = Visibility.Visible;
 
             Header.Subtitle = string.IsNullOrWhiteSpace(attachment.ProjectName)
@@ -2267,64 +2157,24 @@ namespace Satellite.CoreUpdater
         /// </summary>
         private void Refused(TiaAttachment attachment)
         {
-            bool choose = attachment.CanChoose;
-
             // Enough for the account of where the loader looked, or for a list of instances to
             // pick from - and not the size of the panels, which this is not going to show.
-            Grow(Sized.Choosing, 720, 520, 480, 320);
+            _size.Grow(AttachSize.Choosing, 720, 520, 480, 320);
 
-            ProblemPanel.Visibility = Visibility.Visible;
-            ProblemText.Text = attachment.Problem;
-
-            string considered = Considered(attachment.Considered, choose);
-
-            ConsideredText.Text = considered;
-            ConsideredText.Visibility = considered.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-
-            OfferChoices(choose ? attachment.Considered : null);
+            bool choose = Attach.ShowRefused(attachment);
 
             StatusText.Text = choose ? "Pick a TIA Portal." : "Not attached.";
         }
 
-        /// <summary>
-        /// The running instances, as a list to choose from.
-        ///
-        /// **Nothing is preselected, deliberately.** A highlighted first row turns Attach into
-        /// one click on whatever happened to be at the top, which is the guess this panel
-        /// exists to replace with a decision. The button stays off until a row is picked.
-        ///
-        /// **Not called `Offer`**, which the tick boxes already are: two overloads differing
-        /// only by an interface argument made `Offer(null)` ambiguous, and disambiguating a
-        /// null with a cast is a worse sentence than two names.
-        /// </summary>
-        private void OfferChoices(IReadOnlyList<RunningPortal> choices)
+        /// <summary>The operator picked an instance: attach to that one, and say so.</summary>
+        private void AttachChosen(RunningPortal chosen)
         {
-            ChoicesList.Items.Clear();
+            if (_worker == null)
+            {
+                Attach.OfferAgain();
+                return;
+            }
 
-            if (choices != null)
-                foreach (RunningPortal one in choices) ChoicesList.Items.Add(one);
-
-            Visibility shown = choices == null ? Visibility.Collapsed : Visibility.Visible;
-
-            ChoicesList.Visibility = shown;
-            ChoicesList.IsEnabled = true;
-            AttachButton.Visibility = shown;
-            AttachButton.IsEnabled = false;
-        }
-
-        private void ChoiceChanged(object sender, SelectionChangedEventArgs e)
-        {
-            AttachButton.IsEnabled = ChoicesList.SelectedItem is RunningPortal;
-        }
-
-        private void AttachClicked(object sender, RoutedEventArgs e)
-        {
-            RunningPortal chosen = ChoicesList.SelectedItem as RunningPortal;
-
-            if (chosen == null || _worker == null) return;
-
-            ChoicesList.IsEnabled = false;
-            AttachButton.IsEnabled = false;
             StatusText.Text = "Attaching…";
 
             _worker.Post(
@@ -2334,39 +2184,9 @@ namespace Satellite.CoreUpdater
                 {
                     // The list is put back rather than left dead: the instance the operator
                     // picked may have closed, and the next one along is still worth a try.
-                    ChoicesList.IsEnabled = true;
-                    AttachButton.IsEnabled = true;
+                    Attach.OfferAgain();
                     Failed(exception);
                 });
-        }
-
-        /// <summary>
-        /// What was running, so the operator can tell "none" from "several, and not that one"
-        /// - two failures that read alike and want opposite answers.
-        ///
-        /// **Null means nothing ever looked**, and saying "no TIA Portal was running" there
-        /// would be a claim this never checked - which is exactly what it said on the VM,
-        /// under an error about a missing assembly, with TIA Portal open behind the window.
-        /// </summary>
-        /// <param name="choosing">
-        /// Whether the list below is about to show the same instances. It is then a heading
-        /// rather than a report, and printing both would say everything twice.
-        /// </param>
-        private static string Considered(IReadOnlyList<RunningPortal> considered, bool choosing)
-        {
-            if (considered == null) return string.Empty;
-
-            if (considered.Count == 0)
-                return "No TIA Portal was running when this window opened.";
-
-            string heading = considered.Count == 1
-                ? "One TIA Portal was running:"
-                : string.Format(CultureInfo.CurrentCulture, "{0} TIA Portals were running:", considered.Count);
-
-            if (choosing) return heading;
-
-            return heading + Environment.NewLine + "    " +
-                   string.Join(Environment.NewLine + "    ", considered);
         }
     }
 }
