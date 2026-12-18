@@ -29,8 +29,8 @@ namespace Satellite.CoreUpdater.Tia
     /// PLC lookup come from `Openness.TiaClient`; this adds what the core updater does with them.
     ///
     /// One source, compiled twice: by the V20 executable as it stands and by the V21 one through a
-    /// linked `Compile` item, for the reason the Add-In adapters are duplicated - the surface it
-    /// touches is the same in both, read off both assemblies, but it lives in
+    /// linked `Compile` item, for the reason the Add-In adapters are compiled once per version -
+    /// the surface it touches is the same in both, read off both assemblies, but it lives in
     /// `Siemens.Engineering` (token `d29ec89bac048f84`) and `Siemens.Engineering.Base` (token
     /// `29bfe5fdf4ba5d3b`), so one binary cannot serve both.
     ///

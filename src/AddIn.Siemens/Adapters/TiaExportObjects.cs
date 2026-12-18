@@ -31,7 +31,7 @@ namespace AddIn.Adapters
     /// adds, and which of them exist is decided by the block's programming language. See
     /// <see cref="Formats"/> for the table.
     ///
-    /// Identical in V20 and V21 and duplicated for the usual reason: it touches Siemens types,
+    /// One source, compiled into each Add-In, for the usual reason: it touches Siemens types,
     /// and the two Add-In assemblies have different identities. **Where an object lives comes
     /// from <see cref="TiaProjectPlaces"/>**, the same walk the coding-style report uses, so
     /// the exported folders and the report's columns cannot disagree.
