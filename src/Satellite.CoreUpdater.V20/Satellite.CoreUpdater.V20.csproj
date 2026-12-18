@@ -33,6 +33,14 @@
     </Reference>
   </ItemGroup>
 
+  <!-- Shared sources: the same Siemens code serves V20 and V21, but the Siemens assemblies have
+       different names and public key tokens in each version, so one binary cannot serve both.
+       The files are compiled into each version project; what differs stays in the project, in
+       `Tia\TiaSession.Version.cs`. -->
+  <ItemGroup>
+    <Compile Include="..\Satellite.CoreUpdater.Siemens\**\*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Satellite.CoreUpdater\Satellite.CoreUpdater.csproj" />
     <ProjectReference Include="..\Openness.V20\Openness.V20.csproj" />

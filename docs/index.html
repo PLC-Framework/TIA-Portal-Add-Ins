@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>11</td><td>2026-12-18</td><td>The core updater's window is split by area of the screen, with the logic that draws nothing moved out of it, and its V20 and V21 executables compile the TIA Portal session they share from one source folder, <code>src/Satellite.CoreUpdater.Siemens/</code>; nothing changes on screen or in TIA Portal.</td></tr>
               <tr><td>10</td><td>2026-12-18</td><td>The V20 and V21 Add-Ins compile the TIA Portal code they share from one source folder, <code>src/AddIn.Siemens/</code>, instead of two copies; nothing changes in TIA Portal.</td></tr>
               <tr><td>9</td><td>2026-12-18</td><td>Import objects and the core updater show their waiting, refusal and choice of TIA Portal through a new shared <code>UI.Openness</code> project; nothing changes on screen.</td></tr>
               <tr><td>8</td><td>2026-12-18</td><td>The core updater, V20 and V21, attaches through the shared <code>Openness.V20</code> / <code>Openness.V21</code> client and resolver, so a project open in several TIA Portals is named as such.</td></tr>
@@ -1375,6 +1376,7 @@ From   E:\exports\adt                                        [...]
     ├── Satellite.CoreUpdater/        (net48, WPF, LIBRARY) — the window, its port, Compare\, Download\, Sync\ ← EXISTS
     ├── Satellite.CoreUpdater.V20/    (net48, x64) — the same app, Openness V17–V20   ← EXISTS
     ├── Satellite.CoreUpdater.V21/    (net48, x64) — the same app, Openness V21       ← EXISTS
+    ├── Satellite.CoreUpdater.Siemens/ (sources only, no project) — compiled into Satellite.CoreUpdater.V20 and V21 ← EXISTS
     ├── Openness.Shared/              (net48, AnyCPU) — the Openness client, NO Siemens  ← EXISTS
     ├── Openness.V20/                 (net48, x64) — the same client's Siemens half, V17–V20  ← EXISTS
     ├── Openness.V21/                 (net48, x64) — Openness.V20's files, built against V21  ← EXISTS
@@ -1691,7 +1693,7 @@ src/AddIn.VXX/
           </tr>
           </tbody>
           </table>
-          <p><code>AddIn.Siemens</code> is a source folder, not a project: it has no assembly and no <code>RootNamespace</code> of its own, and its files keep the namespaces of the version projects that compile them (<code>AddIn</code>, <code>AddIn.Adapters</code>).</p>
+          <p><code>AddIn.Siemens</code> is a source folder, not a project: it has no assembly and no <code>RootNamespace</code> of its own, and its files keep the namespaces of the version projects that compile them (<code>AddIn</code>, <code>AddIn.Adapters</code>). <code>Satellite.CoreUpdater.Siemens</code> is the same kind of folder for the core updater's TIA Portal session, and its files keep the namespace <code>Satellite.CoreUpdater.Tia</code>.</p>
           <p>PascalCase throughout, TIA version suffixes included. Hyphens are legal in an <code>AssemblyName</code> and illegal in a C# namespace, which is why only the assembly carries the <code>PLC-Framework.</code> prefix.</p>
           <p>The namespace tells you the layer: <strong><code>AddIn.Shared.*</code> is version-agnostic, <code>AddIn.*</code> is version-specific</strong>. Both version projects sharing the <code>AddIn</code> namespace causes no collision — they are separate assemblies that nothing references together, and TIA loads one or the other.</p>
           <blockquote>
@@ -4598,6 +4600,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>11</td><td>2026-12-18</td><td>La ventana del actualizador del core se reparte por zonas de la pantalla, con la lógica que no dibuja nada fuera de ella, y sus ejecutables de V20 y V21 compilan la sesión de TIA Portal que comparten desde una sola carpeta de fuentes, <code>src/Satellite.CoreUpdater.Siemens/</code>; nada cambia en pantalla ni en TIA Portal.</td></tr>
               <tr><td>10</td><td>2026-12-18</td><td>Los Add-Ins de V20 y V21 compilan el código de TIA Portal que comparten desde una sola carpeta de fuentes, <code>src/AddIn.Siemens/</code>, en lugar de dos copias; nada cambia en TIA Portal.</td></tr>
               <tr><td>9</td><td>2026-12-18</td><td>Importar objetos y el actualizador del core muestran su espera, su rechazo y la elección de TIA Portal mediante un nuevo proyecto compartido <code>UI.Openness</code>; nada cambia en pantalla.</td></tr>
               <tr><td>8</td><td>2026-12-18</td><td>El actualizador del core, V20 y V21, se conecta mediante el cliente y el resolvedor compartidos de <code>Openness.V20</code> / <code>Openness.V21</code>, así que un proyecto abierto en varios TIA Portal se nombra como tal.</td></tr>
@@ -5925,6 +5928,7 @@ From   E:\exports\adt                                        [...]
     ├── Satellite.CoreUpdater/        (net48, WPF, LIBRARY) — the window, its port, Compare\, Download\, Sync\ ← EXISTS
     ├── Satellite.CoreUpdater.V20/    (net48, x64) — the same app, Openness V17–V20   ← EXISTS
     ├── Satellite.CoreUpdater.V21/    (net48, x64) — the same app, Openness V21       ← EXISTS
+    ├── Satellite.CoreUpdater.Siemens/ (sources only, no project) — compiled into Satellite.CoreUpdater.V20 and V21 ← EXISTS
     ├── Openness.Shared/              (net48, AnyCPU) — the Openness client, NO Siemens  ← EXISTS
     ├── Openness.V20/                 (net48, x64) — the same client's Siemens half, V17–V20  ← EXISTS
     ├── Openness.V21/                 (net48, x64) — Openness.V20's files, built against V21  ← EXISTS
@@ -6241,7 +6245,7 @@ src/AddIn.VXX/
           </tr>
           </tbody>
           </table>
-          <p><code>AddIn.Siemens</code> es una carpeta de fuentes, no un proyecto: no tiene ensamblado ni <code>RootNamespace</code> propios, y sus ficheros conservan los espacios de nombres de los proyectos de versión que los compilan (<code>AddIn</code>, <code>AddIn.Adapters</code>).</p>
+          <p><code>AddIn.Siemens</code> es una carpeta de fuentes, no un proyecto: no tiene ensamblado ni <code>RootNamespace</code> propios, y sus ficheros conservan los espacios de nombres de los proyectos de versión que los compilan (<code>AddIn</code>, <code>AddIn.Adapters</code>). <code>Satellite.CoreUpdater.Siemens</code> es la misma clase de carpeta para la sesión de TIA Portal del actualizador del core, y sus ficheros conservan el espacio de nombres <code>Satellite.CoreUpdater.Tia</code>.</p>
           <p>PascalCase en todo, sufijos de versión de TIA incluidos. Los guiones son válidos en un <code>AssemblyName</code> e inválidos en un espacio de nombres de C#, y por eso solo el ensamblado lleva el prefijo <code>PLC-Framework.</code>.</p>
           <p>El espacio de nombres te dice la capa: <strong><code>AddIn.Shared.*</code> es independiente de la versión, <code>AddIn.*</code> es específico de una versión</strong>. Que los dos proyectos de versión compartan el espacio de nombres <code>AddIn</code> no provoca colisión — son ensamblados distintos que nada referencia a la vez, y TIA carga uno u otro.</p>
           <blockquote>

@@ -28,11 +28,11 @@ namespace Satellite.CoreUpdater.Tia
     /// Reads and changes a PLC of the running TIA Portal through Openness. The attachment and the
     /// PLC lookup come from `Openness.TiaClient`; this adds what the core updater does with them.
     ///
-    /// One source, compiled twice: by the V20 executable as it stands and by the V21 one through a
-    /// linked `Compile` item, for the reason the Add-In adapters are compiled once per version -
-    /// the surface it touches is the same in both, read off both assemblies, but it lives in
-    /// `Siemens.Engineering` (token `d29ec89bac048f84`) and `Siemens.Engineering.Base` (token
-    /// `29bfe5fdf4ba5d3b`), so one binary cannot serve both.
+    /// One source, in `src/Satellite.CoreUpdater.Siemens/` and compiled into each executable (both
+    /// projects compile that folder), for the reason the Add-In adapters are compiled once per
+    /// version - the surface it touches is the same in both, read off both assemblies, but it
+    /// lives in `Siemens.Engineering` (token `d29ec89bac048f84`) and `Siemens.Engineering.Base`
+    /// (token `29bfe5fdf4ba5d3b`), so one binary cannot serve both.
     ///
     /// What differs between the versions lives in each project's `TiaSession.Version.cs`: how a
     /// title is read (V20 exports every object, V21 reads a typed property), how often the
