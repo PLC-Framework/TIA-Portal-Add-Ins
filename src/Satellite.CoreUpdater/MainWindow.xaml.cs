@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -17,7 +16,6 @@ using Core.Repo.Local;
 using Core.Repo.PlcCore;
 using Core.Repo.PlcCore.Graph;
 using Core.Repo.PlcProject;
-using Core.Repo.Remote;
 
 using Openness.Shared;
 
@@ -303,7 +301,7 @@ namespace Satellite.CoreUpdater
         /// </summary>
         private void Problems(string text)
         {
-            string all = Paragraphs(_notice, StrandedWarning(), text) ?? string.Empty;
+            string all = Captions.Paragraphs(_notice, Captions.Stranded(_projectDirectory), text) ?? string.Empty;
 
             ProblemsText.Text = all;
             ProblemsText.ToolTip = all.Length == 0 ? null : all;
@@ -807,7 +805,7 @@ namespace Satellite.CoreUpdater
             // is one an operator concludes has died - which this project has paid for once.
             Action<string> progress = text => dispatcher.BeginInvoke(new Action(() => StatusText.Text = text));
 
-            Task.Run(() => Compared(directory, progress)).ContinueWith(done =>
+            Task.Run(() => Comparison.Run(directory, progress)).ContinueWith(done =>
                 dispatcher.BeginInvoke(new Action(() =>
                 {
                     Working(false);
@@ -818,7 +816,7 @@ namespace Satellite.CoreUpdater
                     }
                     else
                     {
-                        _log.Info("compared - " + Recorded(done.Result));
+                        _log.Info("compared - " + Comparison.Recorded(done.Result));
 
                         // What went wrong beside the refresh without changing its answer: the log
                         // is the only place these go, since none is a reason to refuse a comparison.
@@ -828,33 +826,6 @@ namespace Satellite.CoreUpdater
                         Show(done.Result);
                     }
                 })));
-        }
-
-        /// <summary>
-        /// The whole comparison, off the UI thread: the map as it was written, the core as the
-        /// project now holds it, and the one held against the other.
-        ///
-        /// **The map is read back off disk rather than kept from the last walk.** It makes
-        /// *Compare* work on a window reopened tomorrow, and it is what exercises the round trip
-        /// through `repo\project.json` — including its format guard, which is the one thing that
-        /// stands between an old map and a comparison that reads it as covering everything.
-        /// </summary>
-        private static Comparison Compared(string directory, Action<string> progress)
-        {
-            string problem;
-            ProjectMap map = ProjectMapFile.Read(directory, out problem);
-
-            if (map == null)
-                return Comparison.Failed(problem ?? "This project has no map yet. Press Load first.");
-
-            // The GitHub client travels with the window, because `Core` may not hold it: it is
-            // loaded inside TIA Portal's process and cannot take `System.Net.Http`. A project
-            // with a local core never touches it.
-            PlcCoreRefreshResult core = PlcCoreRefresh.Run(directory, new GitHubPlcCore(), progress);
-
-            if (!core.Ready) return Comparison.Without(core);
-
-            return Comparison.Of(map, core, PlcCoreComparison.Of(core.Catalog, map));
         }
 
         private void Show(Comparison done)
@@ -879,8 +850,8 @@ namespace Satellite.CoreUpdater
             _shown = done;
             _scope = done.Map?.Unit;
 
-            ProjectSays(Summary(done));
-            RepositorySays(Offered(done));
+            ProjectSays(Captions.Summary(done));
+            RepositorySays(Captions.Offered(done));
 
             Chips(done.Result);
             Project(done.Result);
@@ -900,7 +871,7 @@ namespace Satellite.CoreUpdater
                 foreach (ValidationIssue issue in done.Core.Issues.Issues)
                     problems.Add(issue.Path + ": " + issue.Message);
 
-            Problems(problems.Count == 0 ? null : Listed(problems));
+            Problems(problems.Count == 0 ? null : Captions.Listed(problems));
 
             // What *Sync folders with core* would act on is exactly what the comparison just
             // found misplaced, so the button is decided here rather than kept in step by hand.
@@ -958,85 +929,6 @@ namespace Satellite.CoreUpdater
             RepositorySays(reason);
 
             StatusText.Text = status;
-        }
-
-        private static string Summary(Comparison done)
-        {
-            int all = done.Result.Objects.Count;
-            int foreign = done.Result.Count(Finding.NotFromCore);
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                "Project — {0} of {1} objects come from the core",
-                all - foreign, all);
-        }
-
-        /// <summary>
-        /// The line under the core tree: **which core this was, whether it changed, and what is
-        /// in it.**
-        ///
-        /// **Which core comes first**, because it is what the rest of the line is about - and
-        /// because until this was written the panel could not say it at all: a local core and a
-        /// remote one at a named commit read identically, which is the half-truth this window
-        /// has spent six stages refusing everywhere else.
-        ///
-        /// **Whether it changed is only said when it did.** A remote graph whose hash already
-        /// matched is the ordinary Load, and a word about it every time would bury the one Load
-        /// where the core moved.
-        ///
-        /// It is one line, trimmed, whole in the tooltip - what this framework does to any
-        /// caption it cannot fit.
-        /// </summary>
-        private static string Offered(Comparison done)
-        {
-            string counts = Counted(done.Result);
-            string where = done.Core?.Source;
-
-            if (string.IsNullOrWhiteSpace(where)) return counts;
-
-            string cost = Cost(done.Core);
-
-            return "Repository — " + where + (cost == null ? string.Empty : " (" + cost + ")") +
-                   " — " + counts.Substring("Repository — ".Length);
-        }
-
-        /// <summary>
-        /// Whether the Load found the core changed, or null when there is nothing worth saying.
-        ///
-        /// **A Load brings one file now, the graph**, so what used to be a count of a mirror is
-        /// one fact: a remote graph that came down is a core that moved since the last Load,
-        /// and that is worth a word; one whose hash already matched is the ordinary case, and
-        /// saying so every time would bury the one where it is not. A local graph is copied
-        /// every time - it costs nothing - so there is nothing to report either way.
-        /// </summary>
-        private static string Cost(PlcCoreRefreshResult core)
-        {
-            RemoteCopyResult fetched = core.Fetched;
-
-            return fetched != null && fetched.Downloaded > 0 ? "core.json updated" : null;
-        }
-
-        private static string Counted(PlcCoreComparison result)
-        {
-            int held = 0;
-            int other = 0;
-
-            foreach (PlcCoreNodeState one in result.Repository)
-            {
-                if (one.State == NodeState.Held) held++;
-                else if (one.State == NodeState.AtAnotherVersion) other++;
-            }
-
-            string counts = string.Format(
-                CultureInfo.CurrentCulture,
-                "Repository — {0} current nodes, {1} in the project, {2} at another version",
-                result.Repository.Count, held, other);
-
-            // A filtered map cannot say what is missing, and a panel that quietly showed 241
-            // absent rows would be answering a question it was never asked.
-            return result.AbsentKnown
-                ? counts + ", " + result.Absent.Count + " absent"
-                : counts + Environment.NewLine + "(the map was filtered, so what is missing is not known from it)";
         }
 
         // ---- The project panel ----------------------------------------------------------------
@@ -1388,7 +1280,7 @@ namespace Satellite.CoreUpdater
 
             Say(header, one.Node.Base, "Ink");
             Say(header, "  v" + one.Node.Version, "Ink");
-            Say(header, "   " + State(one), StateInk(one.State));
+            Say(header, "   " + NodeStateText.Of(one), NodeStateText.InkKey(one.State));
 
             return new TreeViewItem { Header = header, Tag = one };
         }
@@ -1473,31 +1365,6 @@ namespace Satellite.CoreUpdater
 
                 Open(item.Items);
             }
-        }
-
-        private static string State(PlcCoreNodeState one)
-        {
-            switch (one.State)
-            {
-                case NodeState.Held: return "in the project";
-                case NodeState.AtAnotherVersion: return "the project has v" + one.HeldVersion;
-                case NodeState.Absent: return "absent";
-            }
-
-            return "not covered by the map";
-        }
-
-        /// <summary>
-        /// **Absent is muted, not marked.** It is 241 of 247 rows in a project that has taken a
-        /// handful of blocks, and colouring the majority says nothing; what is worth picking out
-        /// is what the project already has, and where it has something else.
-        /// </summary>
-        private static string StateInk(NodeState state)
-        {
-            if (state == NodeState.Held) return "InkGood";
-            if (state == NodeState.AtAnotherVersion) return "InkWarn";
-
-            return "InkMuted";
         }
 
         // ---- Downloading ------------------------------------------------------------------------
@@ -1791,59 +1658,6 @@ namespace Satellite.CoreUpdater
             Again(plc, unit);
         }
 
-        /// <summary>One comparison, and why there is none when there is not.</summary>
-        /// <summary>
-        /// One line for the log: which core it was against, and whether it compared at all.
-        ///
-        /// **The core's own `Source` is what makes a result datable** - a folder for a local
-        /// core, an owner, branch and commit for a remote one - which is the whole reason that
-        /// string exists.
-        /// </summary>
-        private static string Recorded(Comparison done)
-        {
-            if (done == null) return "nothing came back";
-
-            if (done.Result == null)
-                return "not compared - " + (done.Problem ?? (done.NamesCore ? "no result" : "this project names no core"));
-
-            return "against " + (done.Core?.Source ?? "an unnamed core") +
-                   ", " + done.Result.Objects.Count + " objects held against " +
-                   done.Result.Repository.Count + " core nodes, " +
-                   done.Result.Absent.Count + " absent";
-        }
-
-        private sealed class Comparison
-        {
-            private Comparison(ProjectMap map, PlcCoreRefreshResult core, PlcCoreComparison result, string problem, bool names)
-            {
-                Map = map;
-                Core = core;
-                Result = result;
-                Problem = problem;
-                NamesCore = names;
-            }
-
-            /// <summary>The map as it was read back — which names the scope the panels are of.</summary>
-            public ProjectMap Map { get; }
-
-            public PlcCoreRefreshResult Core { get; }
-
-            public PlcCoreComparison Result { get; }
-
-            public string Problem { get; }
-
-            public bool NamesCore { get; }
-
-            public static Comparison Of(ProjectMap map, PlcCoreRefreshResult core, PlcCoreComparison result) =>
-                new Comparison(map, core, result, null, true);
-
-            public static Comparison Without(PlcCoreRefreshResult core) =>
-                new Comparison(null, core, null, core.Problem, core.NamesCore);
-
-            public static Comparison Failed(string problem) =>
-                new Comparison(null, null, null, problem, true);
-        }
-
         /// <summary>
         /// What the map is asked for, or **everything when every box is ticked** - which is the
         /// absence of a decision rather than a list of the whole project, and is what keeps a
@@ -1988,7 +1802,7 @@ namespace Satellite.CoreUpdater
             // second press of Load would quietly be a full one again.
             if (_rows.Count == 0) Offer(map.Counts);
 
-            ProjectSays(Counted(map));
+            ProjectSays(Captions.Counted(map));
             StatusText.Text = problem == null ? "Mapped." : "Mapped, but not written.";
 
             // Whatever would not read while walking, and whatever kept the file from being
@@ -1999,93 +1813,7 @@ namespace Satellite.CoreUpdater
             if (problem != null) problems.Add(problem);
             if (map.Problems != null) problems.AddRange(map.Problems);
 
-            Problems(problems.Count == 0 ? null : Listed(problems));
-        }
-
-        /// <summary>
-        /// What is waiting in <c>repo\stranded\</c>, as a paragraph of its own, or null when
-        /// nothing is.
-        ///
-        /// **Said on every Load until somebody deals with it**, above anything else under the
-        /// panels. Each file there is an export that may be the only copy of an object that is no
-        /// longer in the project - a move or a download that took it out and could not put it
-        /// back - and the report that named it the first time is gone the moment the window
-        /// reloads. It used to sit in <c>repo\tmp\</c> and be cleared by the next run that ended
-        /// well; that it survives now is only worth anything if somebody is told it is there.
-        ///
-        /// **Not one of <see cref="Listed"/>'s lines**: those are things that would not read, and
-        /// this is the opposite - something that is there and must not be overlooked.
-        /// </summary>
-        private string StrandedWarning()
-        {
-            const int Most = 12;
-
-            IReadOnlyList<string> files = StrandedFiles.In(_projectDirectory);
-
-            if (files.Count == 0) return null;
-
-            List<string> lines = new List<string>
-            {
-                (files.Count == 1 ? "One export" : files.Count + " exports") + " in " +
-                RepoPaths.StrandedFor(_projectDirectory) +
-                " may be the only copy of an object no longer in the project:"
-            };
-
-            foreach (string file in files.Take(Most)) lines.Add("    " + System.IO.Path.GetFileName(file));
-
-            if (files.Count > Most) lines.Add("    …and " + (files.Count - Most) + " more");
-
-            lines.Add("Import each one back in TIA Portal, or delete it once its object is back.");
-
-            return string.Join(Environment.NewLine, lines);
-        }
-
-        /// <summary>The parts that have something to say, a blank line between each.</summary>
-        private static string Paragraphs(params string[] parts)
-        {
-            string joined = string.Join(
-                Environment.NewLine + Environment.NewLine, parts.Where(part => !string.IsNullOrEmpty(part)));
-
-            return joined.Length == 0 ? null : joined;
-        }
-
-        /// <summary>
-        /// What was found, in the two numbers that matter: everything, and how much of it says
-        /// it came from the core. The second is what a comparison has to work with.
-        /// </summary>
-        private static string Counted(ProjectMap map)
-        {
-            int all = map.Objects == null ? 0 : map.Objects.Count;
-            int core = 0;
-
-            if (map.Objects != null)
-                foreach (ProjectObject found in map.Objects)
-                    if (found.FromCore) core++;
-
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                "{0} objects in {1}, {2} of them from the core.{3}",
-                all,
-                map.Plc + (Places.IsGeneralProgram(map.Unit) ? string.Empty : " / " + map.Unit),
-                core,
-
-                // **A filtered map is not a map of the project**, and the heading is where
-                // somebody reads the number: "18 objects" under a filter would otherwise be
-                // taken for what the PLC holds.
-                map.Filter == null ? string.Empty : " Of what was ticked, not of the whole scope.");
-        }
-
-        private static string Listed(IReadOnlyList<string> problems)
-        {
-            const int Most = 12;
-
-            List<string> lines = new List<string> { problems.Count == 1 ? "One thing would not read:" : problems.Count + " things would not read:" };
-
-            for (int i = 0; i < problems.Count && i < Most; i++) lines.Add("    " + problems[i]);
-
-            if (problems.Count > Most) lines.Add("    …and " + (problems.Count - Most) + " more");
-
-            return string.Join(Environment.NewLine, lines);
+            Problems(problems.Count == 0 ? null : Captions.Listed(problems));
         }
 
         /// <summary>
