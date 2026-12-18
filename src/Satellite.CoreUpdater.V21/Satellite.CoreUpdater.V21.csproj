@@ -40,6 +40,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Satellite.CoreUpdater\Satellite.CoreUpdater.csproj" />
+    <ProjectReference Include="..\Openness.V21\Openness.V21.csproj" />
   </ItemGroup>
 
 </Project>
