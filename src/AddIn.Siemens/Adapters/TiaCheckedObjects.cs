@@ -26,7 +26,7 @@ namespace AddIn.Adapters
     /// Walks whatever was selected in the project tree and names what it holds in the terms
     /// the coding-style check reads.
     ///
-    /// Identical in V20 and V21 and duplicated for the usual reason: it touches Siemens
+    /// One source, compiled into each Add-In, for the usual reason: it touches Siemens
     /// types, and the two Add-In assemblies have different identities. Nothing Siemens
     /// leaves this file; the checker in Core is handed names and strings.
     ///

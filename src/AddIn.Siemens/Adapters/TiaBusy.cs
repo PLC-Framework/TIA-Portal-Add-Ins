@@ -10,8 +10,8 @@ namespace AddIn.Adapters
     /// ITiaBusy over TIA Portal's own exclusive access, which is what puts the "busy" state
     /// with its text and its Cancel button on screen.
     ///
-    /// Identical in V20 and V21 - `ExclusiveAccess` has the same surface in both, read off the
-    /// assemblies - and duplicated for the usual reason: the two host assemblies share names
+    /// One source, compiled into each Add-In - `ExclusiveAccess` has the same surface in both,
+    /// read off the assemblies - for the usual reason: the two host assemblies share names
     /// but not public key tokens.
     ///
     /// **The exclusive access never leaves this method.** An Add-In may not keep a Siemens

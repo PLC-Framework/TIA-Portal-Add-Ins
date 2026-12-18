@@ -44,6 +44,13 @@
 
   </ItemGroup>
 
+  <!-- Shared sources: the same Siemens code serves V20 and V21, but the Siemens assemblies have
+       different names and public key tokens in each version, so one binary cannot serve both.
+       The files are compiled into each version project; what differs stays in the project. -->
+  <ItemGroup>
+    <Compile Include="..\AddIn.Siemens\**\*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <!-- Assets are embedded in AddIn.Shared and travel inside the .addin with it, so there
        is nothing to embed here. Adapters/Icons.cs turns those streams into Icons. -->
 

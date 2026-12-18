@@ -13,7 +13,7 @@ namespace AddIn.Adapters
     /// <summary>
     /// Turns a selection of data blocks into the primitives the satellite needs.
     ///
-    /// Identical in V20 and V21 and duplicated for the usual reason: it touches Siemens
+    /// One source, compiled into each Add-In, for the usual reason: it touches Siemens
     /// types, and the two Add-In assemblies have different identities.
     /// </summary>
     internal static class TiaPlcSelection

@@ -24,7 +24,7 @@ namespace AddIn.Adapters
     /// lives - one in three columns, the other as folders on disk - and two copies of this
     /// walk would drift the first time one of them learned about a new kind of folder.
     ///
-    /// Identical in V20 and V21 and duplicated for the usual reason: it touches Siemens types,
+    /// One source, compiled into each Add-In, for the usual reason: it touches Siemens types,
     /// and the two Add-In assemblies have different identities.
     /// </summary>
     internal static class TiaProjectPlaces

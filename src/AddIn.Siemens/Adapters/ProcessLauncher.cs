@@ -11,10 +11,10 @@ namespace AddIn.Adapters
     /// IProcessLauncher over Siemens' own Process wrapper, which is what the
     /// ProcessStartPermission declared in Config.xml authorises.
     ///
-    /// The alias is deliberate: this is not System.Diagnostics.Process. The file is
-    /// identical in V20 and V21 and duplicated on purpose - the two
-    /// Siemens.Engineering.AddIn.Utilities assemblies share a name but not a public key
-    /// token, so a single compiled binary could not load in both hosts.
+    /// The alias is deliberate: this is not System.Diagnostics.Process. The file is one
+    /// source, compiled into each Add-In - the two Siemens.Engineering.AddIn.Utilities
+    /// assemblies share a name but not a public key token, so a single compiled binary
+    /// could not load in both hosts.
     /// </summary>
     internal sealed class ProcessLauncher : IProcessLauncher
     {

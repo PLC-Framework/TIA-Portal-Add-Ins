@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>10</td><td>2026-12-18</td><td>The V20 and V21 Add-Ins compile the TIA Portal code they share from one source folder, <code>src/AddIn.Siemens/</code>, instead of two copies; nothing changes in TIA Portal.</td></tr>
               <tr><td>9</td><td>2026-12-18</td><td>Import objects and the core updater show their waiting, refusal and choice of TIA Portal through a new shared <code>UI.Openness</code> project; nothing changes on screen.</td></tr>
               <tr><td>8</td><td>2026-12-18</td><td>The core updater, V20 and V21, attaches through the shared <code>Openness.V20</code> / <code>Openness.V21</code> client and resolver, so a project open in several TIA Portals is named as such.</td></tr>
               <tr><td>7</td><td>2026-12-17</td><td>The core updater uses the shared <code>Openness.Shared</code> worker, project lookup and attachment instead of its own copies, so closing its window while it works no longer throws.</td></tr>
@@ -969,7 +970,7 @@ if (error != null) { /* notifier.Error with the reason */ }
           <li><strong><code>IProcessLauncher.Start</code> returns the failure as a <code>string</code>, not as an exception</strong>, so the Add-In reports it through <code>ITiaNotifier</code> like every other problem.</li>
           <li><strong><code>ExecutableName</code> is the satellite's <code>AssemblyName</code>.</strong> Renaming that project breaks this at runtime rather than at compile time: the two sit in different layers on purpose, so nothing binds them at build time.</li>
           </ul>
-          <p>The adapter wraps Siemens' <code>Process</code> — what <code>ProcessStartPermission</code> authorises — and is duplicated per version for the reason given under <a href="#en-openness-notes-known-v20--v21-divergences"><em>Known V20 / V21 divergences</em></a>.</p>
+          <p>The adapter wraps Siemens' <code>Process</code> — what <code>ProcessStartPermission</code> authorises — and is one source in <code>src/AddIn.Siemens/</code>, compiled into each version for the reason given under <a href="#en-openness-notes-known-v20--v21-divergences"><em>Known V20 / V21 divergences</em></a>.</p>
           <h3 id="en-satellites-reporting-a-coding-style-check">Reporting a coding-style check</h3>
           <p><code>Satellite.CodingStyleReport</code> opens when <em>Check coding style</em> runs in TIA Portal. <strong>The Add-In computes and the satellite shows</strong>: the Add-In walks the selection, checks every name and sends the result on the window's standard input, so nothing is written anywhere nobody asked for a file. Writing the report to disk is the window's job, when the operator exports it.</p>
           <p><strong>The document is <code>Core.Checks.StyleReport</code>, one definition for both ends.</strong> The Add-In serializes it and the satellite reads it with the same type, so the two cannot drift into the window showing less than was sent. It carries the project, what was selected ("2 block folders"), a UTC timestamp, the framework version, every row, and <strong>the rules the rows mention, with their patterns and descriptions</strong>. A report is read after the fact — exported, attached to a ticket, imported next week — and the configuration it was checked against may have changed or be on another machine by then; explaining an old result with today's rules would describe rules that did not produce it.</p>
@@ -1366,6 +1367,7 @@ From   E:\exports\adt                                        [...]
     ├── BlockTemplate/        (net48, AnyCPU) — the template engine: reads, renders and checks a block template ← EXISTS
     ├── AddIn.V20/            (net48, x64) — references PublicAPI\V20.addIn (V17–V20) ← EXISTS
     ├── AddIn.V21/            (net48, x64) — references PublicAPI\V21\net48           ← EXISTS
+    ├── AddIn.Siemens/        (sources only, no project) — compiled into AddIn.V20 and AddIn.V21 ← EXISTS
     ├── Satellite.About/      (net48, WPF) — the About window                         ← EXISTS
     ├── Satellite.DataBlockSnapshot/  (net48, WPF) — captures a DB to .xlsx           ← EXISTS
     ├── Satellite.ConfigEditor/       (net48, WPF) — edits config.json                ← EXISTS
@@ -1635,19 +1637,23 @@ From   E:\exports\adt                                        [...]
           <blockquote>
           <p><code>App.xaml</code> carries <strong>no <code>StartupUri</code></strong>. The window is created in <code>OnStartup</code> instead, after the single-instance check — leaving <code>StartupUri</code> in place makes WPF create a <em>second</em> window once <code>OnStartup</code> returns, which looks exactly like a broken guard and is not.</p>
           </blockquote>
-          <p>Both version projects have the same shape:</p>
-          <pre><code>src/AddIn.VXX/
-├── AddIn.VXX.csproj          SDK-style net48 x64, Siemens references + Publisher target
+          <p>Both version projects have the same shape, and the code they share lives in one source folder that each of them compiles:</p>
+          <pre><code>src/AddIn.Siemens/            sources only, no project: compiled into both version projects
 ├── AddInProvider.cs          ProjectTreeAddInProvider — entry point
 ├── AddInController.cs        ContextMenuAddIn — menu wiring
+└── Adapters/
+    ├── TiaGroupNode.cs       IGroupNode over this version's group compositions
+    ├── TiaBusy.cs            ITiaBusy over ExclusiveAccess: text, and a Cancel that is obeyed
+    ├── ProcessLauncher.cs    IProcessLauncher over Siemens' Process wrapper
+    ├── TiaProjectPlaces.cs   where a PLC is, where an object sits inside one, and the folder an import goes into
+    ├── TiaCheckedObjects.cs  the walk the coding-style check reads
+    └── TiaExportObjects.cs   the walk the export writes
+
+src/AddIn.VXX/
+├── AddIn.VXX.csproj          SDK-style net48 x64, Siemens references + Publisher target, compiles AddIn.Siemens
+├── AddInController.Version.cs TiaVersion and LogName of this version
 ├── Adapters/
-│   ├── TiaNotifier.cs        ITiaNotifier against this version's message box
-│   ├── TiaGroupNode.cs       IGroupNode over this version's group compositions
-│   ├── TiaBusy.cs            ITiaBusy over ExclusiveAccess: text, and a Cancel that is obeyed
-│   ├── ProcessLauncher.cs    IProcessLauncher over Siemens' Process wrapper
-│   ├── TiaProjectPlaces.cs   where a PLC is, where an object sits inside one, and the folder an import goes into
-│   ├── TiaCheckedObjects.cs  the walk the coding-style check reads
-│   └── TiaExportObjects.cs   the walk the export writes
+│   └── TiaNotifier.cs        ITiaNotifier against this version's message box
 └── Config.xml                PackageConfiguration for the Publisher
 </code></pre>
           <h4 id="en-architecture-naming-convention">Naming convention</h4>
@@ -1685,6 +1691,7 @@ From   E:\exports\adt                                        [...]
           </tr>
           </tbody>
           </table>
+          <p><code>AddIn.Siemens</code> is a source folder, not a project: it has no assembly and no <code>RootNamespace</code> of its own, and its files keep the namespaces of the version projects that compile them (<code>AddIn</code>, <code>AddIn.Adapters</code>).</p>
           <p>PascalCase throughout, TIA version suffixes included. Hyphens are legal in an <code>AssemblyName</code> and illegal in a C# namespace, which is why only the assembly carries the <code>PLC-Framework.</code> prefix.</p>
           <p>The namespace tells you the layer: <strong><code>AddIn.Shared.*</code> is version-agnostic, <code>AddIn.*</code> is version-specific</strong>. Both version projects sharing the <code>AddIn</code> namespace causes no collision — they are separate assemblies that nothing references together, and TIA loads one or the other.</p>
           <blockquote>
@@ -2577,7 +2584,7 @@ Simatic ML file: Data at the root level is invalid. Line 1, position 1.
           </tr>
           </tbody>
           </table>
-          <p><strong><code>ExclusiveAccess</code> is the one a context-menu Add-In can use</strong>, and the only one whose surface is the same in both versions — so one port, <code>ITiaBusy</code>, and two byte-identical adapters. <strong>The progress types are not usable here</strong>: V20's needs a <code>WorkflowContext</code>, which is what a <em>workflow</em> Add-In is handed and a menu entry never sees, and V21 does not even have the same type. A port over those two would be a divergence carried for something <code>ExclusiveAccess</code> already does.</p>
+          <p><strong><code>ExclusiveAccess</code> is the one a context-menu Add-In can use</strong>, and the only one whose surface is the same in both versions — so one port, <code>ITiaBusy</code>, and one adapter, compiled into each version. <strong>The progress types are not usable here</strong>: V20's needs a <code>WorkflowContext</code>, which is what a <em>workflow</em> Add-In is handed and a menu entry never sees, and V21 does not even have the same type. A port over those two would be a divergence carried for something <code>ExclusiveAccess</code> already does.</p>
           <p>Three things the adapter does with it, each because the alternative is worse:</p>
           <ul>
           <li><strong>A busy state that cannot be opened does not stop the check.</strong> TIA may already hold exclusive access, or refuse it in a session with no user interface; the work then runs with a progress that says nothing, which beats refusing what the operator asked for.</li>
@@ -2665,7 +2672,7 @@ Path.GetDirectoryName(&quot;&quot;)                 -&gt; throws ArgumentExcepti
 </code></pre>
           <p>Nodes that are not IP — a PROFIBUS node's address is a number like <code>2</code> — are filtered out by shape, so the drop-down only offers things worth pointing a browser at.</p>
           <h4 id="en-openness-notes-walking-a-plc-for-the-coding-style-check">Walking a PLC for the coding-style check</h4>
-          <p><code>Adapters/TiaCheckedObjects.cs</code> turns whatever was selected into the <code>CheckedObject</code>s that <code>Core.Checks.CodingStyleChecker</code> reads, and <code>CheckCodingStyleAction</code> runs the check. Read off both assemblies by reflection, <strong>the surface it touches is identical in V20 and V21</strong>, so the two files are byte-identical and duplicated only for the assembly identity. <strong>Run inside TIA Portal V20 and V21 on the VM (2026-09-15)</strong>, which is what settles the three things no test here could: that <code>Export</code> writes the interface the reader expects, that partial trust really does let the Add-In create a folder inside the project and write to it, and that the whole chain — menu entry, walk, export, report window — holds together.</p>
+          <p><code>Adapters/TiaCheckedObjects.cs</code> turns whatever was selected into the <code>CheckedObject</code>s that <code>Core.Checks.CodingStyleChecker</code> reads, and <code>CheckCodingStyleAction</code> runs the check. Read off both assemblies by reflection, <strong>the surface it touches is identical in V20 and V21</strong>, so the file is one, in <code>src/AddIn.Siemens/</code>, compiled twice only for the assembly identity. <strong>Run inside TIA Portal V20 and V21 on the VM (2026-09-15)</strong>, which is what settles the three things no test here could: that <code>Export</code> writes the interface the reader expects, that partial trust really does let the Add-In create a folder inside the project and write to it, and that the whole chain — menu entry, walk, export, report window — holds together.</p>
           <p>"Check coding style" is registered on twelve kinds of node, one <code>AddActionItemWithIcon&lt;T&gt;</code> each, and only the one matching the selection shows — "Export objects" on the same twelve:</p>
           <table>
           <thead>
@@ -2963,7 +2970,7 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           </tr>
           </tbody>
           </table>
-          <p>So even source-identical code cannot be compiled once: a single binary would bind to one identity and fail to load in the other host. That is why <code>Adapters/ProcessLauncher.cs</code> exists twice, byte for byte, behind <code>IProcessLauncher</code>. Nothing in either file hints at the reason, which is why it is written down here.</p>
+          <p>So even source-identical code cannot be compiled once: a single binary would bind to one identity and fail to load in the other host. That is why the one <code>Adapters/ProcessLauncher.cs</code> in <code>src/AddIn.Siemens/</code> is compiled into each Add-In, behind <code>IProcessLauncher</code>. Nothing in the file hints at the reason, which is why it is written down here.</p>
           <p>The wrapper itself delegates to <code>System.Diagnostics.Process</code> — it holds an <code>m_InternalProcess</code> field — so its <code>Dispose</code> releases the handle without touching the process that was started, and a fire-and-forget launch can safely use a <code>using</code>.</p>
         </section>
 
@@ -4591,6 +4598,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>10</td><td>2026-12-18</td><td>Los Add-Ins de V20 y V21 compilan el código de TIA Portal que comparten desde una sola carpeta de fuentes, <code>src/AddIn.Siemens/</code>, en lugar de dos copias; nada cambia en TIA Portal.</td></tr>
               <tr><td>9</td><td>2026-12-18</td><td>Importar objetos y el actualizador del core muestran su espera, su rechazo y la elección de TIA Portal mediante un nuevo proyecto compartido <code>UI.Openness</code>; nada cambia en pantalla.</td></tr>
               <tr><td>8</td><td>2026-12-18</td><td>El actualizador del core, V20 y V21, se conecta mediante el cliente y el resolvedor compartidos de <code>Openness.V20</code> / <code>Openness.V21</code>, así que un proyecto abierto en varios TIA Portal se nombra como tal.</td></tr>
               <tr><td>7</td><td>2026-12-17</td><td>El actualizador del core usa el worker, la búsqueda de proyecto y el resultado de la conexión compartidos de <code>Openness.Shared</code> en lugar de sus propias copias, así que cerrar su ventana mientras trabaja ya no lanza una excepción.</td></tr>
@@ -5512,7 +5520,7 @@ if (error != null) { /* notifier.Error with the reason */ }
           <li><strong><code>IProcessLauncher.Start</code> devuelve el fallo como un <code>string</code>, no como una excepción</strong>, de modo que el Add-In lo comunica a través de <code>ITiaNotifier</code> como cualquier otro problema.</li>
           <li><strong><code>ExecutableName</code> es el <code>AssemblyName</code> del satélite.</strong> Renombrar ese proyecto rompe esto en tiempo de ejecución y no en compilación: los dos están en capas distintas a propósito, así que nada los une al compilar.</li>
           </ul>
-          <p>El adaptador envuelve el <code>Process</code> de Siemens — lo que autoriza <code>ProcessStartPermission</code> — y se duplica por versión por la razón que se da en <a href="#es-openness-notes-known-v20--v21-divergences"><em>Diferencias conocidas entre V20 y V21</em></a>.</p>
+          <p>El adaptador envuelve el <code>Process</code> de Siemens — lo que autoriza <code>ProcessStartPermission</code> — y es una sola fuente en <code>src/AddIn.Siemens/</code>, compilada en cada versión por la razón que se da en <a href="#es-openness-notes-known-v20--v21-divergences"><em>Diferencias conocidas entre V20 y V21</em></a>.</p>
           <h3 id="es-satellites-reporting-a-coding-style-check">Informe de una comprobación del estilo de codificación</h3>
           <p><code>Satellite.CodingStyleReport</code> se abre cuando se ejecuta <em>Check coding style</em> en TIA Portal. <strong>El Add-In calcula y el satélite muestra</strong>: el Add-In recorre la selección, comprueba cada nombre y envía el resultado por la entrada estándar de la ventana, de modo que no se escribe nada en ningún sitio sin que nadie haya pedido un fichero. Escribir el informe en disco es cosa de la ventana, cuando el operador lo exporta.</p>
           <p><strong>El documento es <code>Core.Checks.StyleReport</code>, una sola definición para los dos extremos.</strong> El Add-In lo serializa y el satélite lo lee con el mismo tipo, así que no pueden desviarse hasta que la ventana muestre menos de lo que se envió. Lleva el proyecto, lo que se seleccionó ("2 block folders"), una marca de tiempo UTC, la versión del framework, cada fila, y <strong>las reglas que mencionan las filas, con sus patrones y descripciones</strong>. Un informe se lee después — exportado, adjuntado a una incidencia, importado la semana que viene — y la configuración contra la que se comprobó puede haber cambiado o estar en otra máquina para entonces; explicar un resultado antiguo con las reglas de hoy describiría reglas que no lo produjeron.</p>
@@ -5909,6 +5917,7 @@ From   E:\exports\adt                                        [...]
     ├── BlockTemplate/        (net48, AnyCPU) — the template engine: reads, renders and checks a block template ← EXISTS
     ├── AddIn.V20/            (net48, x64) — references PublicAPI\V20.addIn (V17–V20) ← EXISTS
     ├── AddIn.V21/            (net48, x64) — references PublicAPI\V21\net48           ← EXISTS
+    ├── AddIn.Siemens/        (sources only, no project) — compiled into AddIn.V20 and AddIn.V21 ← EXISTS
     ├── Satellite.About/      (net48, WPF) — the About window                         ← EXISTS
     ├── Satellite.DataBlockSnapshot/  (net48, WPF) — captures a DB to .xlsx           ← EXISTS
     ├── Satellite.ConfigEditor/       (net48, WPF) — edits config.json                ← EXISTS
@@ -6178,19 +6187,23 @@ From   E:\exports\adt                                        [...]
           <blockquote>
           <p><code>App.xaml</code> <strong>no lleva <code>StartupUri</code></strong>. La ventana se crea en <code>OnStartup</code>, después de la comprobación de instancia única — si se deja <code>StartupUri</code>, WPF crea una <em>segunda</em> ventana cuando <code>OnStartup</code> termina, lo que parece exactamente una protección rota y no lo es.</p>
           </blockquote>
-          <p>Los dos proyectos de versión tienen la misma forma:</p>
-          <pre><code>src/AddIn.VXX/
-├── AddIn.VXX.csproj          SDK-style net48 x64, Siemens references + Publisher target
+          <p>Los dos proyectos de versión tienen la misma forma, y el código que comparten vive en una carpeta de fuentes que cada uno compila:</p>
+          <pre><code>src/AddIn.Siemens/            sources only, no project: compiled into both version projects
 ├── AddInProvider.cs          ProjectTreeAddInProvider — entry point
 ├── AddInController.cs        ContextMenuAddIn — menu wiring
+└── Adapters/
+    ├── TiaGroupNode.cs       IGroupNode over this version's group compositions
+    ├── TiaBusy.cs            ITiaBusy over ExclusiveAccess: text, and a Cancel that is obeyed
+    ├── ProcessLauncher.cs    IProcessLauncher over Siemens' Process wrapper
+    ├── TiaProjectPlaces.cs   where a PLC is, where an object sits inside one, and the folder an import goes into
+    ├── TiaCheckedObjects.cs  the walk the coding-style check reads
+    └── TiaExportObjects.cs   the walk the export writes
+
+src/AddIn.VXX/
+├── AddIn.VXX.csproj          SDK-style net48 x64, Siemens references + Publisher target, compiles AddIn.Siemens
+├── AddInController.Version.cs TiaVersion and LogName of this version
 ├── Adapters/
-│   ├── TiaNotifier.cs        ITiaNotifier against this version's message box
-│   ├── TiaGroupNode.cs       IGroupNode over this version's group compositions
-│   ├── TiaBusy.cs            ITiaBusy over ExclusiveAccess: text, and a Cancel that is obeyed
-│   ├── ProcessLauncher.cs    IProcessLauncher over Siemens' Process wrapper
-│   ├── TiaProjectPlaces.cs   where a PLC is, where an object sits inside one, and the folder an import goes into
-│   ├── TiaCheckedObjects.cs  the walk the coding-style check reads
-│   └── TiaExportObjects.cs   the walk the export writes
+│   └── TiaNotifier.cs        ITiaNotifier against this version's message box
 └── Config.xml                PackageConfiguration for the Publisher
 </code></pre>
           <h4 id="es-architecture-naming-convention">Convención de nombres</h4>
@@ -6228,6 +6241,7 @@ From   E:\exports\adt                                        [...]
           </tr>
           </tbody>
           </table>
+          <p><code>AddIn.Siemens</code> es una carpeta de fuentes, no un proyecto: no tiene ensamblado ni <code>RootNamespace</code> propios, y sus ficheros conservan los espacios de nombres de los proyectos de versión que los compilan (<code>AddIn</code>, <code>AddIn.Adapters</code>).</p>
           <p>PascalCase en todo, sufijos de versión de TIA incluidos. Los guiones son válidos en un <code>AssemblyName</code> e inválidos en un espacio de nombres de C#, y por eso solo el ensamblado lleva el prefijo <code>PLC-Framework.</code>.</p>
           <p>El espacio de nombres te dice la capa: <strong><code>AddIn.Shared.*</code> es independiente de la versión, <code>AddIn.*</code> es específico de una versión</strong>. Que los dos proyectos de versión compartan el espacio de nombres <code>AddIn</code> no provoca colisión — son ensamblados distintos que nada referencia a la vez, y TIA carga uno u otro.</p>
           <blockquote>
@@ -7120,7 +7134,7 @@ Simatic ML file: Data at the root level is invalid. Line 1, position 1.
           </tr>
           </tbody>
           </table>
-          <p><strong><code>ExclusiveAccess</code> es el que puede usar un Add-In de menú contextual</strong>, y el único cuya superficie es la misma en ambas versiones — así que un solo puerto, <code>ITiaBusy</code>, y dos adaptadores idénticos byte a byte. <strong>Los tipos de progreso no se pueden usar aquí</strong>: el de V20 necesita un <code>WorkflowContext</code>, que es lo que recibe un Add-In de <em>workflow</em> y una entrada de menú nunca ve, y V21 ni siquiera tiene el mismo tipo. Un puerto sobre esos dos sería una divergencia arrastrada para algo que <code>ExclusiveAccess</code> ya hace.</p>
+          <p><strong><code>ExclusiveAccess</code> es el que puede usar un Add-In de menú contextual</strong>, y el único cuya superficie es la misma en ambas versiones — así que un solo puerto, <code>ITiaBusy</code>, y un solo adaptador, compilado en cada versión. <strong>Los tipos de progreso no se pueden usar aquí</strong>: el de V20 necesita un <code>WorkflowContext</code>, que es lo que recibe un Add-In de <em>workflow</em> y una entrada de menú nunca ve, y V21 ni siquiera tiene el mismo tipo. Un puerto sobre esos dos sería una divergencia arrastrada para algo que <code>ExclusiveAccess</code> ya hace.</p>
           <p>Tres cosas que hace el adaptador con él, cada una porque la alternativa es peor:</p>
           <ul>
           <li><strong>Un estado de ocupado que no se puede abrir no detiene la comprobación.</strong> TIA puede tener ya el acceso exclusivo, o negarlo en una sesión sin interfaz de usuario; el trabajo se ejecuta entonces con un progreso que no dice nada, lo cual es mejor que negarse a lo que pidió el operador.</li>
@@ -7208,7 +7222,7 @@ Path.GetDirectoryName(&quot;&quot;)                 -&gt; throws ArgumentExcepti
 </code></pre>
           <p>Los nodos que no son IP — la dirección de un nodo PROFIBUS es un número como <code>2</code> — se filtran por su forma, de modo que el desplegable solo ofrece cosas a las que merece la pena apuntar con un navegador.</p>
           <h4 id="es-openness-notes-walking-a-plc-for-the-coding-style-check">Recorrer un PLC para la comprobación del estilo de codificación</h4>
-          <p><code>Adapters/TiaCheckedObjects.cs</code> convierte lo que se haya seleccionado en los <code>CheckedObject</code> que lee <code>Core.Checks.CodingStyleChecker</code>, y <code>CheckCodingStyleAction</code> ejecuta la comprobación. Leído de ambos ensamblados por reflexión, <strong>la superficie que toca es idéntica en V20 y en V21</strong>, así que los dos ficheros son idénticos byte a byte y están duplicados solo por la identidad del ensamblado. <strong>Ejecutado dentro de TIA Portal V20 y V21 en la VM (2026-09-15)</strong>, que es lo que resuelve las tres cosas a las que no llegaba ninguna prueba de aquí: que <code>Export</code> escribe la interfaz que espera el lector, que la confianza parcial permite de verdad que el Add-In cree una carpeta dentro del proyecto y escriba en ella, y que toda la cadena — entrada de menú, recorrido, exportación, ventana del informe — se sostiene.</p>
+          <p><code>Adapters/TiaCheckedObjects.cs</code> convierte lo que se haya seleccionado en los <code>CheckedObject</code> que lee <code>Core.Checks.CodingStyleChecker</code>, y <code>CheckCodingStyleAction</code> ejecuta la comprobación. Leído de ambos ensamblados por reflexión, <strong>la superficie que toca es idéntica en V20 y en V21</strong>, así que el fichero es uno solo, en <code>src/AddIn.Siemens/</code>, y se compila dos veces solo por la identidad del ensamblado. <strong>Ejecutado dentro de TIA Portal V20 y V21 en la VM (2026-09-15)</strong>, que es lo que resuelve las tres cosas a las que no llegaba ninguna prueba de aquí: que <code>Export</code> escribe la interfaz que espera el lector, que la confianza parcial permite de verdad que el Add-In cree una carpeta dentro del proyecto y escriba en ella, y que toda la cadena — entrada de menú, recorrido, exportación, ventana del informe — se sostiene.</p>
           <p>"Check coding style" está registrada en doce tipos de nodo, un <code>AddActionItemWithIcon&lt;T&gt;</code> para cada uno, y solo se muestra el que coincide con la selección — "Export objects" en los mismos doce:</p>
           <table>
           <thead>
@@ -7506,7 +7520,7 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           </tr>
           </tbody>
           </table>
-          <p>Así que ni siquiera el código idéntico en su fuente se puede compilar una sola vez: un único binario se enlazaría a una identidad y no se cargaría en el otro host. Por eso <code>Adapters/ProcessLauncher.cs</code> existe dos veces, byte a byte, detrás de <code>IProcessLauncher</code>. Nada en ninguno de los dos ficheros apunta a la razón, y por eso queda escrita aquí.</p>
+          <p>Así que ni siquiera el código idéntico en su fuente se puede compilar una sola vez: un único binario se enlazaría a una identidad y no se cargaría en el otro host. Por eso el único <code>Adapters/ProcessLauncher.cs</code> de <code>src/AddIn.Siemens/</code> se compila en cada Add-In, detrás de <code>IProcessLauncher</code>. Nada en el fichero apunta a la razón, y por eso queda escrita aquí.</p>
           <p>El propio envoltorio delega en <code>System.Diagnostics.Process</code> — tiene un campo <code>m_InternalProcess</code> —, de modo que su <code>Dispose</code> libera el manejador sin tocar el proceso que se arrancó, y un lanzamiento de los de "disparar y olvidar" puede usar un <code>using</code> sin problema.</p>
         </section>
 
