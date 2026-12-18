@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Core\Core.csproj" />
     <ProjectReference Include="..\UI.Shared\UI.Shared.csproj" />
+    <ProjectReference Include="..\UI.Openness\UI.Openness.csproj" />
 
     <!-- The worker thread, the project lookup and the attachment result every satellite that
          talks to TIA Portal shares. Still no Siemens assembly: this is a library for both

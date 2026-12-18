@@ -20,7 +20,8 @@
 
         <!-- The window opens at this panel's size, in a corner: TIA Portal asks the engineer
              to confirm the access while this is attaching, and a large window covers the box
-             it asks in. See AttachWindowSize. -->
+             it asks in. See AttachWindowSize. The text wraps rather than being cut, because a
+             project name can be as long as somebody wants it. -->
         <StackPanel x:Name="WaitingPanel" VerticalAlignment="Center">
             <TextBlock x:Name="WaitingText"
                        Text="Looking for the TIA Portal that opened this…"
@@ -32,7 +33,8 @@
 
         <!-- Scrolled, because the failure that matters most is the longest: when the Openness
              assemblies cannot be found, this carries every registry key read and every
-             folder probed. -->
+             folder probed. The first version centred it in a fixed row and clipped it on the
+             VM, cutting off the half that said where it had looked. -->
         <ScrollViewer x:Name="ProblemPanel" Visibility="Collapsed"
                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
@@ -41,8 +43,9 @@
                 <TextBlock x:Name="ConsideredText" Margin="0,14,0,0" TextWrapping="Wrap"
                            Foreground="{StaticResource InkMuted}" />
 
-                <!-- Nothing preselected: a highlighted row invites the click this list exists
-                     to stop being automatic. -->
+                <!-- When it could not tell which TIA Portal this belongs to, the same list it
+                     would otherwise have printed becomes the choice. Nothing preselected: a
+                     highlighted row invites the click this list exists to stop being automatic. -->
                 <ListBox x:Name="ChoicesList" Visibility="Collapsed"
                          Margin="0,12,0,0" MaxHeight="150"
                          SelectionChanged="ChoiceChanged" />
