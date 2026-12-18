@@ -11,6 +11,7 @@ using Core.Repo;
 using Core.Repo.PlcProject;
 using Core.Repo.PlcCore;
 
+using Openness;
 using Openness.Shared;
 
 using Siemens.Engineering;
@@ -27,10 +28,11 @@ using Siemens.Engineering.SW.Units;
 namespace Satellite.CoreUpdater.Tia
 {
     /// <summary>
-    /// Attaches to a running TIA Portal through Openness, and reads a PLC out of it.
+    /// Reads and changes a PLC of the running TIA Portal through Openness. The attachment and the
+    /// PLC lookup come from `Openness.TiaClient`; this adds what the core updater does with them.
     ///
-    /// Identical in the V20 and V21 executables, and duplicated for the reason the Add-In
-    /// adapters already are: the surface it touches is the same in both - read off both
+    /// Duplicated in the V21 executable (which has not moved onto `Openness.V21` yet), for the
+    /// reason the Add-In adapters already are: the surface it touches is the same in both - read off both
     /// assemblies - but it lives in `Siemens.Engineering` (token `d29ec89bac048f84`) and
     /// `Siemens.Engineering.Base` (token `29bfe5fdf4ba5d3b`), so one binary cannot serve both.
     ///
@@ -41,16 +43,13 @@ namespace Satellite.CoreUpdater.Tia
     /// > copy** - which the decision record already names as the mechanism for identical code
     /// > with Siemens dependencies.
     /// </summary>
-    internal sealed class TiaSession : ITiaSession
+    internal sealed class TiaSession : TiaClient, ITiaSession
     {
         /// <summary>
         /// Deep enough for any folder tree an engineer builds by hand, and a guarantee that a
         /// tree which somehow loops cannot hold the worker thread forever.
         /// </summary>
         private const int MaxDepth = 32;
-
-        private TiaPortal _portal;
-        private Project _project;
 
         /// <summary>How many objects a run may name before it only counts the rest.</summary>
         private const int ListedProblems = 10;
@@ -93,154 +92,11 @@ namespace Satellite.CoreUpdater.Tia
             _log = log ?? Log.Nothing();
         }
 
-        public TiaAttachment Attach(TiaWanted wanted)
-        {
-            TiaWanted asked = wanted ?? TiaWanted.Nothing;
-
-            IList<TiaPortalProcess> running;
-
-            try
-            {
-                running = TiaPortal.GetProcesses();
-            }
-            catch (Exception exception)
-            {
-                return TiaAttachment.Failed(
-                    "The running TIA Portals could not be listed.\n\n" + exception.Message);
-            }
-
-            List<RunningPortal> considered = Describe(running);
-            TiaPortalProcess chosen = Pick(running, considered, asked);
-
-            if (chosen == null) return TiaAttachment.Failed(Why(running.Count, asked), considered);
-
-            return Read(chosen, considered);
-        }
-
-        public TiaAttachment AttachTo(int processId)
-        {
-            IList<TiaPortalProcess> running;
-
-            try
-            {
-                running = TiaPortal.GetProcesses();
-            }
-            catch (Exception exception)
-            {
-                return TiaAttachment.Failed(
-                    "The running TIA Portals could not be listed.\n\n" + exception.Message);
-            }
-
-            List<RunningPortal> considered = Describe(running);
-            TiaPortalProcess chosen = Process(running, processId);
-
-            if (chosen == null)
-                return TiaAttachment.Failed(
-                    string.Format(CultureInfo.CurrentCulture,
-                        "TIA Portal process {0} is no longer running.", processId),
-                    considered);
-
-            return Read(chosen, considered);
-        }
-
-        /// <summary>
-        /// Which running instance this window belongs to, or null when nothing says.
-        ///
-        /// **The project decides and the ancestry only corroborates**, which is the opposite
-        /// of how this was first written and is why it failed. Matching the process that
-        /// launched this against the processes Openness lists found nothing at all with two
-        /// TIA Portals open, in either version - see <see cref="TiaWanted"/>.
-        /// </summary>
-        private static TiaPortalProcess Pick(
-            IList<TiaPortalProcess> running, List<RunningPortal> considered, TiaWanted wanted)
-        {
-            TiaPortalProcess byProject = Only(running, considered, one => wanted.IsProject(one.Project));
-            if (byProject != null) return byProject;
-
-            TiaPortalProcess byAncestry = Only(running, considered, one => wanted.IsAncestor(one.Id));
-            if (byAncestry != null) return byAncestry;
-
-            // Nothing said which one, and there is only one: that is not a guess.
-            return running.Count == 1 ? running[0] : null;
-        }
-
-        /// <summary>
-        /// The one instance a signal names, or null.
-        ///
-        /// **Two answers is no answer.** A signal that matches twice - the same project open
-        /// in two instances, a chain running through both - has identified nothing, and taking
-        /// the first would be exactly the guess this path exists to avoid. It falls through to
-        /// the operator instead.
-        /// </summary>
-        private static TiaPortalProcess Only(
-            IList<TiaPortalProcess> running, List<RunningPortal> considered, Func<RunningPortal, bool> wants)
-        {
-            RunningPortal found = null;
-
-            foreach (RunningPortal one in considered)
-            {
-                if (!wants(one)) continue;
-                if (found != null) return null;
-
-                found = one;
-            }
-
-            return found == null ? null : Process(running, found.Id);
-        }
-
-        private static TiaPortalProcess Process(IEnumerable<TiaPortalProcess> running, int id)
-        {
-            foreach (TiaPortalProcess process in running)
-            {
-                try
-                {
-                    if (process.Id == id) return process;
-                }
-                catch (Exception)
-                {
-                    // An instance that will not say its id is not one anything can attach to.
-                }
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// Attaches and reads what identifies the project, **keeping the attachment** - every
-        /// call after this one needs it, and it belongs to the thread that obtained it.
-        ///
-        /// **Nothing is disposed, and that is the whole of the lesson.** The first version
-        /// wrapped the portal in a `using`, on the reasoning that disposing an *attached*
-        /// portal detaches the client rather than closing the application. **It closes TIA
-        /// Portal** - confirmed on the VM, where the V20 instance shut down with the project
-        /// open the moment this window said "Ready". `TiaPortal.Dispose` is how an Openness
-        /// client shuts a portal down, and attaching does not change what the method means.
-        /// </summary>
-        private TiaAttachment Read(TiaPortalProcess process, List<RunningPortal> considered)
-        {
-            int id = process.Id;
-
-            try
-            {
-                _portal = process.Attach();
-                _project = _portal.Projects.FirstOrDefault();
-
-                return TiaAttachment.To(id, _project?.Name, _project?.Path?.DirectoryName, considered);
-            }
-            catch (Exception exception)
-            {
-                return TiaAttachment.Failed(
-                    string.Format(CultureInfo.CurrentCulture,
-                        "TIA Portal process {0} refused the connection.\n\n{1}", id, exception.Message),
-                    considered);
-            }
-        }
-
-        public IReadOnlyList<string> Plcs()
+        IReadOnlyList<string> ITiaSession.Plcs()
         {
             List<string> names = new List<string>();
 
-            foreach (PlcSoftware plc in Software()) names.Add(plc.Name);
+            foreach (PlcSoftware plc in Plcs()) names.Add(plc.Name);
 
             return names;
         }
@@ -262,7 +118,7 @@ namespace Satellite.CoreUpdater.Tia
 
             try
             {
-                PlcSoftware software = Find(plc);
+                PlcSoftware software = Plc(plc);
                 if (software == null) return names;
 
                 foreach (PlcUnitBase unit in UnitsOf(software)) names.Add(unit.Name);
@@ -284,7 +140,7 @@ namespace Satellite.CoreUpdater.Tia
             _refused = 0;
 
             ProjectMap map = ProjectMap.Of(
-                _project?.Name, plc, unit,
+                AttachedProject?.Name, plc, unit,
                 DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture));
 
             // Recorded only when it narrowed something. A map of the whole PLC carrying a
@@ -310,7 +166,7 @@ namespace Satellite.CoreUpdater.Tia
         /// </summary>
         private void Walk(string plc, string unit, ProjectMap map)
         {
-            PlcSoftware software = Find(plc);
+            PlcSoftware software = Plc(plc);
 
             if (software == null)
             {
@@ -429,7 +285,7 @@ namespace Satellite.CoreUpdater.Tia
 
             if (plan == null || plan.Nodes.Count == 0) return report;
 
-            PlcSoftware software = Find(plc);
+            PlcSoftware software = Plc(plc);
 
             if (software == null)
             {
@@ -456,7 +312,7 @@ namespace Satellite.CoreUpdater.Tia
 
             if (scratch == null) return report;
 
-            string project = _project?.Path?.DirectoryName;
+            string project = AttachedProject?.Path?.DirectoryName;
             int done = 0;
 
             try
@@ -1044,7 +900,7 @@ namespace Satellite.CoreUpdater.Tia
         /// </summary>
         private string Workspace(Action<string> problem)
         {
-            string folder = RepoPaths.TmpFor(_project?.Path?.DirectoryName);
+            string folder = RepoPaths.TmpFor(AttachedProject?.Path?.DirectoryName);
 
             if (folder == null)
             {
@@ -1119,7 +975,7 @@ namespace Satellite.CoreUpdater.Tia
 
             if (plan == null || plan.Count == 0) return report;
 
-            PlcSoftware software = Find(plc);
+            PlcSoftware software = Plc(plc);
 
             if (software == null)
             {
@@ -1142,7 +998,7 @@ namespace Satellite.CoreUpdater.Tia
                 }
             }
 
-            string project = _project?.Path?.DirectoryName;
+            string project = AttachedProject?.Path?.DirectoryName;
             int done = 0;
 
             foreach (MisplacedObject one in plan.Objects)
@@ -1530,7 +1386,7 @@ namespace Satellite.CoreUpdater.Tia
         {
             if (_scratch != null) return _scratch;
 
-            string folder = RepoPaths.TmpFor(_project?.Path?.DirectoryName);
+            string folder = RepoPaths.TmpFor(AttachedProject?.Path?.DirectoryName);
 
             if (folder == null)
             {
@@ -1737,71 +1593,6 @@ namespace Satellite.CoreUpdater.Tia
 
         // ---- Plumbing -----------------------------------------------------------------------
 
-        private IEnumerable<PlcSoftware> Software()
-        {
-            List<PlcSoftware> found = new List<PlcSoftware>();
-            HashSet<PlcSoftware> seen = new HashSet<PlcSoftware>();
-
-            if (_project == null) return found;
-
-            Devices(_project.Devices, found, seen);
-            Devices(_project.UngroupedDevicesGroup?.Devices, found, seen);
-
-            foreach (DeviceUserGroup group in _project.DeviceGroups) Group(group, found, seen);
-
-            return found;
-        }
-
-        private void Group(DeviceUserGroup group, List<PlcSoftware> found, HashSet<PlcSoftware> seen)
-        {
-            if (group == null) return;
-
-            Devices(group.Devices, found, seen);
-
-            foreach (DeviceUserGroup child in group.Groups) Group(child, found, seen);
-        }
-
-        private void Devices(DeviceComposition devices, List<PlcSoftware> found, HashSet<PlcSoftware> seen)
-        {
-            if (devices == null) return;
-
-            foreach (Device device in devices)
-            {
-                if (device == null) continue;
-
-                foreach (DeviceItem item in device.DeviceItems) Items(item, found, seen);
-            }
-        }
-
-        private void Items(DeviceItem item, List<PlcSoftware> found, HashSet<PlcSoftware> seen)
-        {
-            if (item == null) return;
-
-            PlcSoftware plc = SoftwareOf(item);
-            if (plc != null && seen.Add(plc)) found.Add(plc);
-
-            foreach (DeviceItem child in item.DeviceItems) Items(child, found, seen);
-        }
-
-        /// <summary>
-        /// The PLC a device item carries, or null. Asked of every module in a device, and most
-        /// of them are not a CPU - a refusal there is an answer, not a failure.
-        /// </summary>
-        private static PlcSoftware SoftwareOf(DeviceItem item)
-        {
-            try
-            {
-                return item.GetService<SoftwareContainer>()?.Software as PlcSoftware;
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-
-        private PlcSoftware Find(string plc) =>
-            Software().FirstOrDefault(one => string.Equals(one.Name, plc, StringComparison.OrdinalIgnoreCase));
-
         /// <summary>
         /// Units and safety units alike. Only the S7-1500 family has them; on an S7-1200 the
         /// provider service is simply not there, which is a normal answer.
@@ -1881,66 +1672,11 @@ namespace Satellite.CoreUpdater.Tia
             return string.IsNullOrEmpty(parent) ? name : parent + Places.Separator + name;
         }
 
-        private static string Why(int running, TiaWanted wanted)
-        {
-            if (running == 0)
-                return "No TIA Portal is running. Open the project in TIA Portal and start this again.";
-
-            if (wanted.NamesProject)
-                return string.Format(CultureInfo.CurrentCulture,
-                    "No running TIA Portal has '{0}' open - it may have been closed, or reopened, " +
-                    "since this window was started.", wanted.ProjectName);
-
-            return "Several TIA Portals are running and nothing said which one this window belongs to.";
-        }
-
-        /// <summary>
-        /// Every running TIA Portal, as parts rather than as a sentence: the project is what
-        /// an operator recognises *and* what identifies the instance, and the process id is
-        /// what tells two of the same project apart.
-        ///
-        /// **An instance that will not say its id is left out**, because there is nothing to
-        /// attach to; one that will not say its project is listed anyway, since it is on the
-        /// machine and a list that disagrees with the machine is worse than one with a gap.
-        /// </summary>
-        private static List<RunningPortal> Describe(IEnumerable<TiaPortalProcess> running)
-        {
-            List<RunningPortal> found = new List<RunningPortal>();
-
-            foreach (TiaPortalProcess process in running)
-            {
-                int id;
-
-                try
-                {
-                    id = process.Id;
-                }
-                catch (Exception)
-                {
-                    continue;
-                }
-
-                try
-                {
-                    found.Add(RunningPortal.With(
-                        id, process.ProjectPath == null ? null : process.ProjectPath.FullName));
-                }
-                catch (Exception)
-                {
-                    // An instance that is starting up, or shutting down, answers nothing useful.
-                    found.Add(RunningPortal.Unreadable(id));
-                }
-            }
-
-            return found;
-        }
-
         public void Dispose()
         {
-            // **Deliberately empty of disposals.** Disposing the portal closes TIA Portal;
-            // the references are dropped and the connection goes when this process ends.
-            _project = null;
-            _portal = null;
+            // **Deliberately empty of disposals.** Disposing the portal closes TIA Portal. The
+            // attachment belongs to `TiaClient`, which keeps its references until this process
+            // ends, and this session holds nothing else that needs releasing.
         }
     }
 }

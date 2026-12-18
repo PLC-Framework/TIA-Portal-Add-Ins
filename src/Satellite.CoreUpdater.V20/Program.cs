@@ -1,6 +1,8 @@
 using System;
 using System.Runtime.CompilerServices;
 
+using Openness.Shared;
+
 using Satellite.CoreUpdater.Tia;
 
 namespace Satellite.CoreUpdater
@@ -19,7 +21,7 @@ namespace Satellite.CoreUpdater
         [STAThread]
         public static int Main(string[] arguments)
         {
-            OpennessAssemblies.Install();
+            OpennessAssemblies.Install("20.0");
 
             return Start(arguments);
         }

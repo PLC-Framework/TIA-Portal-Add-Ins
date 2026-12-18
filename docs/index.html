@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>8</td><td>2026-12-18</td><td>The V20 core updater attaches through the shared <code>Openness.V20</code> client and resolver, so a project open in several TIA Portals is named as such.</td></tr>
               <tr><td>7</td><td>2026-12-17</td><td>The core updater uses the shared <code>Openness.Shared</code> worker, project lookup and attachment instead of its own copies, so closing its window while it works no longer throws.</td></tr>
               <tr><td>6</td><td>2026-12-17</td><td>The log also masks a secret written as a quoted JSON key, escaped or not; the local repository path is resolved without <code>Path.GetFullPath</code>, which partial trust refuses; a constants workbook whose XML carries a DTD is refused, as every other XML reader already does.</td></tr>
               <tr><td>5</td><td>2026-12-17</td><td>A download from the core checks each entry right before writing: an object the comparison did not include - created since <strong>Load</strong> or outside its filter - is refused instead of overwritten, and so is a source that declares anything but its node's object or a workbook that names another table; a source declaration whose name is on a later line than its keyword is read too.</td></tr>
@@ -1555,7 +1556,7 @@ From   E:\exports\adt                                        [...]
 └── OpennessAssemblies.cs     TIA's assemblies found at run time, for either version
 </code></pre>
           <blockquote>
-          <p><strong>Copied out of <code>Satellite.CoreUpdater</code>, which now uses it</strong> and no longer keeps its own worker, project lookup, attachment or process chain (its executables still carry their own assembly resolver and session). What differs from the copies it came from is what makes it shareable: the worker is generic over the session and hands answers back through a delegate instead of a WPF <code>Dispatcher</code>, the resolver takes the TIA version as an argument instead of carrying it in two near-identical files, and choosing the TIA Portal moved out of the Siemens half into <code>TiaWanted.Pick</code>, where it is tested with no TIA Portal at all.</p>
+          <p><strong>Copied out of <code>Satellite.CoreUpdater</code>, which now uses it</strong> and no longer keeps its own worker, project lookup, attachment or process chain (its V20 executable now uses <code>Openness.V20</code> and this resolver too; the V21 one still carries its own resolver and session until the next step). What differs from the copies it came from is what makes it shareable: the worker is generic over the session and hands answers back through a delegate instead of a WPF <code>Dispatcher</code>, the resolver takes the TIA version as an argument instead of carrying it in two near-identical files, and choosing the TIA Portal moved out of the Siemens half into <code>TiaWanted.Pick</code>, where it is tested with no TIA Portal at all.</p>
           </blockquote>
           <pre><code>src/Openness.V20/
 ├── Openness.V20.csproj       SDK-style net48, x64, references Siemens.Engineering and Openness.Shared
@@ -4573,6 +4574,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>8</td><td>2026-12-18</td><td>El actualizador del core V20 se conecta mediante el cliente y el resolvedor compartidos de <code>Openness.V20</code>, así que un proyecto abierto en varios TIA Portal se nombra como tal.</td></tr>
               <tr><td>7</td><td>2026-12-17</td><td>El actualizador del core usa el worker, la búsqueda de proyecto y el resultado de la conexión compartidos de <code>Openness.Shared</code> en lugar de sus propias copias, así que cerrar su ventana mientras trabaja ya no lanza una excepción.</td></tr>
               <tr><td>6</td><td>2026-12-17</td><td>El log también enmascara un secreto escrito como clave JSON entre comillas, escapadas o no; la ruta del repositorio local se resuelve sin <code>Path.GetFullPath</code>, que la confianza parcial rechaza; se rechaza un libro de constantes cuyo XML lleva un DTD, como ya hacen los demás lectores de XML.</td></tr>
               <tr><td>5</td><td>2026-12-17</td><td>Una descarga del core comprueba cada entrada justo antes de escribir: un objeto que la comparación no incluyó - creado desde <strong>Load</strong> o fuera de su filtro - se rechaza en lugar de sobrescribirse, y lo mismo una fuente que declara algo distinto del objeto de su nodo o un libro que nombra otra tabla; también se lee la declaración de una fuente cuyo nombre está en una línea posterior a su palabra clave.</td></tr>
@@ -6080,7 +6082,7 @@ From   E:\exports\adt                                        [...]
 └── OpennessAssemblies.cs     TIA's assemblies found at run time, for either version
 </code></pre>
           <blockquote>
-          <p><strong>Copiado de <code>Satellite.CoreUpdater</code>, que ya lo usa</strong> y no conserva su propio worker, búsqueda de proyecto, resultado de la conexión ni cadena de procesos (sus ejecutables siguen con su propio resolvedor de ensamblados y su sesión). Lo que lo distingue de las copias de las que salió es lo que lo hace compartible: el worker es genérico sobre la sesión y devuelve las respuestas mediante un delegado en lugar de un <code>Dispatcher</code> de WPF, el resolvedor recibe la versión de TIA como argumento en lugar de llevarla en dos ficheros casi idénticos, y la elección del TIA Portal salió de la mitad de Siemens a <code>TiaWanted.Pick</code>, donde se prueba sin ningún TIA Portal.</p>
+          <p><strong>Copiado de <code>Satellite.CoreUpdater</code>, que ya lo usa</strong> y no conserva su propio worker, búsqueda de proyecto, resultado de la conexión ni cadena de procesos (su ejecutable V20 ya usa <code>Openness.V20</code> y este mismo resolvedor; el V21 sigue con su propio resolvedor y su sesión hasta el siguiente paso). Lo que lo distingue de las copias de las que salió es lo que lo hace compartible: el worker es genérico sobre la sesión y devuelve las respuestas mediante un delegado en lugar de un <code>Dispatcher</code> de WPF, el resolvedor recibe la versión de TIA como argumento en lugar de llevarla en dos ficheros casi idénticos, y la elección del TIA Portal salió de la mitad de Siemens a <code>TiaWanted.Pick</code>, donde se prueba sin ningún TIA Portal.</p>
           </blockquote>
           <pre><code>src/Openness.V20/
 ├── Openness.V20.csproj       SDK-style net48, x64, references Siemens.Engineering and Openness.Shared
