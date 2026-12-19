@@ -159,8 +159,7 @@ namespace Satellite.CoreUpdater
         {
             if (string.IsNullOrWhiteSpace(_projectDirectory)) return null;
 
-            string problem;
-            ProjectMap map = ProjectMapFile.Read(_projectDirectory, out problem);
+            ProjectMap map = ProjectMapFile.Read(_projectDirectory, out _);
 
             if (map == null || map.Counts == null || map.Counts.Total == 0) return null;
 

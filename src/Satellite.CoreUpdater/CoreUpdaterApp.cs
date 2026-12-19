@@ -172,13 +172,5 @@ namespace Satellite.CoreUpdater
                 return null;
             }
         }
-
-        private static ResourceDictionary Dictionary(string name) =>
-            new ResourceDictionary
-            {
-                Source = new Uri(
-                    "pack://application:,,,/PLC-Framework.UI.Shared;component/Resources/" + name,
-                    UriKind.Absolute)
-            };
     }
 }

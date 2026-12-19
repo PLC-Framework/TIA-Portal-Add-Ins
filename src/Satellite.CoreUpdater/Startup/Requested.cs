@@ -47,7 +47,7 @@ namespace Satellite.CoreUpdater.Startup
 
         /// <summary>
         /// The project file the Add-In was in, or null when nobody said. **Which TIA Portal to
-        /// attach to, when several are running** - see <see cref="Tia.TiaWanted"/>.
+        /// attach to, when several are running** - see <see cref="Openness.Shared.TiaWanted"/>.
         /// </summary>
         public string Project { get; }
 
