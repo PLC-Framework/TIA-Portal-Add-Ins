@@ -1440,7 +1440,8 @@ From   E:\exports\adt                                        [...]
 │   ├── ImportPlace.cs        the folder clicked, and the command line that carries it · ObjectTree.cs
 │   └── ExistingObject.cs · FileToImport.cs · FileImport.cs · ImportOutcome.cs   what meets what, and how it went
 ├── Repo/                     the core a project is built on, and the workspace for it
-│   ├── RepoPaths.cs          what lives inside .plc-framework\repo\
+│   ├── Paths/                the layout of .plc-framework\repo\, a leaf every part of Repo can use
+│   │   └── RepoPaths.cs      what lives inside .plc-framework\repo\
 │   ├── StrandedFiles.cs      repo\stranded\: an object's export while it is out of the project
 │   ├── Local/                a core that is a folder on this machine
 │   │   ├── LocalSource.cs    where it is, resolved to paths
@@ -2027,7 +2028,7 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           </tr>
           </tbody>
           </table>
-          <p>The folder names live in <code>Core.Config.ConfigPaths</code> alongside <code>Folder</code> and <code>File</code>, and <code>ConfigPaths.FolderFor(projectDirectory, name)</code> resolves one; what goes <em>inside</em> <code>repo\</code> is <code>Core.Repo.RepoPaths</code>, because that folder has a layout of its own rather than being a place to drop files. Nothing creates them: whoever writes the first file creates it then, so a project that never ran an action does not collect empty folders, and git would not record them anyway.</p>
+          <p>The folder names live in <code>Core.Config.ConfigPaths</code> alongside <code>Folder</code> and <code>File</code>, and <code>ConfigPaths.FolderFor(projectDirectory, name)</code> resolves one; what goes <em>inside</em> <code>repo\</code> is <code>Core.Repo.Paths.RepoPaths</code>, because that folder has a layout of its own rather than being a place to drop files. Nothing creates them: whoever writes the first file creates it then, so a project that never ran an action does not collect empty folders, and git would not record them anyway.</p>
           <p><strong>There was a <code>logs\</code> here, and it was retired on 2026-09-24 without ever having had a writer.</strong> It sat in this table for weeks as the one folder nothing wrote, which this page itself called "exactly when two components drift apart on a string". When the log was finally built it went per user instead — <code>%LOCALAPPDATA%\PLC-Framework\logs\</code>, above — because a run knows its project only after it has started writing, and a log inside the project could not hold the part of a bad run that happens before there is one.</p>
           <p><strong>Not one secret lives here, and that is deliberate</strong>: this folder is under version control, with <code>.version-control\</code> sitting right beside it. It is why the PLC credentials live under <code>%LOCALAPPDATA%</code> and why <code>config.json</code> carries the literal <code>${REPO_TOKEN}</code> rather than the token.</p>
           <h5 id="en-architecture-the-gitignore-the-editor-leaves-behind">The <code>.gitignore</code> the editor leaves behind</h5>
@@ -5998,7 +5999,8 @@ From   E:\exports\adt                                        [...]
 │   ├── ImportPlace.cs        the folder clicked, and the command line that carries it · ObjectTree.cs
 │   └── ExistingObject.cs · FileToImport.cs · FileImport.cs · ImportOutcome.cs   what meets what, and how it went
 ├── Repo/                     the core a project is built on, and the workspace for it
-│   ├── RepoPaths.cs          what lives inside .plc-framework\repo\
+│   ├── Paths/                the layout of .plc-framework\repo\, a leaf every part of Repo can use
+│   │   └── RepoPaths.cs      what lives inside .plc-framework\repo\
 │   ├── StrandedFiles.cs      repo\stranded\: an object's export while it is out of the project
 │   ├── Local/                a core that is a folder on this machine
 │   │   ├── LocalSource.cs    where it is, resolved to paths
@@ -6585,7 +6587,7 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           </tr>
           </tbody>
           </table>
-          <p>Los nombres de las carpetas viven en <code>Core.Config.ConfigPaths</code> junto a <code>Folder</code> y <code>File</code>, y <code>ConfigPaths.FolderFor(projectDirectory, name)</code> resuelve uno; lo que va <em>dentro</em> de <code>repo\</code> es <code>Core.Repo.RepoPaths</code>, porque esa carpeta tiene una estructura propia y no es un lugar donde soltar ficheros. Nada las crea: quien escribe el primer fichero la crea entonces, de modo que un proyecto que nunca ejecutó una acción no acumula carpetas vacías, y git tampoco las registraría.</p>
+          <p>Los nombres de las carpetas viven en <code>Core.Config.ConfigPaths</code> junto a <code>Folder</code> y <code>File</code>, y <code>ConfigPaths.FolderFor(projectDirectory, name)</code> resuelve uno; lo que va <em>dentro</em> de <code>repo\</code> es <code>Core.Repo.Paths.RepoPaths</code>, porque esa carpeta tiene una estructura propia y no es un lugar donde soltar ficheros. Nada las crea: quien escribe el primer fichero la crea entonces, de modo que un proyecto que nunca ejecutó una acción no acumula carpetas vacías, y git tampoco las registraría.</p>
           <p><strong>Había aquí una carpeta <code>logs\</code>, y se retiró el 2026-09-24 sin haber tenido nunca quien escribiera en ella.</strong> Estuvo en esta tabla durante semanas como la única carpeta en la que nada escribía, algo que este mismo capítulo llamaba "exactamente cuando dos componentes se desincronizan en una cadena". Cuando por fin se construyó el log, se hizo por usuario — <code>%LOCALAPPDATA%\PLC-Framework\logs\</code>, arriba — porque una ejecución solo conoce su proyecto después de haber empezado a escribir, y un log dentro del proyecto no podría contener la parte de una mala ejecución que ocurre antes de que exista uno.</p>
           <p><strong>Aquí no vive ni un solo secreto, y es deliberado</strong>: esta carpeta está bajo control de versiones, con <code>.version-control\</code> justo al lado. Por eso las credenciales de los PLC viven bajo <code>%LOCALAPPDATA%</code> y por eso <code>config.json</code> lleva el literal <code>${REPO_TOKEN}</code> en lugar del token.</p>
           <h5 id="es-architecture-the-gitignore-the-editor-leaves-behind">El <code>.gitignore</code> que deja el editor</h5>

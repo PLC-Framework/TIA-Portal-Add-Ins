@@ -5,6 +5,8 @@ using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Xml;
 
+using Core.Repo.Paths;
+
 namespace Core.Repo.Remote
 {
     /// <summary>

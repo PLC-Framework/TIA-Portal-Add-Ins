@@ -2,7 +2,7 @@ using System.IO;
 
 using Core.Config;
 
-namespace Core.Repo
+namespace Core.Repo.Paths
 {
     /// <summary>
     /// What lives inside <c>.plc-framework\repo\</c>, the project's own workspace for the

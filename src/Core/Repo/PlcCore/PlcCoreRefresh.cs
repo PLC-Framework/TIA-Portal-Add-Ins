@@ -5,6 +5,7 @@ using System.IO;
 using Core.Config;
 using Core.Config.Validation;
 using Core.Repo.Local;
+using Core.Repo.Paths;
 using Core.Repo.PlcCore.Graph;
 using Core.Repo.Remote;
 using Core.Secrets;

@@ -154,7 +154,7 @@ namespace Core.Repo.PlcCore
         /// unique across the core, measured on all 268 of today's and guarded where the sources
         /// are brought down, since that is a fact about one core rather than a contract.
         ///
-        /// It is the same answer <see cref="RepoPaths.SourceFor"/> gives, and has to be: the
+        /// It is the same answer <see cref="Core.Repo.Paths.RepoPaths.SourceFor"/> gives, and has to be: the
         /// plan names the file here and the download writes it there.
         /// </summary>
         public string FileOf(Node node)

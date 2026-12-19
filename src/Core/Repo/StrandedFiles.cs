@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 
 using Core.Exports;
+using Core.Repo.Paths;
 
 namespace Core.Repo
 {

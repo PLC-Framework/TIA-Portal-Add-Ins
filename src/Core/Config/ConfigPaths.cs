@@ -41,7 +41,7 @@ namespace Core.Config
         /// <summary>
         /// Everything to do with the core this project is built on: the copy it was last
         /// compared against, the map of the project itself, and the sources a later update
-        /// downloads. See <see cref="Core.Repo.RepoPaths"/> for what goes where inside it.
+        /// downloads. See <see cref="Core.Repo.Paths.RepoPaths"/> for what goes where inside it.
         /// </summary>
         public const string Repo = "repo";
 
