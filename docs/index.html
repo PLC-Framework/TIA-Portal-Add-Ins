@@ -1605,8 +1605,14 @@ From   E:\exports\adt                                        [...]
 ├── Document/
 │   ├── ConfigDocument.cs     the JSON tree, edited in place and validated through Core
 │   └── ConfigTemplate.cs     the per-user template, with the embedded one behind it
+├── Editing/                  the rows and trees the window edits, and the status line's words
 ├── App.xaml(.cs)             one instance per config.json
-└── MainWindow.xaml(.cs)      section navigation; Metadata and Repository so far
+├── Section.cs                one entry of the section navigation, with its problem dot
+├── MainWindow.xaml(.cs)      opening, section navigation, validation, Save and Revert
+├── MainWindow.Repository.cs  Metadata and Repository, with the token
+├── MainWindow.Rules.cs       the coding style's two rule catalogues
+├── MainWindow.Applies.cs     an object rule's types and interface sections
+└── MainWindow.Hierarchy.cs   the folder trees and the software units
 </code></pre>
           <pre><code>src/Satellite.CodingStyleReport/
 ├── Satellite.CodingStyleReport.csproj  references Core, UI.Shared; DocumentFormat.OpenXml
@@ -6157,8 +6163,14 @@ From   E:\exports\adt                                        [...]
 ├── Document/
 │   ├── ConfigDocument.cs     the JSON tree, edited in place and validated through Core
 │   └── ConfigTemplate.cs     the per-user template, with the embedded one behind it
+├── Editing/                  the rows and trees the window edits, and the status line's words
 ├── App.xaml(.cs)             one instance per config.json
-└── MainWindow.xaml(.cs)      section navigation; Metadata and Repository so far
+├── Section.cs                one entry of the section navigation, with its problem dot
+├── MainWindow.xaml(.cs)      opening, section navigation, validation, Save and Revert
+├── MainWindow.Repository.cs  Metadata and Repository, with the token
+├── MainWindow.Rules.cs       the coding style's two rule catalogues
+├── MainWindow.Applies.cs     an object rule's types and interface sections
+└── MainWindow.Hierarchy.cs   the folder trees and the software units
 </code></pre>
           <pre><code>src/Satellite.CodingStyleReport/
 ├── Satellite.CodingStyleReport.csproj  references Core, UI.Shared; DocumentFormat.OpenXml
