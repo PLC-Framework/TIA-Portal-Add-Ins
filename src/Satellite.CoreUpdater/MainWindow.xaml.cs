@@ -8,10 +8,6 @@ using System.Windows.Threading;
 using Core;
 using Core.Logging;
 using Core.Repo;
-using Core.Repo.Local;
-using Core.Repo.PlcCore;
-using Core.Repo.PlcCore.Graph;
-using Core.Repo.PlcProject;
 
 using Openness.Shared;
 
