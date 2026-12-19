@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.Serialization.Json;
 
+using Core.Repo.Paths;
 using Core.Repo.PlcCore.Graph;
 
 namespace Core.Repo.PlcCore

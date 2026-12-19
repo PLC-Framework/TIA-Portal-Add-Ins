@@ -5,6 +5,7 @@ using System.Linq;
 
 using Core;
 using Core.Repo;
+using Core.Repo.Paths;
 using Core.Repo.PlcCore;
 using Core.Repo.PlcProject;
 using Core.Repo.Remote;
