@@ -293,86 +293,15 @@ namespace Satellite.DataBlockSnapshot
 
             foreach (DataBlockItem block in chosen) block.Reset();
 
-            CaptureSettings settings = new CaptureSettings
-            {
-                Address = AddressBox.Text.Trim(),
-                User = UserBox.Text.Trim(),
-                Password = CurrentPassword(),
-                Folder = FolderBox.Text.Trim(),
-                Timeout = TimeSpan.FromSeconds(ParsedTimeout()),
-                DataBlocks = chosen.Select(block => block.Name).ToList(),
-                Fingerprint = trusted
-            };
+            CaptureSettings settings = SettingsFor(chosen, trusted);
+            Progress<CaptureProgress> progress = ProgressFor(chosen);
 
-            Dictionary<string, DataBlockItem> byName =
-                chosen.ToDictionary(block => block.Name, StringComparer.OrdinalIgnoreCase);
-
-            // Marshals to this thread by itself, which is the whole reason to report
-            // progress this way rather than touching the controls from the worker.
-            Progress<CaptureProgress> progress = new Progress<CaptureProgress>(update =>
-            {
-                DataBlockItem item;
-                if (!byName.TryGetValue(update.DataBlock, out item)) return;
-
-                item.Outcome = update.Outcome;
-                item.Detail = update.Detail;
-            });
-
-            // Read here, on the dispatcher thread: the callback below runs on a worker,
-            // where touching a control would throw.
-            bool remember = RememberBox.IsChecked == true;
-            string project = _request.ProjectDirectory;
-            string plc = _request.PlcName;
+            // Read here, on the dispatcher thread: the callback runs on a worker, where
+            // touching a control would throw.
             string cpu = Cpu();
-            Log log = _log;
-
-            // What the store did, now that it says. It runs on the worker's thread, so a failure
-            // is kept here and put in the status line once the capture is over - the capture
-            // itself is not affected by it, and saying so mid-read would be overwritten anyway.
-            string unremembered = null;
-
-            // The same for the certificate, and whether the CPU has accepted the login yet: a
-            // refusal before it was sent nothing, one after it stops a capture already under way.
-            string uncertified = null;
-            bool loggedIn = false;
-
-            Action<string> authenticated = presented =>
-            {
-                loggedIn = true;
-
-                // Always, whether or not Remember is ticked: the fingerprint is not a secret, and
-                // Remember is about the password. And only here, once the CPU has accepted the
-                // login, like the credentials - a certificate is not trusted on a refused login.
-                string uncertifiedReason = CertificateStore.Save(project, plc, settings.Address, presented);
-                if (uncertifiedReason != null)
-                {
-                    uncertified = "The PLC's certificate could not be remembered, so the next capture asks again: " +
-                                  uncertifiedReason;
-                    log.Warn(uncertified);
-                }
-                else if (!CertificateFingerprint.Matches(trusted, presented))
-                {
-                    log.Info("certificate of " + cpu + " trusted from now on - " + presented);
-                }
-
-                string problem = remember
-                    ? CredentialStore.Save(project, plc, settings.Address, settings.User, settings.Password)
-                    : CredentialStore.Forget(project, plc, settings.Address);
-
-                if (problem == null)
-                {
-                    log.Info(remember
-                        ? "credentials remembered for " + cpu + " - user " + settings.User
-                        : "credentials not remembered for " + cpu + ", and any kept before forgotten");
-                    return;
-                }
-
-                unremembered = remember
-                    ? "The credentials could not be remembered: " + problem
-                    : "The credentials kept for this PLC could not be forgotten: " + problem;
-
-                log.Warn(unremembered);
-            };
+            CaptureLogin login = new CaptureLogin(
+                settings, _request.ProjectDirectory, _request.PlcName, cpu, trusted,
+                RememberBox.IsChecked == true, _log);
 
             _log.Info(string.Format(
                 CultureInfo.InvariantCulture,
@@ -386,30 +315,7 @@ namespace Satellite.DataBlockSnapshot
 
             try
             {
-                bool done = false;
-                while (!done)
-                {
-                    try
-                    {
-                        // PlcClient blocks and a capture runs for tens of seconds; on the
-                        // dispatcher thread that would freeze the window solid.
-                        await Task.Run(() =>
-                            CaptureRunner.Run(settings, progress, _cancellation.Token, authenticated, log));
-
-                        done = true;
-                    }
-                    catch (PlcCertificateException exception) when (
-                        !loggedIn && exception.Presented != null && !_cancellation.IsCancellationRequested)
-                    {
-                        // Refused at the login, before anything was sent, and not cancelled while
-                        // it was being refused: the operator decides. A cancelled one is not asked
-                        // about - a Yes would log in after all.
-                        if (!Trusts(exception, settings.Address)) throw;
-
-                        settings.Fingerprint = exception.Presented;
-                        StatusLine.Text = "Connecting...";
-                    }
-                }
+                await CaptureUntilTrusted(settings, progress, login);
 
                 StatusLine.Text = Summarise(chosen);
 
@@ -421,8 +327,8 @@ namespace Satellite.DataBlockSnapshot
                 // before anyone was asked, or the certificate changed during the capture. Nothing
                 // was sent unless the login had gone through.
                 _log.Warn("certificate of " + cpu + " at " + settings.Address + " not trusted - " +
-                          exception.Message + (loggedIn ? " - capture stopped" : " - nothing sent"));
-                StatusLine.Text = (loggedIn ? "The capture stopped: " : "Nothing was sent to the PLC: ") +
+                          exception.Message + (login.LoggedIn ? " - capture stopped" : " - nothing sent"));
+                StatusLine.Text = (login.LoggedIn ? "The capture stopped: " : "Nothing was sent to the PLC: ") +
                                   exception.Message;
             }
             catch (PlcAuthException exception)
@@ -447,12 +353,79 @@ namespace Satellite.DataBlockSnapshot
             {
                 // Whatever the capture came to: a login that went through asked the store, and
                 // what the store could not do is worth the same line either way.
-                if (unremembered != null) StatusLine.Text += "  " + unremembered;
-                if (uncertified != null) StatusLine.Text += "  " + uncertified;
+                if (login.Unremembered != null) StatusLine.Text += "  " + login.Unremembered;
+                if (login.Uncertified != null) StatusLine.Text += "  " + login.Uncertified;
 
                 Working(false);
                 _cancellation.Dispose();
                 _cancellation = null;
+            }
+        }
+
+        /// <summary>The settings a capture runs with, read from the controls on the dispatcher thread.</summary>
+        private CaptureSettings SettingsFor(List<DataBlockItem> chosen, string trusted)
+        {
+            return new CaptureSettings
+            {
+                Address = AddressBox.Text.Trim(),
+                User = UserBox.Text.Trim(),
+                Password = CurrentPassword(),
+                Folder = FolderBox.Text.Trim(),
+                Timeout = TimeSpan.FromSeconds(ParsedTimeout()),
+                DataBlocks = chosen.Select(block => block.Name).ToList(),
+                Fingerprint = trusted
+            };
+        }
+
+        /// <summary>The progress that puts what the worker reports into the row of the block it is about.</summary>
+        private static Progress<CaptureProgress> ProgressFor(List<DataBlockItem> chosen)
+        {
+            Dictionary<string, DataBlockItem> byName =
+                chosen.ToDictionary(block => block.Name, StringComparer.OrdinalIgnoreCase);
+
+            // Marshals to this thread by itself, which is the whole reason to report
+            // progress this way rather than touching the controls from the worker.
+            return new Progress<CaptureProgress>(update =>
+            {
+                DataBlockItem item;
+                if (!byName.TryGetValue(update.DataBlock, out item)) return;
+
+                item.Outcome = update.Outcome;
+                item.Detail = update.Detail;
+            });
+        }
+
+        /// <summary>
+        /// Runs the capture, and runs it again when the operator trusts the certificate the CPU
+        /// was refused for. Continues on the dispatcher thread, because the dialog and the status
+        /// line are controls.
+        /// </summary>
+        private async Task CaptureUntilTrusted(
+            CaptureSettings settings, Progress<CaptureProgress> progress, CaptureLogin login)
+        {
+            bool done = false;
+            while (!done)
+            {
+                try
+                {
+                    // PlcClient blocks and a capture runs for tens of seconds; on the
+                    // dispatcher thread that would freeze the window solid.
+                    await Task.Run(() =>
+                        CaptureRunner.Run(settings, progress, _cancellation.Token, login.Accepted, _log));
+
+                    done = true;
+                }
+                catch (PlcCertificateException exception) when (
+                    !login.LoggedIn && exception.Presented != null && !_cancellation.IsCancellationRequested)
+                {
+                    // Refused at the login, before anything was sent, and not cancelled while
+                    // it was being refused: the operator decides. A cancelled one is not asked
+                    // about - a Yes would log in after all.
+                    if (!Trusts(exception, settings.Address)) throw;
+
+                    settings.Fingerprint = exception.Presented;
+                    StatusLine.Text = "Connecting...";
+                }
             }
         }
 
