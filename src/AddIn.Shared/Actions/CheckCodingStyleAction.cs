@@ -169,70 +169,15 @@ namespace AddIn.Shared.Actions
 
             try
             {
-                List<CheckedObject> subjects;
-                try
-                {
-                    // The walk is one call into TIA and cannot be interrupted part-way, so it
-                    // says what it is doing before rather than during.
-                    Stop(progress, "Reading the selection...");
-
-                    subjects = Distinct(walk(scratch));
-                }
-                catch (Exception e)
-                {
-                    // The walk is deliberately unguarded, so that a part of the project which
-                    // could not be read fails here, by name, instead of being left out of a
-                    // report that would then look complete. The operator gets the message;
-                    // the log gets where it came from.
-                    said.Failed("reading the selection", e);
-                    notifier.Error(Title, "\n\nThe selection could not be read from the project.\n\n" + e.Message);
-                    return null;
-                }
+                List<CheckedObject> subjects = ReadSelection(notifier, said, walk, scratch, progress);
+                if (subjects == null) return null;
 
                 said.Info("read the selection - " + subjects.Count + " objects in " + Seconds(clock));
 
-                if (subjects.Count == 0)
-                {
-                    notifier.Info(Title,
-                        "\n\nNothing to check in the selection.\n\n" +
-                        "Select the project, a PLC, a software unit, a folder, or blocks, tag tables, " +
-                        "PLC data types or text lists. Objects TIA names itself - system blocks, the " +
-                        "default tag table - are not checked.");
+                if (subjects.Count == 0) return EmptyReport(notifier, style, project, projectDirectory, scope, startedUtc);
 
-                    // A window is already open and waiting. An empty report is what says so
-                    // there; closing its input with nothing would claim the check broke off.
-                    return StyleReport
-                        .Build(style, new List<CheckRow>(), project, projectDirectory, scope, startedUtc)
-                        .ToJson();
-                }
-
-                CodingStyleChecker checker = new CodingStyleChecker(style);
-                List<CheckRow> rows = new List<CheckRow>();
-                int done = 0;
-
-                // Interfaces are read here rather than during the walk: the checker asks an
-                // object for its members only when the rules its name matched expect some, so
-                // a block nobody configured an interface for is never exported at all.
-                foreach (CheckedObject subject in subjects)
-                {
-                    // Asked on every object, said on every twenty-fifth: the question is a
-                    // property read, the answer is a call into TIA and a name nobody can read
-                    // at thirty a second.
-                    bool speak = done % ProgressEvery == 0;
-
-                    if (Stop(progress, speak ? Doing(subject, done, subjects.Count) : null))
-                    {
-                        // Nothing is sent. A report of the objects reached before the operator
-                        // pressed Cancel would be a report with a silent hole in it, and the
-                        // window says the check did not finish instead.
-                        said.Warn("cancelled by the operator after " + done + " of " + subjects.Count + " objects");
-                        notifier.Info(Title, "\n\nThe check was cancelled. No report was produced.");
-                        return null;
-                    }
-
-                    rows.AddRange(checker.Check(subject));
-                    done++;
-                }
+                List<CheckRow> rows = CheckAll(notifier, said, style, subjects, progress);
+                if (rows == null) return null;
 
                 Recorded(said, rows, subjects.Count, clock);
 
@@ -256,6 +201,98 @@ namespace AddIn.Shared.Actions
                 if (left != null)
                     said.Warn("the scratch folder " + scratch.Folder + " could not be removed, and holds exports of the project's source - " + left);
             }
+        }
+
+        /// <summary>
+        /// Walks the selection and drops what was reached twice. Null when the walk failed, after
+        /// telling the operator and the log.
+        /// </summary>
+        private static List<CheckedObject> ReadSelection(
+            ITiaNotifier notifier,
+            Log said,
+            Func<ExportScratch, IEnumerable<CheckedObject>> walk,
+            ExportScratch scratch,
+            Progress progress)
+        {
+            try
+            {
+                // The walk is one call into TIA and cannot be interrupted part-way, so it
+                // says what it is doing before rather than during.
+                Stop(progress, "Reading the selection...");
+
+                return Distinct(walk(scratch));
+            }
+            catch (Exception e)
+            {
+                // The walk is deliberately unguarded, so that a part of the project which
+                // could not be read fails here, by name, instead of being left out of a
+                // report that would then look complete. The operator gets the message;
+                // the log gets where it came from.
+                said.Failed("reading the selection", e);
+                notifier.Error(Title, "\n\nThe selection could not be read from the project.\n\n" + e.Message);
+                return null;
+            }
+        }
+
+        /// <summary>Tells the operator there was nothing to check, and answers the report that says so.</summary>
+        private static string EmptyReport(
+            ITiaNotifier notifier,
+            CodingStyle style,
+            string project,
+            string projectDirectory,
+            string scope,
+            DateTime startedUtc)
+        {
+            notifier.Info(Title,
+                "\n\nNothing to check in the selection.\n\n" +
+                "Select the project, a PLC, a software unit, a folder, or blocks, tag tables, " +
+                "PLC data types or text lists. Objects TIA names itself - system blocks, the " +
+                "default tag table - are not checked.");
+
+            // A window is already open and waiting. An empty report is what says so
+            // there; closing its input with nothing would claim the check broke off.
+            return StyleReport
+                .Build(style, new List<CheckRow>(), project, projectDirectory, scope, startedUtc)
+                .ToJson();
+        }
+
+        /// <summary>Checks every object in turn. Null when the operator cancelled, so that no report is sent.</summary>
+        private static List<CheckRow> CheckAll(
+            ITiaNotifier notifier,
+            Log said,
+            CodingStyle style,
+            List<CheckedObject> subjects,
+            Progress progress)
+        {
+            CodingStyleChecker checker = new CodingStyleChecker(style);
+            List<CheckRow> rows = new List<CheckRow>();
+            int done = 0;
+
+            // Interfaces are read here rather than during the walk: the checker asks an
+            // object for its members only when the rules its name matched expect some, so
+            // a block nobody configured an interface for is never exported at all.
+            foreach (CheckedObject subject in subjects)
+            {
+                // Asked on every object, said on every twenty-fifth: the question is a
+                // property read, the answer is a call into TIA and a name nobody can read
+                // at thirty a second.
+                bool speak = done % ProgressEvery == 0;
+
+                if (Stop(progress, speak ? Doing(subject, done, subjects.Count) : null))
+                {
+                    // Nothing is sent. A report of the objects reached before the operator
+                    // pressed Cancel would be a report with a silent hole in it, and the
+                    // window says the check did not finish instead.
+                    said.Warn("cancelled by the operator after " + done + " of " + subjects.Count + " objects");
+                    notifier.Info(Title, "\n\nThe check was cancelled. No report was produced.");
+                    return null;
+                }
+
+                rows.AddRange(checker.Check(subject));
+                done++;
+            }
+
+            return rows;
         }
 
         /// <summary>
