@@ -110,7 +110,7 @@ namespace Satellite.ConfigEditor
             // the tabs is set once more now that they do.
             OnCodingTab(this, null);
 
-            Header.Subtitle = Describe(request);
+            Header.Subtitle = EditorStatus.Subtitle(request);
 
             // Handed over by the Add-In, so the column can name it from the first thing opened.
             if (!string.IsNullOrWhiteSpace(request.ProjectDirectory))
@@ -123,16 +123,6 @@ namespace Satellite.ConfigEditor
             // worth reading on a form that otherwise looks like one started by hand.
             if (request.Problem != null)
                 StatusLine.Text = request.Problem + " Choose the project's folder instead.";
-        }
-
-        private static string Describe(EditorRequest request)
-        {
-            List<string> parts = new List<string>();
-
-            if (!string.IsNullOrWhiteSpace(request.ProjectName)) parts.Add(request.ProjectName);
-            if (!string.IsNullOrWhiteSpace(request.ProjectDirectory)) parts.Add(request.ProjectDirectory);
-
-            return parts.Count == 0 ? "Started without a project" : string.Join("  -  ", parts);
         }
 
         // ----------------------------------------------------------------- opening
@@ -169,7 +159,7 @@ namespace Satellite.ConfigEditor
                 return;
             }
 
-            _log.Info("opened " + path + " - " + Counted(_document.Validate()));
+            _log.Info("opened " + path + " - " + EditorStatus.Counted(_document.Validate()));
 
             Fill();
             Show(_sections[0]);
@@ -1234,37 +1224,7 @@ namespace Satellite.ConfigEditor
             SaveButton.IsEnabled = structural.IsValid;
             RevertButton.IsEnabled = _document.IsDirty || _tokenChanged;
 
-            StatusLine.Text = Summarise(structural, environmental);
-        }
-
-        private string Summarise(ValidationResult structural, ValidationResult environmental)
-        {
-            if (!structural.IsValid)
-            {
-                ValidationIssue first = structural.Issues[0];
-
-                return structural.Issues.Count == 1
-                    ? "Cannot save: " + first
-                    : "Cannot save: " + structural.Issues.Count + " problems. First: " + first;
-            }
-
-            List<string> parts = new List<string>();
-
-            if (_document.IsDirty || _tokenChanged) parts.Add("Unsaved changes.");
-
-            // Environmental problems are reported and never block. A configuration prepared
-            // here for another station is not wrong because a drive is not mapped on this
-            // one.
-            if (!environmental.IsValid)
-            {
-                parts.Add(environmental.Issues.Count == 1
-                    ? "Warning: " + environmental.Issues[0]
-                    : "Warnings: " + environmental.Issues.Count + ". First: " + environmental.Issues[0]);
-            }
-
-            if (parts.Count == 0) parts.Add("No problems.");
-
-            return string.Join("  ", parts);
+            StatusLine.Text = EditorStatus.Summarise(structural, environmental, _document.IsDirty || _tokenChanged);
         }
 
         // ----------------------------------------------------------------- commands
@@ -1277,7 +1237,7 @@ namespace Satellite.ConfigEditor
 
             if (!structural.IsValid)
             {
-                _log.Warn("save refused - " + Counted(structural));
+                _log.Warn("save refused - " + EditorStatus.Counted(structural));
                 StatusLine.Text = "Cannot save while there are problems.";
                 return;
             }
@@ -1347,15 +1307,6 @@ namespace Satellite.ConfigEditor
             else _log.Info("closed with unsaved changes, discarded");
         }
 
-        /// <summary>A validation as one clause of a log line: how many problems, and the first.</summary>
-        private static string Counted(ValidationResult result)
-        {
-            if (result == null || result.IsValid) return "no problems";
-
-            return result.Issues.Count + (result.Issues.Count == 1 ? " problem" : " problems") +
-                   ", first " + result.Issues[0];
-        }
-
         // ----------------------------------------------------------------- navigation
 
         private void OnSectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1411,50 +1362,5 @@ namespace Satellite.ConfigEditor
                     LocalRepositoryBox.Text = dialog.SelectedPath;
             }
         }
-    }
-
-    /// <summary>
-    /// One entry in the left-hand navigation, and which part of the document it answers
-    /// for - which is how a problem lands a dot next to the section that owns it.
-    /// </summary>
-    public sealed class Section : INotifyPropertyChanged
-    {
-        private bool _hasIssues;
-
-        public Section(string name, params string[] prefixes)
-        {
-            Name = name;
-            Prefixes = prefixes;
-        }
-
-        public string Name { get; }
-
-        public string[] Prefixes { get; }
-
-        /// <summary>False while a section is still edited by hand rather than here.</summary>
-        public bool Editable { get; set; } = true;
-
-        public bool HasIssues
-        {
-            get => _hasIssues;
-            set
-            {
-                if (_hasIssues == value) return;
-
-                _hasIssues = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasIssues)));
-            }
-        }
-
-        public bool Owns(string path) =>
-            Prefixes.Any(prefix =>
-                path != null &&
-                (path.Equals(prefix, StringComparison.Ordinal) ||
-                 path.StartsWith(prefix + ".", StringComparison.Ordinal) ||
-                 path.StartsWith(prefix + "[", StringComparison.Ordinal)));
-
-        public override string ToString() => Name;
-
-        public event PropertyChangedEventHandler PropertyChanged;
     }
 }
