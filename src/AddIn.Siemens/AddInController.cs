@@ -50,148 +50,11 @@ namespace AddIn
 
         protected override void BuildContextMenuItems(ContextMenuAddInRoot menuAddInRoot)
         {
-            // On the project root: config.json belongs to the project rather than to any
-            // one PLC. No check that the file exists - its absence is a normal state the
-            // editor handles by offering to create one.
-            AddAction<Project>(
-                menuAddInRoot,
-                ConfigEditorAction.Title,
-                ConfigEditorAction.IconPath,
-                (menuSelectionProvider, click) => ConfigEditorAction.Execute(
-                    click.Notifier, click.Launcher, ProjectDirectory(), ProjectName()));
-
-            // Beside the editor, and for the same reason: the folder belongs to the project
-            // rather than to anything selected inside it.
-            AddAction<Project>(
-                menuAddInRoot,
-                OpenProjectFolderAction.Title,
-                OpenProjectFolderAction.IconPath,
-                (menuSelectionProvider, click) => OpenProjectFolderAction.Execute(
-                    click.Notifier, click.Launcher, ProjectDirectory()));
-
-            // The core updater is also here, where no PLC is selected: the window lists the
-            // project's PLCs and reads nothing until Load is pressed, so choosing one is a
-            // drop-down rather than a right-click.
-            AddAction<Project>(
-                menuAddInRoot,
-                CoreUpdaterAction.Title,
-                CoreUpdaterAction.IconPath,
-                (menuSelectionProvider, click) => CoreUpdaterAction.ExecuteForProject(
-                    click.Notifier, click.Launcher, TiaVersion, ProjectFile()));
-
-            // The coding-style check on the project root checks every PLC in it. The same
-            // entry on narrower nodes is registered below, after the actions that belong
-            // to those nodes.
-            AddCheck<Project>(menuAddInRoot, "project", "projects", TiaCheckedObjects.FromProjects);
-            
-            // On a device rather than the project root: the hierarchy is created inside a PLC.
-            AddAction<DeviceItem>(
-                menuAddInRoot,
-                CreateProjectHierarchyAction.Title,
-                CreateProjectHierarchyAction.IconPath,
-                (menuSelectionProvider, click) =>
-                {
-                    DeviceItem deviceItem = menuSelectionProvider?.GetSelection<DeviceItem>().FirstOrDefault();
-
-                    ConfigLoadResult result = ConfigLoader.LoadFromProject(ProjectDirectory());
-                    if (!result.Succeeded)
-                    {
-                        click.Notifier.Error(CreateProjectHierarchyAction.Title, result.Error);
-                        return;
-                    }
-
-                    CreateProjectHierarchyAction.Execute(
-                        click.Notifier,
-                        result.Config.ProjectConfig?.Hierarchy,
-                        TiaGroupNode.TargetsFor(deviceItem),
-                        click.Log);
-                });
-
-            // And on the PLC, which is the entry that names one: the operator right-clicked
-            // the controller, so the window opens on it rather than on whichever comes first.
-            // This one hands nothing over - the window attaches to TIA Portal itself - so all
-            // the Add-In supplies is which of the two executables its TIA version needs.
-            AddAction<DeviceItem>(
-                menuAddInRoot,
-                CoreUpdaterAction.Title,
-                CoreUpdaterAction.IconPath,
-                (menuSelectionProvider, click) =>
-                {
-                    DeviceItem selected = menuSelectionProvider?.GetSelection<DeviceItem>().FirstOrDefault();
-
-                    // The name, not the object: the satellite finds the PLC again on its own
-                    // side, and an engineering object could not cross to another process
-                    // anyway. TiaProjectPlaces answers null for a device item that is not a
-                    // CPU, which the action turns into a sentence.
-                    // The project file goes with it, and it is not decoration: with two TIA
-                    // Portals open the window could not tell which one had launched it, and
-                    // this is the one thing both ends name identically.
-                    CoreUpdaterAction.Execute(
-                        click.Notifier, click.Launcher, TiaVersion,
-                        TiaProjectPlaces.SoftwareOf(selected)?.Name, ProjectFile());
-                });
-
-            // On data blocks, and it works on a multiple selection: GetSelection returns
-            // the whole thing, so several blocks travel to the satellite in one run.
-            AddAction<DataBlock>(
-                menuAddInRoot,
-                DataBlockSnapshotAction.Title,
-                DataBlockSnapshotAction.IconPath,
-                (menuSelectionProvider, click) =>
-                {
-                    List<DataBlock> blocks =
-                        menuSelectionProvider?.GetSelection<DataBlock>().ToList() ?? new List<DataBlock>();
-
-                    DataBlockSnapshotAction.Execute(
-                        click.Notifier,
-                        click.Launcher,
-                        ProjectDirectory(),
-                        TiaPlcSelection.From(blocks));
-                });
-
-            // The coding-style check everywhere else it makes sense: a PLC, a software unit,
-            // any folder of the five families, and the objects themselves. One entry per
-            // kind of node, each on a base type so a system folder and a user folder, or an
-            // FC and a DB, share one registration. Technology objects are deliberately not
-            // registered on their own: a TechnologicalInstanceDB is a PlcBlock, so it would
-            // show the entry twice.
-            AddCheck<DeviceItem>(menuAddInRoot, "PLC", "PLCs", TiaCheckedObjects.FromPlcs);
-            AddCheck<PlcUnitBase>(menuAddInRoot, "software unit", "software units", TiaCheckedObjects.FromUnits);
-            AddCheck<PlcBlockGroup>(menuAddInRoot, "block folder", "block folders", TiaCheckedObjects.FromBlockGroups);
-            AddCheck<TechnologicalInstanceDBGroup>(menuAddInRoot, "technology object folder", "technology object folders", TiaCheckedObjects.FromTechnologyObjectGroups);
-            AddCheck<PlcTagTableGroup>(menuAddInRoot, "tag table folder", "tag table folders", TiaCheckedObjects.FromTagTableGroups);
-            AddCheck<PlcTypeGroup>(menuAddInRoot, "PLC data type folder", "PLC data type folders", TiaCheckedObjects.FromTypeGroups);
-            AddCheck<PlcAlarmTextlistGroup>(menuAddInRoot, "PLC alarm text lists", "PLC alarm text list groups", TiaCheckedObjects.FromAlarmTextListGroups);
-            AddCheck<PlcBlock>(menuAddInRoot, "block", "blocks", TiaCheckedObjects.FromBlocks);
-            AddCheck<PlcTagTable>(menuAddInRoot, "tag table", "tag tables", TiaCheckedObjects.FromTagTables);
-            AddCheck<PlcType>(menuAddInRoot, "PLC data type", "PLC data types", TiaCheckedObjects.FromTypes);
-            AddCheck<PlcAlarmTextlist>(menuAddInRoot, "text list", "text lists", TiaCheckedObjects.FromAlarmTextLists);
-
-            // The export, on the same nodes as the check: exporting one folder is the same
-            // gesture as checking it. Alarm text lists are not here - Openness exports every
-            // list of a PLC at once, so its entries hand back one workbook per PLC.
-            AddExport<Project>(menuAddInRoot, "project", "projects", TiaExportObjects.FromProjects);
-            AddExport<DeviceItem>(menuAddInRoot, "PLC", "PLCs", TiaExportObjects.FromPlcs);
-            AddExport<PlcUnitBase>(menuAddInRoot, "software unit", "software units", TiaExportObjects.FromUnits);
-            AddExport<PlcBlockGroup>(menuAddInRoot, "block folder", "block folders", TiaExportObjects.FromBlockGroups);
-            AddExport<TechnologicalInstanceDBGroup>(menuAddInRoot, "technology object folder", "technology object folders", TiaExportObjects.FromTechnologyObjectGroups);
-            AddExport<PlcTagTableGroup>(menuAddInRoot, "tag table folder", "tag table folders", TiaExportObjects.FromTagTableGroups);
-            AddExport<PlcTypeGroup>(menuAddInRoot, "PLC data type folder", "PLC data type folders", TiaExportObjects.FromTypeGroups);
-            AddExport<PlcBlock>(menuAddInRoot, "block", "blocks", TiaExportObjects.FromBlocks);
-            AddExport<PlcTagTable>(menuAddInRoot, "tag table", "tag tables", TiaExportObjects.FromTagTables);
-            AddExport<PlcType>(menuAddInRoot, "PLC data type", "PLC data types", TiaExportObjects.FromTypes);
-            AddExport<PlcAlarmTextlistGroup>(menuAddInRoot, "PLC alarm text lists", "PLC alarm text list groups", TiaExportObjects.FromAlarmTextListGroups);
-            AddExport<PlcAlarmTextlist>(menuAddInRoot, "text list", "text lists", TiaExportObjects.FromAlarmTextLists);
-
-            // The import, on the four kinds of folder a file can go into, their roots included:
-            // the folder clicked is the destination. Not on a PLC, a unit or the project, where
-            // there is no one folder to put anything. Each registration is on the tree's base
-            // group type, which a system root and a user folder share - and which TIA's own
-            // "System blocks" folders do not, being types of their own.
-            AddImport<PlcBlockGroup>(menuAddInRoot);
-            AddImport<PlcTypeGroup>(menuAddInRoot);
-            AddImport<PlcTagTableGroup>(menuAddInRoot);
-            AddImport<TechnologicalInstanceDBGroup>(menuAddInRoot);
+            AddProjectEntries(menuAddInRoot);
+            AddPlcEntries(menuAddInRoot);
+            AddChecks(menuAddInRoot);
+            AddExports(menuAddInRoot);
+            AddImports(menuAddInRoot);
 
             // On the project root, and last: it is about the framework rather than about
             // anything selected. The window itself is a separate executable on disk, so
@@ -201,6 +64,178 @@ namespace AddIn
                 AboutAction.Title,
                 AboutAction.IconPath,
                 (menuSelectionProvider, click) => AboutAction.Execute(click.Notifier, click.Launcher));
+        }
+
+        /// <summary>The entries on the project root, where no PLC is selected, ending with the project-wide check.</summary>
+        private void AddProjectEntries(ContextMenuAddInRoot root)
+        {
+            // On the project root: config.json belongs to the project rather than to any
+            // one PLC. No check that the file exists - its absence is a normal state the
+            // editor handles by offering to create one.
+            AddAction<Project>(
+                root,
+                ConfigEditorAction.Title,
+                ConfigEditorAction.IconPath,
+                (menuSelectionProvider, click) => ConfigEditorAction.Execute(
+                    click.Notifier, click.Launcher, ProjectDirectory(), ProjectName()));
+
+            // Beside the editor, and for the same reason: the folder belongs to the project
+            // rather than to anything selected inside it.
+            AddAction<Project>(
+                root,
+                OpenProjectFolderAction.Title,
+                OpenProjectFolderAction.IconPath,
+                (menuSelectionProvider, click) => OpenProjectFolderAction.Execute(
+                    click.Notifier, click.Launcher, ProjectDirectory()));
+
+            // The core updater is also here, where no PLC is selected: the window lists the
+            // project's PLCs and reads nothing until Load is pressed, so choosing one is a
+            // drop-down rather than a right-click.
+            AddAction<Project>(
+                root,
+                CoreUpdaterAction.Title,
+                CoreUpdaterAction.IconPath,
+                (menuSelectionProvider, click) => CoreUpdaterAction.ExecuteForProject(
+                    click.Notifier, click.Launcher, TiaVersion, ProjectFile()));
+
+            // The coding-style check on the project root checks every PLC in it. The same
+            // entry on narrower nodes is registered below, after the actions that belong
+            // to those nodes.
+            AddCheck<Project>(root, "project", "projects", TiaCheckedObjects.FromProjects);
+        }
+
+        /// <summary>The entries that act on a PLC or on its data blocks.</summary>
+        private void AddPlcEntries(ContextMenuAddInRoot root)
+        {
+            // On a device rather than the project root: the hierarchy is created inside a PLC.
+            AddAction<DeviceItem>(
+                root,
+                CreateProjectHierarchyAction.Title,
+                CreateProjectHierarchyAction.IconPath,
+                CreateHierarchy);
+
+            // And on the PLC, which is the entry that names one: the operator right-clicked
+            // the controller, so the window opens on it rather than on whichever comes first.
+            // This one hands nothing over - the window attaches to TIA Portal itself - so all
+            // the Add-In supplies is which of the two executables its TIA version needs.
+            AddAction<DeviceItem>(
+                root,
+                CoreUpdaterAction.Title,
+                CoreUpdaterAction.IconPath,
+                OpenCoreUpdaterOnPlc);
+
+            // On data blocks, and it works on a multiple selection: GetSelection returns
+            // the whole thing, so several blocks travel to the satellite in one run.
+            AddAction<DataBlock>(
+                root,
+                DataBlockSnapshotAction.Title,
+                DataBlockSnapshotAction.IconPath,
+                SnapshotDataBlocks);
+        }
+
+        /// <summary>The coding-style check on the supported nodes below the project root.</summary>
+        private void AddChecks(ContextMenuAddInRoot root)
+        {
+            // The coding-style check everywhere else it makes sense: a PLC, a software unit,
+            // any folder of the five families, and the objects themselves. One entry per
+            // kind of node, each on a base type so a system folder and a user folder, or an
+            // FC and a DB, share one registration. Technology objects are deliberately not
+            // registered on their own: a TechnologicalInstanceDB is a PlcBlock, so it would
+            // show the entry twice.
+            AddCheck<DeviceItem>(root, "PLC", "PLCs", TiaCheckedObjects.FromPlcs);
+            AddCheck<PlcUnitBase>(root, "software unit", "software units", TiaCheckedObjects.FromUnits);
+            AddCheck<PlcBlockGroup>(root, "block folder", "block folders", TiaCheckedObjects.FromBlockGroups);
+            AddCheck<TechnologicalInstanceDBGroup>(root, "technology object folder", "technology object folders", TiaCheckedObjects.FromTechnologyObjectGroups);
+            AddCheck<PlcTagTableGroup>(root, "tag table folder", "tag table folders", TiaCheckedObjects.FromTagTableGroups);
+            AddCheck<PlcTypeGroup>(root, "PLC data type folder", "PLC data type folders", TiaCheckedObjects.FromTypeGroups);
+            AddCheck<PlcAlarmTextlistGroup>(root, "PLC alarm text lists", "PLC alarm text list groups", TiaCheckedObjects.FromAlarmTextListGroups);
+            AddCheck<PlcBlock>(root, "block", "blocks", TiaCheckedObjects.FromBlocks);
+            AddCheck<PlcTagTable>(root, "tag table", "tag tables", TiaCheckedObjects.FromTagTables);
+            AddCheck<PlcType>(root, "PLC data type", "PLC data types", TiaCheckedObjects.FromTypes);
+            AddCheck<PlcAlarmTextlist>(root, "text list", "text lists", TiaCheckedObjects.FromAlarmTextLists);
+        }
+
+        /// <summary>The export entries, on the same nodes as the check.</summary>
+        private void AddExports(ContextMenuAddInRoot root)
+        {
+            // The export, on the same nodes as the check: exporting one folder is the same
+            // gesture as checking it. Alarm text lists are not here - Openness exports every
+            // list of a PLC at once, so its entries hand back one workbook per PLC.
+            AddExport<Project>(root, "project", "projects", TiaExportObjects.FromProjects);
+            AddExport<DeviceItem>(root, "PLC", "PLCs", TiaExportObjects.FromPlcs);
+            AddExport<PlcUnitBase>(root, "software unit", "software units", TiaExportObjects.FromUnits);
+            AddExport<PlcBlockGroup>(root, "block folder", "block folders", TiaExportObjects.FromBlockGroups);
+            AddExport<TechnologicalInstanceDBGroup>(root, "technology object folder", "technology object folders", TiaExportObjects.FromTechnologyObjectGroups);
+            AddExport<PlcTagTableGroup>(root, "tag table folder", "tag table folders", TiaExportObjects.FromTagTableGroups);
+            AddExport<PlcTypeGroup>(root, "PLC data type folder", "PLC data type folders", TiaExportObjects.FromTypeGroups);
+            AddExport<PlcBlock>(root, "block", "blocks", TiaExportObjects.FromBlocks);
+            AddExport<PlcTagTable>(root, "tag table", "tag tables", TiaExportObjects.FromTagTables);
+            AddExport<PlcType>(root, "PLC data type", "PLC data types", TiaExportObjects.FromTypes);
+            AddExport<PlcAlarmTextlistGroup>(root, "PLC alarm text lists", "PLC alarm text list groups", TiaExportObjects.FromAlarmTextListGroups);
+            AddExport<PlcAlarmTextlist>(root, "text list", "text lists", TiaExportObjects.FromAlarmTextLists);
+        }
+
+        /// <summary>The import entries, on the four kinds of folder a file can go into.</summary>
+        private void AddImports(ContextMenuAddInRoot root)
+        {
+            // The import, on the four kinds of folder a file can go into, their roots included:
+            // the folder clicked is the destination. Not on a PLC, a unit or the project, where
+            // there is no one folder to put anything. Each registration is on the tree's base
+            // group type, which a system root and a user folder share - and which TIA's own
+            // "System blocks" folders do not, being types of their own.
+            AddImport<PlcBlockGroup>(root);
+            AddImport<PlcTypeGroup>(root);
+            AddImport<PlcTagTableGroup>(root);
+            AddImport<TechnologicalInstanceDBGroup>(root);
+        }
+
+        /// <summary>Creates the configured folder hierarchy inside the selected PLC.</summary>
+        private void CreateHierarchy(MenuSelectionProvider<DeviceItem> menuSelectionProvider, MenuClick click)
+        {
+            DeviceItem deviceItem = menuSelectionProvider?.GetSelection<DeviceItem>().FirstOrDefault();
+
+            ConfigLoadResult result = ConfigLoader.LoadFromProject(ProjectDirectory());
+            if (!result.Succeeded)
+            {
+                click.Notifier.Error(CreateProjectHierarchyAction.Title, result.Error);
+                return;
+            }
+
+            CreateProjectHierarchyAction.Execute(
+                click.Notifier,
+                result.Config.ProjectConfig?.Hierarchy,
+                TiaGroupNode.TargetsFor(deviceItem),
+                click.Log);
+        }
+
+        /// <summary>Opens the core updater on the PLC that was right-clicked.</summary>
+        private void OpenCoreUpdaterOnPlc(MenuSelectionProvider<DeviceItem> menuSelectionProvider, MenuClick click)
+        {
+            DeviceItem selected = menuSelectionProvider?.GetSelection<DeviceItem>().FirstOrDefault();
+
+            // The name, not the object: the satellite finds the PLC again on its own
+            // side, and an engineering object could not cross to another process
+            // anyway. TiaProjectPlaces answers null for a device item that is not a
+            // CPU, which the action turns into a sentence.
+            // The project file goes with it, and it is not decoration: with two TIA
+            // Portals open the window could not tell which one had launched it, and
+            // this is the one thing both ends name identically.
+            CoreUpdaterAction.Execute(
+                click.Notifier, click.Launcher, TiaVersion,
+                TiaProjectPlaces.SoftwareOf(selected)?.Name, ProjectFile());
+        }
+
+        /// <summary>Sends the selected data blocks to the snapshot satellite.</summary>
+        private void SnapshotDataBlocks(MenuSelectionProvider<DataBlock> menuSelectionProvider, MenuClick click)
+        {
+            List<DataBlock> blocks =
+                menuSelectionProvider?.GetSelection<DataBlock>().ToList() ?? new List<DataBlock>();
+
+            DataBlockSnapshotAction.Execute(
+                click.Notifier,
+                click.Launcher,
+                ProjectDirectory(),
+                TiaPlcSelection.From(blocks));
         }
 
         /// <summary>

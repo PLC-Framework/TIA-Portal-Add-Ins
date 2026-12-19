@@ -108,9 +108,7 @@ namespace Core.Checks
             bool passed = matched.Count > 0;
 
             rows.Add(new CheckRow(
-                RowScope.Object,
-                trouble != null && !passed ? CheckOutcome.Skipped
-                                           : passed ? CheckOutcome.Passed : CheckOutcome.Failed,
+                RowScope.Object, OutcomeOf(passed, trouble),
                 subject.Plc, subject.Unit, subject.Name,
                 subject.Type, null, subject.Name, subject.Path, matched, missed, trouble));
 
@@ -125,22 +123,29 @@ namespace Core.Checks
                 // No rule matched, so no interface is known. Checking against the union of
                 // rules the name failed would report members against an expectation nobody
                 // set, and bury the one finding that matters: the object's own name.
-                rows.Add(new CheckRow(
-                    RowScope.Member, CheckOutcome.Skipped,
-                    subject.Plc, subject.Unit, subject.Name,
-                    string.Empty, null, string.Empty, subject.Path,
-                    note: "Interface not checked: the object's own name matched no rule, so " +
-                          "which interface applies is unknown."));
+                rows.Add(SkippedInterface(subject,
+                    "Interface not checked: the object's own name matched no rule, so " +
+                    "which interface applies is unknown."));
 
                 return rows;
             }
 
+            AddMemberRows(subject, matched, rows);
+
+            return rows;
+        }
+
+        /// <summary>
+        /// Adds the rows for what a passing object contains, or one Skipped row saying why not.
+        /// </summary>
+        private void AddMemberRows(CheckedObject subject, List<string> matched, List<CheckRow> rows)
+        {
             Dictionary<string, List<string>> expected = ExpectedSections(matched);
 
             // Nothing is expected inside, so nothing is read. This is the line that decides
             // what a project-wide check costs: an interface the Add-In would have to export
             // the block to see is never asked for unless a rule that matched wants it.
-            if (expected.Count == 0) return rows;
+            if (expected.Count == 0) return;
 
             IReadOnlyList<CheckedMember> members = subject.Members;
             string unreadable = subject.MembersUnreadable;
@@ -157,13 +162,9 @@ namespace Core.Checks
             {
                 // Worth a row precisely because something was expected here: an object whose
                 // interface nobody configured has nothing to miss, and was returned above.
-                rows.Add(new CheckRow(
-                    RowScope.Member, CheckOutcome.Skipped,
-                    subject.Plc, subject.Unit, subject.Name,
-                    string.Empty, null, string.Empty, subject.Path,
-                    note: "Interface not checked. " + unreadable));
+                rows.Add(SkippedInterface(subject, "Interface not checked. " + unreadable));
 
-                return rows;
+                return;
             }
 
             foreach (CheckedMember member in members)
@@ -174,17 +175,32 @@ namespace Core.Checks
                 Match(ids, member.Name, _interfaceRules,
                       out List<string> hit, out List<string> gone, out string memberTrouble);
 
-                bool ok = hit.Count > 0;
-
                 rows.Add(new CheckRow(
-                    RowScope.Member,
-                    memberTrouble != null && !ok ? CheckOutcome.Skipped
-                                                 : ok ? CheckOutcome.Passed : CheckOutcome.Failed,
+                    RowScope.Member, OutcomeOf(hit.Count > 0, memberTrouble),
                     subject.Plc, subject.Unit, subject.Name,
                     member.Section, member.Parent, member.Name, subject.Path, hit, gone, memberTrouble));
             }
+        }
 
-            return rows;
+        /// <summary>
+        /// Skipped when a rule could not judge and nothing else passed; otherwise Passed or Failed.
+        /// </summary>
+        private static CheckOutcome OutcomeOf(bool passed, string trouble)
+        {
+            return trouble != null && !passed ? CheckOutcome.Skipped
+                                              : passed ? CheckOutcome.Passed : CheckOutcome.Failed;
+        }
+
+        /// <summary>
+        /// The Member row that says an object's interface was not checked, and why.
+        /// </summary>
+        private static CheckRow SkippedInterface(CheckedObject subject, string note)
+        {
+            return new CheckRow(
+                RowScope.Member, CheckOutcome.Skipped,
+                subject.Plc, subject.Unit, subject.Name,
+                string.Empty, null, string.Empty, subject.Path,
+                note: note);
         }
 
         /// <summary>

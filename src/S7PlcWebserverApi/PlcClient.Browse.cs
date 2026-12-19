@@ -76,75 +76,9 @@ namespace S7PlcWebserverApi
                 }
 
                 List<WalkNode> next = new List<WalkNode>();
-                bool stop = false;
 
-                for (int start = 0; start < frontier.Count && !stop; start += PlcLimits.BrowseBatchSize)
-                {
-                    int size = Math.Min(PlcLimits.BrowseBatchSize, frontier.Count - start);
-
-                    List<JObject> envelopes = new List<JObject>(size);
-                    int[] ids = new int[size];
-
-                    for (int i = 0; i < size; i++)
-                    {
-                        JObject envelope = Envelope("PlcProgram.Browse", new JObject
-                        {
-                            ["var"] = frontier[start + i].Path,
-                            ["mode"] = "children"
-                        });
-
-                        ids[i] = envelope["id"].Value<int>();
-                        envelopes.Add(envelope);
-                    }
-
-                    Dictionary<int, RpcResult> answers = RpcBatch(envelopes);
-
-                    for (int i = 0; i < size; i++)
-                    {
-                        WalkNode parent = frontier[start + i];
-
-                        RpcResult answer;
-                        if (!answers.TryGetValue(ids[i], out answer))
-                            throw new PlcException(
-                                $"PlcProgram.Browse -> the PLC did not answer for {parent.Display}.");
-
-                        // A node that cannot be browsed is not something to skip
-                        // quietly: it means the walk asked for something the CPU does
-                        // not accept, and swallowing it would hide the bug behind a
-                        // silently short list.
-                        if (!answer.Succeeded)
-                            throw new PlcException(answer.Error);
-
-                        truncated |= AddChildren(parent, answer.Value as JArray, next, clones, ref leafCount);
-                    }
-
-                    // Stop the walk outright once the cap is reached. Carrying on
-                    // browses the rest of the level to add nothing.
-                    if (leafCount >= PlcLimits.MaxBrowseNodes)
-                    {
-                        truncated = true;
-                        next.Clear();
-                        stop = true;
-                    }
-                }
-
-                // Template and verifier were browsed in the same round, so their answers
-                // can be compared now. If they disagree the array is not homogeneous
-                // after all: every element goes back on the queue to be browsed for
-                // real, which costs time and keeps the data honest.
-                foreach (CloneJob job in clones)
-                {
-                    if (job.Resolved || job.Template.Children == null) continue;
-                    if (job.Verifier != null && job.Verifier.Children == null) continue;
-
-                    if (job.Verifier != null && !SameShape(job.Template, job.Verifier))
-                    {
-                        next.AddRange(job.Copies);
-                        job.Copies.Clear();
-                    }
-
-                    job.Resolved = true;
-                }
+                truncated |= BrowseLevel(frontier, next, clones, ref leafCount);
+                ResolveClones(clones, next);
 
                 frontier = next;
             }
@@ -158,6 +92,107 @@ namespace S7PlcWebserverApi
             Flatten(root, leaves);
 
             return new BrowseResult(leaves, truncated);
+        }
+
+        /// <summary>
+        /// Browse one whole level, a batch of nodes per POST, queueing what each answer
+        /// still needs a call for. Returns true when a limit was hit.
+        /// </summary>
+        private bool BrowseLevel(
+            List<WalkNode> frontier, List<WalkNode> next,
+            List<CloneJob> clones, ref int leafCount)
+        {
+            bool truncated = false;
+            bool stop = false;
+
+            for (int start = 0; start < frontier.Count && !stop; start += PlcLimits.BrowseBatchSize)
+            {
+                int size = Math.Min(PlcLimits.BrowseBatchSize, frontier.Count - start);
+
+                truncated |= BrowseBatch(frontier, start, size, next, clones, ref leafCount);
+
+                // Stop the walk outright once the cap is reached. Carrying on
+                // browses the rest of the level to add nothing.
+                if (leafCount >= PlcLimits.MaxBrowseNodes)
+                {
+                    truncated = true;
+                    next.Clear();
+                    stop = true;
+                }
+            }
+
+            return truncated;
+        }
+
+        /// <summary>
+        /// Send one batch of the level in a single POST and attach every answer to its
+        /// node. Returns true when a limit was hit.
+        /// </summary>
+        private bool BrowseBatch(
+            List<WalkNode> frontier, int start, int size, List<WalkNode> next,
+            List<CloneJob> clones, ref int leafCount)
+        {
+            bool truncated = false;
+
+            List<JObject> envelopes = new List<JObject>(size);
+            int[] ids = new int[size];
+
+            for (int i = 0; i < size; i++)
+            {
+                JObject envelope = Envelope("PlcProgram.Browse", new JObject
+                {
+                    ["var"] = frontier[start + i].Path,
+                    ["mode"] = "children"
+                });
+
+                ids[i] = envelope["id"].Value<int>();
+                envelopes.Add(envelope);
+            }
+
+            Dictionary<int, RpcResult> answers = RpcBatch(envelopes);
+
+            for (int i = 0; i < size; i++)
+            {
+                WalkNode parent = frontier[start + i];
+
+                RpcResult answer;
+                if (!answers.TryGetValue(ids[i], out answer))
+                    throw new PlcException(
+                        $"PlcProgram.Browse -> the PLC did not answer for {parent.Display}.");
+
+                // A node that cannot be browsed is not something to skip
+                // quietly: it means the walk asked for something the CPU does
+                // not accept, and swallowing it would hide the bug behind a
+                // silently short list.
+                if (!answer.Succeeded)
+                    throw new PlcException(answer.Error);
+
+                truncated |= AddChildren(parent, answer.Value as JArray, next, clones, ref leafCount);
+            }
+
+            return truncated;
+        }
+
+        /// <summary>Compare each array's template with its verifier once their level has run.</summary>
+        private static void ResolveClones(List<CloneJob> clones, List<WalkNode> next)
+        {
+            // Template and verifier were browsed in the same round, so their answers
+            // can be compared now. If they disagree the array is not homogeneous
+            // after all: every element goes back on the queue to be browsed for
+            // real, which costs time and keeps the data honest.
+            foreach (CloneJob job in clones)
+            {
+                if (job.Resolved || job.Template.Children == null) continue;
+                if (job.Verifier != null && job.Verifier.Children == null) continue;
+
+                if (job.Verifier != null && !SameShape(job.Template, job.Verifier))
+                {
+                    next.AddRange(job.Copies);
+                    job.Copies.Clear();
+                }
+
+                job.Resolved = true;
+            }
         }
 
         /// <summary>
