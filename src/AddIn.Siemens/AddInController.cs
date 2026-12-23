@@ -203,7 +203,7 @@ namespace AddIn
 
             CreateProjectHierarchyAction.Execute(
                 click.Notifier,
-                result.Config.ProjectConfig?.Hierarchy,
+                result.Config.Hierarchy,
                 TiaGroupNode.TargetsFor(deviceItem),
                 click.Log);
         }

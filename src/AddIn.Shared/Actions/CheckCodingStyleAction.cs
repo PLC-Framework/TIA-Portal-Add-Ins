@@ -16,7 +16,7 @@ using Core.Logging;
 namespace AddIn.Shared.Actions
 {
     /// <summary>
-    /// Holds whatever was selected in the project tree against projectConfig.codingStyle, and
+    /// Holds whatever was selected in the project tree against the codingStyle section, and
     /// hands the result to the report window.
     ///
     /// The version project decides what the selection contains and hands over a walk that
@@ -85,16 +85,16 @@ namespace AddIn.Shared.Actions
                 return;
             }
 
-            CodingStyle style = loaded.Config.ProjectConfig?.CodingStyle;
+            CodingStyle style = loaded.Config.CodingStyle;
             if (style == null)
             {
-                notifier.Warning(Title, $"\n\n'{ConfigPaths.File}' has no 'projectConfig.codingStyle' section.");
+                notifier.Warning(Title, $"\n\n'{ConfigPaths.File}' has no 'codingStyle' section.");
                 return;
             }
 
             // Only this concern's validator: a broken hierarchy is no reason to refuse a
             // naming check. The path prefix makes each issue point into the file as written.
-            ValidationResult validation = CodingStyleValidator.Validate(style, "projectConfig.codingStyle");
+            ValidationResult validation = CodingStyleValidator.Validate(style, "codingStyle");
             if (!validation.IsValid)
             {
                 foreach (ValidationIssue issue in validation.Issues) said.Warn(ConfigPaths.File + " - " + issue);
