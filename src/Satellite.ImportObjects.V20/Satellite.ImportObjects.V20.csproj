@@ -6,7 +6,6 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
-    <LangVersion>latest</LangVersion>
     <!-- x64, unlike the satellites that never touch TIA: this process loads TIA Portal's own
          64-bit Openness assemblies into itself. -->
     <PlatformTarget>x64</PlatformTarget>

@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using UI.Shared;
 
 namespace Satellite.About

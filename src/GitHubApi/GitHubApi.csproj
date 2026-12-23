@@ -13,7 +13,6 @@
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <TargetFramework>net48</TargetFramework>
-    <LangVersion>latest</LangVersion>
     <RootNamespace>GitHubApi</RootNamespace>
     <AssemblyName>PLC-Framework.GitHubApi</AssemblyName>
   </PropertyGroup>

@@ -44,6 +44,9 @@
     <Company>PLC-Framework</Company>
     <Authors>cyanezf</Authors>
     <Copyright>Copyright (c) 2026 PLC-Framework</Copyright>
+
+    <!-- The C# version every project compiles with, stated once rather than in each .csproj. -->
+    <LangVersion>latest</LangVersion>
   </PropertyGroup>
 
 </Project>

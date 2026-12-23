@@ -13,7 +13,6 @@
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <TargetFramework>net48</TargetFramework>
-    <LangVersion>latest</LangVersion>
     <RootNamespace>BlockTemplate</RootNamespace>
     <AssemblyName>PLC-Framework.BlockTemplate</AssemblyName>
   </PropertyGroup>

@@ -6,7 +6,6 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
-    <LangVersion>latest</LangVersion>
     <RootNamespace>Satellite.CodingStyleReport</RootNamespace>
     <AssemblyName>PLC-Framework.Satellite.CodingStyleReport</AssemblyName>
     <!-- Win32 icon resource: what Explorer, Alt-Tab and shortcuts show. It must be a

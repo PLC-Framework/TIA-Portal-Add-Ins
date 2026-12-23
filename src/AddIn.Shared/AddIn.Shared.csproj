@@ -4,7 +4,6 @@
 
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
-    <LangVersion>latest</LangVersion>
     <RootNamespace>AddIn.Shared</RootNamespace>
     <AssemblyName>PLC-Framework.AddIn.Shared</AssemblyName>
   </PropertyGroup>

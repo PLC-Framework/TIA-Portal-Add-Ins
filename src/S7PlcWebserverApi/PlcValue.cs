@@ -1,4 +1,4 @@
-﻿
+
 namespace S7PlcWebserverApi
 {
     /// <summary>The value read for one variable, or the reason it could not be read.</summary>
