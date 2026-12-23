@@ -1485,6 +1485,7 @@ From   E:\exports\adt                                        [...]
 ├── Places.cs                 &quot;*&quot; for the general program, spelled once for every reader
 └── Secrets/
     ├── DotEnv.cs             the per-user .env: read, and written back surgically through SafeFile
+    ├── ProtectedText.cs      text under DPAPI, CurrentUser — for the satellites, never inside TIA
     └── Variables.cs          ${NAME} references — pure, given a lookup
 </code></pre>
           <blockquote>
@@ -6054,6 +6055,7 @@ From   E:\exports\adt                                        [...]
 ├── Places.cs                 &quot;*&quot; for the general program, spelled once for every reader
 └── Secrets/
     ├── DotEnv.cs             the per-user .env: read, and written back surgically through SafeFile
+    ├── ProtectedText.cs      text under DPAPI, CurrentUser — for the satellites, never inside TIA
     └── Variables.cs          ${NAME} references — pure, given a lookup
 </code></pre>
           <blockquote>
