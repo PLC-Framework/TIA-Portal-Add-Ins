@@ -1,4 +1,4 @@
-﻿namespace S7PlcWebserverApi
+namespace S7PlcWebserverApi
 {
     /// <summary>Guards against a pathological data block locking up the caller.</summary>
     public static class PlcLimits

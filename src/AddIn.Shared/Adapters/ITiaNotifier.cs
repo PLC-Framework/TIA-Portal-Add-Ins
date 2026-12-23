@@ -1,4 +1,4 @@
-﻿namespace AddIn.Shared.Adapters
+namespace AddIn.Shared.Adapters
 {
     public interface ITiaNotifier
     {

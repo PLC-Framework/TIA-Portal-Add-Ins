@@ -1,4 +1,4 @@
-﻿namespace S7PlcWebserverApi
+namespace S7PlcWebserverApi
 {
     /// <summary>One readable leaf found inside a data block.</summary>
     public sealed class PlcVariable

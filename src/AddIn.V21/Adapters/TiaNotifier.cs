@@ -1,4 +1,4 @@
-﻿using Siemens.Engineering;
+using Siemens.Engineering;
 using Siemens.Engineering.AddIn;
 
 using AddIn.Shared.Adapters;
