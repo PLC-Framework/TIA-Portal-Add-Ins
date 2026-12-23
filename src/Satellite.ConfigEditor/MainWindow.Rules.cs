@@ -183,7 +183,7 @@ namespace Satellite.ConfigEditor
             }
 
             RegexState.Text = problem == null ? "compiles" : problem;
-            RegexState.Foreground = problem == null ? Ok : Bad;
+            RegexState.Foreground = Ink(problem == null ? "InkGood" : "InkBad");
 
             bool? matches = CodingStyleEditor.Matches(pattern, RuleSampleBox.Text);
 
@@ -194,16 +194,10 @@ namespace Satellite.ConfigEditor
             }
 
             SampleState.Text = matches.Value ? "matches" : "does not match";
-            SampleState.Foreground = matches.Value ? Ok : Bad;
+            SampleState.Foreground = Ink(matches.Value ? "InkGood" : "InkBad");
         }
 
-        private static readonly System.Windows.Media.Brush Ok =
-            new System.Windows.Media.SolidColorBrush(
-                System.Windows.Media.Color.FromRgb(0x7F, 0xC9, 0x8A));
-
-        private static readonly System.Windows.Media.Brush Bad =
-            new System.Windows.Media.SolidColorBrush(
-                System.Windows.Media.Color.FromRgb(0xE2, 0x6D, 0x6D));
+        private System.Windows.Media.Brush Ink(string key) => TryFindResource(key) as System.Windows.Media.Brush;
 
         private void OnCodingTab(object sender, RoutedEventArgs e)
         {

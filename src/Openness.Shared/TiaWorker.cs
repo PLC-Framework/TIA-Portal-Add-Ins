@@ -121,6 +121,12 @@ namespace Openness.Shared
                     _log.Failed("handing an answer back to the window", exception);
                 }
             }
+
+            // Released here, by the one thread that reads the queue, once Dispose has completed it
+            // and it is empty - never in Dispose, which can arrive in the middle of a long walk. A
+            // Post after this gets ObjectDisposedException, an InvalidOperationException, so it is
+            // dropped and written down like any other post after Dispose.
+            _queue.Dispose();
         }
 
         public void Dispose()

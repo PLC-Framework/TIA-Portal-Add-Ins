@@ -248,8 +248,9 @@ namespace Satellite.DataBlockSnapshot
             try
             {
                 // UseShellExecute is what makes this open a window rather than try to
-                // run the directory as a program.
-                Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
+                // run the directory as a program. The handle is released at once: the window
+                // is Explorer's, and Start returns null when a running Explorer takes the request.
+                Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true })?.Dispose();
             }
             catch (Exception exception)
             {

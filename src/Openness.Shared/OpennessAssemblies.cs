@@ -173,9 +173,8 @@ namespace Openness.Shared
         {
             try
             {
-                using (RegistryKey root = RegistryKey
-                           .OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)
-                           .OpenSubKey(Root))
+                using (RegistryKey machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                using (RegistryKey root = machine.OpenSubKey(Root))
                 {
                     if (root == null)
                     {
