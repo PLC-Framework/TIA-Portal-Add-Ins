@@ -72,7 +72,7 @@ namespace Core.Secrets
 
         internal static string Get(string path, string name)
         {
-            if (string.IsNullOrWhiteSpace(name)) return null;
+            if (!IsName(name)) return null;
 
             Dictionary<string, string> stored = Read(path, out _);
 
@@ -88,6 +88,8 @@ namespace Core.Secrets
 
         internal static string Problem(string path, string name)
         {
+            if (!IsName(name)) return null;
+
             Dictionary<string, string> stored = Read(path, out string error);
 
             if (stored == null) return "The tokens at " + path + " could not be read: " + error;
@@ -99,7 +101,7 @@ namespace Core.Secrets
 
         internal static string Set(string path, string name, string value)
         {
-            if (string.IsNullOrWhiteSpace(name)) return "A token name is required.";
+            if (!IsName(name)) return "'" + name + "' cannot be the name of a token.";
 
             try
             {
@@ -116,6 +118,9 @@ namespace Core.Secrets
                 return "The token could not be saved: " + exception.Message;
             }
         }
+
+        // An equals sign cannot be in the name of the environment variable that may answer for it.
+        private static bool IsName(string name) => !string.IsNullOrWhiteSpace(name) && name.IndexOf('=') < 0;
 
         private static bool Acquire(Mutex mutex)
         {
