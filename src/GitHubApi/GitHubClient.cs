@@ -23,8 +23,8 @@ namespace GitHubApi
     /// linear and the caller keeps its UI thread free by running this on a worker, which is
     /// what the core updater's own thread already is. Do not call it from a dispatcher.
     ///
-    /// **Every failure comes back as one of four exceptions**, because an operator does
-    /// something different about each - see `GitHubExceptions`.
+    /// **Every failure comes back as one of five exceptions**, because an operator does
+    /// something different about each - see <see cref="GitHubException"/>.
     /// </summary>
     public sealed class GitHubClient : IDisposable
     {

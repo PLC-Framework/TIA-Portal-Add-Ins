@@ -189,7 +189,7 @@
           <h2 id="en-configuration">Configuring a project</h2>
           <p><code>config.json</code> lives in <code>.plc-framework\</code> inside a TIA project and is what the Add-In reads. This page is the authority on what it must contain, how it is validated, and how secrets stay out of it.</p>
           <h3 id="en-configuration-the-configjson-contract">The <code>config.json</code> contract</h3>
-          <p>Settled 2026-09-08, ahead of building the validator and <code>Satellite.ConfigEditor</code>. This is the authority on what the file must contain; the model under <code>Core/Config/Model/</code> is deliberately <strong>permissive</strong> and enforces none of it, because a serializer that throws stops at the first problem and loses the rest.</p>
+          <p>Settled 2026-09-08, ahead of building the validator and <code>Satellite.ConfigEditor</code>. This is the authority on what the file must contain; the model in <code>Core/Config/</code> is deliberately <strong>permissive</strong> and enforces none of it, because a serializer that throws stops at the first problem and loses the rest.</p>
           <p>Two kinds of check, kept apart because only one of them touches the disk:</p>
           <table>
           <thead>
@@ -1399,9 +1399,10 @@ From   E:\exports\adt                                        [...]
 ├── PlcClient.Read.cs         batched reads with a per-variable fallback
 ├── PlcVariable.cs            a readable leaf: path, name, datatype, read_only
 ├── PlcValue.cs               a value, or the reason it could not be read
-├── BrowserResult.cs          the leaves plus whether a limit was hit
+├── BrowseResult.cs           the leaves plus whether a limit was hit
 ├── PlcLimits.cs              runaway guards and batch sizes
-└── PlcExceptions.cs          connection / auth / call failures kept apart
+└── PlcException.cs           a call the CPU refused; PlcAuthException, PlcConnectionException
+                              and PlcCertificateException beside it, kept apart
 </code></pre>
           <pre><code>src/Satellite.DataBlockSnapshot/
 ├── Satellite.DataBlockSnapshot.csproj   references Core, UI.Shared, S7PlcWebserverApi
@@ -1421,7 +1422,8 @@ From   E:\exports\adt                                        [...]
 ├── Config/
 │   ├── ConfigLoader.cs       config.json → Config, and why it could not be read
 │   ├── ConfigPaths.cs        the .plc-framework\ literals both sides must agree on
-│   ├── Model/                the DTOs — permissive on purpose, they enforce nothing
+│   ├── Config.cs             the DTOs, with Metadata, ProjectConfig, Hierarchy, CodingStyle and the
+│   │                         rest beside it — permissive on purpose, they enforce nothing
 │   └── Validation/           one validator per concern, plus the two composites
 │       ├── ValidationIssue.cs / ValidationResult.cs / Issues.cs
 │       ├── MetadataValidator.cs · RepositoryValidator.cs
@@ -1499,8 +1501,9 @@ From   E:\exports\adt                                        [...]
 │                             SatelliteLaunch (what they say when a satellite cannot open),
 │                             Selection (how a selection is worded),
 │                             and HelloWorldAction, kept but no longer wired into the menu
-│                             Handoff.cs holds the payload types — public and top level,
-│                             because partial trust refuses to serialize anything else
+├── Handoff/                  the payload types: HandoffPayload, HandoffPlc, ConfigEditorPayload —
+│                             public and top level, because partial trust refuses to serialize
+│                             anything else
 └── Adapters/                 ports: ITiaNotifier, IGroupNode, IProcessLauncher, ITiaBusy
                               (TIA's own busy state, with cancellation), HierarchyTargets,
                               PlcSelection, ExportScratch (one run's tmp\ folder, given back
@@ -4755,7 +4758,7 @@ END_FUNCTION
           <h2 id="es-configuration">Configurar un proyecto</h2>
           <p><code>config.json</code> está en <code>.plc-framework\</code> dentro de un proyecto de TIA y es lo que lee el Add-In. Este capítulo es la referencia de qué debe contener, cómo se valida y cómo se mantienen los secretos fuera de él.</p>
           <h3 id="es-configuration-the-configjson-contract">El contrato de <code>config.json</code></h3>
-          <p>Fijado el 2026-09-08, antes de construir el validador y <code>Satellite.ConfigEditor</code>. Es la referencia de lo que debe contener el fichero; el modelo de <code>Core/Config/Model/</code> es deliberadamente <strong>permisivo</strong> y no impone nada de esto, porque un serializador que lanza una excepción se detiene en el primer problema y pierde el resto.</p>
+          <p>Fijado el 2026-09-08, antes de construir el validador y <code>Satellite.ConfigEditor</code>. Es la referencia de lo que debe contener el fichero; el modelo de <code>Core/Config/</code> es deliberadamente <strong>permisivo</strong> y no impone nada de esto, porque un serializador que lanza una excepción se detiene en el primer problema y pierde el resto.</p>
           <p>Hay dos tipos de comprobación, separados porque solo uno de ellos toca el disco:</p>
           <table>
           <thead>
@@ -5965,9 +5968,10 @@ From   E:\exports\adt                                        [...]
 ├── PlcClient.Read.cs         batched reads with a per-variable fallback
 ├── PlcVariable.cs            a readable leaf: path, name, datatype, read_only
 ├── PlcValue.cs               a value, or the reason it could not be read
-├── BrowserResult.cs          the leaves plus whether a limit was hit
+├── BrowseResult.cs           the leaves plus whether a limit was hit
 ├── PlcLimits.cs              runaway guards and batch sizes
-└── PlcExceptions.cs          connection / auth / call failures kept apart
+└── PlcException.cs           a call the CPU refused; PlcAuthException, PlcConnectionException
+                              and PlcCertificateException beside it, kept apart
 </code></pre>
           <pre><code>src/Satellite.DataBlockSnapshot/
 ├── Satellite.DataBlockSnapshot.csproj   references Core, UI.Shared, S7PlcWebserverApi
@@ -5987,7 +5991,8 @@ From   E:\exports\adt                                        [...]
 ├── Config/
 │   ├── ConfigLoader.cs       config.json → Config, and why it could not be read
 │   ├── ConfigPaths.cs        the .plc-framework\ literals both sides must agree on
-│   ├── Model/                the DTOs — permissive on purpose, they enforce nothing
+│   ├── Config.cs             the DTOs, with Metadata, ProjectConfig, Hierarchy, CodingStyle and the
+│   │                         rest beside it — permissive on purpose, they enforce nothing
 │   └── Validation/           one validator per concern, plus the two composites
 │       ├── ValidationIssue.cs / ValidationResult.cs / Issues.cs
 │       ├── MetadataValidator.cs · RepositoryValidator.cs
@@ -6065,8 +6070,9 @@ From   E:\exports\adt                                        [...]
 │                             SatelliteLaunch (what they say when a satellite cannot open),
 │                             Selection (how a selection is worded),
 │                             and HelloWorldAction, kept but no longer wired into the menu
-│                             Handoff.cs holds the payload types — public and top level,
-│                             because partial trust refuses to serialize anything else
+├── Handoff/                  the payload types: HandoffPayload, HandoffPlc, ConfigEditorPayload —
+│                             public and top level, because partial trust refuses to serialize
+│                             anything else
 └── Adapters/                 ports: ITiaNotifier, IGroupNode, IProcessLauncher, ITiaBusy
                               (TIA's own busy state, with cancellation), HierarchyTargets,
                               PlcSelection, ExportScratch (one run's tmp\ folder, given back

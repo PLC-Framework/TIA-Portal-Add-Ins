@@ -18,8 +18,6 @@ using AddIn.Shared.Adapters;
 using Core.Checks;
 using Core.Config;
 
-using Location = AddIn.Adapters.TiaProjectPlaces.Location;
-
 namespace AddIn.Adapters
 {
     /// <summary>
