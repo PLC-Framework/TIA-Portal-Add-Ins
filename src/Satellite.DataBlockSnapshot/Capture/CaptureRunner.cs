@@ -12,48 +12,6 @@ using Satellite.DataBlockSnapshot.Export;
 
 namespace Satellite.DataBlockSnapshot.Capture
 {
-    /// <summary>How one data block ended up.</summary>
-    public enum CaptureOutcome
-    {
-        Pending,
-        Working,
-        Written,
-        Missing,
-        Failed,
-        Cancelled
-    }
-
-    /// <summary>Progress for one block, as the window shows it.</summary>
-    public sealed class CaptureProgress
-    {
-        public CaptureProgress(string dataBlock, CaptureOutcome outcome, string detail)
-        {
-            DataBlock = dataBlock;
-            Outcome = outcome;
-            Detail = detail;
-        }
-
-        public string DataBlock { get; }
-        public CaptureOutcome Outcome { get; }
-        public string Detail { get; }
-    }
-
-    public sealed class CaptureSettings
-    {
-        public string Address { get; set; }
-        public string User { get; set; }
-        public string Password { get; set; }
-        public string Folder { get; set; }
-        public TimeSpan Timeout { get; set; }
-        public IReadOnlyList<string> DataBlocks { get; set; }
-
-        /// <summary>
-        /// The SHA-256 fingerprint trusted for this CPU's certificate, or null when none is yet.
-        /// Null is not "accept anything": the client refuses, and the caller asks the operator.
-        /// </summary>
-        public string Fingerprint { get; set; }
-    }
-
     /// <summary>
     /// Reads the chosen data blocks and writes one workbook per block.
     ///
