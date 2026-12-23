@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>13</td><td>2026-12-23</td><td>The core updater says when the installation folder could not be resolved, as the other satellites do, instead of reporting itself missing from an empty path.</td></tr>
               <tr><td>12</td><td>2026-12-23</td><td>The text of the About window is drawn in the theme's <code>Ink</code> instead of pure white; the logo and the configuration editor's "compiles" and "does not match" take their colours from <code>Theme.xaml</code> by name, and look the same.</td></tr>
               <tr><td>11</td><td>2026-12-18</td><td>The core updater's window is split by area of the screen, with the logic that draws nothing moved out of it, and its V20 and V21 executables compile the TIA Portal session they share from one source folder, <code>src/Satellite.CoreUpdater.Siemens/</code>; nothing changes on screen or in TIA Portal.</td></tr>
               <tr><td>10</td><td>2026-12-18</td><td>The V20 and V21 Add-Ins compile the TIA Portal code they share from one source folder, <code>src/AddIn.Siemens/</code>, instead of two copies; nothing changes in TIA Portal.</td></tr>
@@ -960,15 +961,15 @@ Variables.Expand(&quot;Bearer ${REPO_TOKEN}&quot;, lookup);
           <p>Exercised through UI Automation against the running binary: the plain field is absent from the accessibility tree while collapsed, revealing shows the password the store handed back, and a value typed while revealed survives the round trip out to the <code>PasswordBox</code> and back.</p>
           <h4 id="en-satellites-how-the-add-in-launches-one">How the Add-In launches one</h4>
           <p><code>AboutAction</code> is the worked example and the shape generalises:</p>
-          <pre><code class="language-csharp">string path = InstallPaths.Tool(ExecutableName);
-if (!File.Exists(path)) { /* notifier.Error naming the missing path */ return; }
+          <pre><code class="language-csharp">string path = SatelliteLaunch.PathOf(notifier, Title, ExecutableName, ExecutableName);
+if (path == null) return;   // the operator has been told why
 
 string error = launcher.Start(path);
-if (error != null) { /* notifier.Error with the reason */ }
+SatelliteLaunch.ReportFailure(notifier, Title, ExecutableName, error);
 </code></pre>
           <p>Three things there are deliberate:</p>
           <ul>
-          <li><strong>The "not installed" check sits in the action, not in the adapter.</strong> It is the expected failure, and it deserves a message naming the missing path rather than whatever the process API happens to say.</li>
+          <li><strong>The "not installed" check sits with the actions, in <code>SatelliteLaunch</code>, not in the adapter.</strong> It is the expected failure, and it deserves a message naming the missing path rather than whatever the process API happens to say. An installation folder that could not be resolved gets a message of its own, since there is no path to name.</li>
           <li><strong><code>IProcessLauncher.Start</code> returns the failure as a <code>string</code>, not as an exception</strong>, so the Add-In reports it through <code>ITiaNotifier</code> like every other problem.</li>
           <li><strong><code>ExecutableName</code> is the satellite's <code>AssemblyName</code>.</strong> Renaming that project breaks this at runtime rather than at compile time: the two sit in different layers on purpose, so nothing binds them at build time.</li>
           </ul>
@@ -1491,6 +1492,7 @@ From   E:\exports\adt                                        [...]
 │                             DataBlockSnapshotAction, CreateProjectHierarchyAction,
 │                             CheckCodingStyleAction, OpenProjectFolderAction,
 │                             ExportObjectsAction, ImportObjectsAction, CoreUpdaterAction,
+│                             SatelliteLaunch (what they say when a satellite cannot open),
 │                             Selection (how a selection is worded),
 │                             and HelloWorldAction, kept but no longer wired into the menu
 │                             Handoff.cs holds the payload types — public and top level,
@@ -4608,6 +4610,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>13</td><td>2026-12-23</td><td>El actualizador del core dice cuándo no se ha podido resolver la carpeta de instalación, como los demás satélites, en lugar de darse por no instalado con una ruta vacía.</td></tr>
               <tr><td>12</td><td>2026-12-23</td><td>El texto de la ventana About se pinta con <code>Ink</code>, del tema, en lugar de blanco puro; el logo y los avisos "compiles" y "does not match" del editor de configuración toman sus colores de <code>Theme.xaml</code> por nombre, y se ven igual.</td></tr>
               <tr><td>11</td><td>2026-12-18</td><td>La ventana del actualizador del core se reparte por zonas de la pantalla, con la lógica que no dibuja nada fuera de ella, y sus ejecutables de V20 y V21 compilan la sesión de TIA Portal que comparten desde una sola carpeta de fuentes, <code>src/Satellite.CoreUpdater.Siemens/</code>; nada cambia en pantalla ni en TIA Portal.</td></tr>
               <tr><td>10</td><td>2026-12-18</td><td>Los Add-Ins de V20 y V21 compilan el código de TIA Portal que comparten desde una sola carpeta de fuentes, <code>src/AddIn.Siemens/</code>, en lugar de dos copias; nada cambia en TIA Portal.</td></tr>
@@ -5520,15 +5523,15 @@ Variables.Expand(&quot;Bearer ${REPO_TOKEN}&quot;, lookup);
           <p>Probado mediante UI Automation contra el binario en ejecución: el campo de texto normal no aparece en el árbol de accesibilidad mientras está colapsado, revelar muestra la contraseña que devolvió el almacén, y un valor escrito mientras está revelado sobrevive al viaje de ida y vuelta hasta el <code>PasswordBox</code>.</p>
           <h4 id="es-satellites-how-the-add-in-launches-one">Cómo lanza una el Add-In</h4>
           <p><code>AboutAction</code> es el ejemplo trabajado y la forma se generaliza:</p>
-          <pre><code class="language-csharp">string path = InstallPaths.Tool(ExecutableName);
-if (!File.Exists(path)) { /* notifier.Error naming the missing path */ return; }
+          <pre><code class="language-csharp">string path = SatelliteLaunch.PathOf(notifier, Title, ExecutableName, ExecutableName);
+if (path == null) return;   // the operator has been told why
 
 string error = launcher.Start(path);
-if (error != null) { /* notifier.Error with the reason */ }
+SatelliteLaunch.ReportFailure(notifier, Title, ExecutableName, error);
 </code></pre>
           <p>Tres cosas ahí son deliberadas:</p>
           <ul>
-          <li><strong>La comprobación de "no instalado" está en la acción, no en el adaptador.</strong> Es el fallo esperado, y merece un mensaje que nombre la ruta que falta en lugar de lo que la API de procesos tenga a bien decir.</li>
+          <li><strong>La comprobación de "no instalado" está con las acciones, en <code>SatelliteLaunch</code>, no en el adaptador.</strong> Es el fallo esperado, y merece un mensaje que nombre la ruta que falta en lugar de lo que la API de procesos tenga a bien decir. Una carpeta de instalación que no se ha podido resolver tiene su propio mensaje, porque no hay ruta que nombrar.</li>
           <li><strong><code>IProcessLauncher.Start</code> devuelve el fallo como un <code>string</code>, no como una excepción</strong>, de modo que el Add-In lo comunica a través de <code>ITiaNotifier</code> como cualquier otro problema.</li>
           <li><strong><code>ExecutableName</code> es el <code>AssemblyName</code> del satélite.</strong> Renombrar ese proyecto rompe esto en tiempo de ejecución y no en compilación: los dos están en capas distintas a propósito, así que nada los une al compilar.</li>
           </ul>
@@ -6051,6 +6054,7 @@ From   E:\exports\adt                                        [...]
 │                             DataBlockSnapshotAction, CreateProjectHierarchyAction,
 │                             CheckCodingStyleAction, OpenProjectFolderAction,
 │                             ExportObjectsAction, ImportObjectsAction, CoreUpdaterAction,
+│                             SatelliteLaunch (what they say when a satellite cannot open),
 │                             Selection (how a selection is worded),
 │                             and HelloWorldAction, kept but no longer wired into the menu
 │                             Handoff.cs holds the payload types — public and top level,
