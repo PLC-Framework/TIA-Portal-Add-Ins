@@ -64,8 +64,8 @@
     <SolidColorBrush x:Key="InkDisabled"       Color="#6C7686" />
 
     <!-- Outcomes: what passed, what failed, and what could not be judged. Ink rather than
-         fills, because they colour text on the dark surface; the first two are the values the
-         config editor already shows "compiles" and "does not match" in. -->
+         fills, because they colour text on the dark surface; the config editor shows "compiles"
+         and "does not match" in the first two. -->
     <SolidColorBrush x:Key="InkGood" Color="#7FC98A" />
     <SolidColorBrush x:Key="InkBad"  Color="#E26D6D" />
     <SolidColorBrush x:Key="InkWarn" Color="#E0B45A" />
