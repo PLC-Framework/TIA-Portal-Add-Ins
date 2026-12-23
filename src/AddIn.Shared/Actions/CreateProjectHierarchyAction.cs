@@ -116,7 +116,7 @@ namespace AddIn.Shared.Actions
 
         /// <summary>
         /// The hierarchy as far as it got, and every folder TIA refused with its reason - the first
-        /// ten on screen, all of them in the log, which already has them from <see cref="Ensure"/>.
+        /// ten on screen, all of them in the log, which already has them from <see cref="Ensure(IGroupNode, IReadOnlyList{Group}, string, List{string}, Log)"/>.
         /// </summary>
         private static string Partly(string counts, List<string> missing)
         {

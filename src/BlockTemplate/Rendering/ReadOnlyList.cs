@@ -8,7 +8,7 @@ namespace BlockTemplate.Rendering
 {
     /// <summary>
     /// A list the template reads and cannot change. The object holding it being read-only protects
-    /// the name, not the entries, and <see cref="ScriptArray.IsReadOnly"/> protects members, not
+    /// the name, not the entries, and <see cref="ScriptArray{T}.IsReadOnly"/> protects members, not
     /// entries either: <c>{{ sensors[0] = "x" }}</c> changed the list through both - Codex's review
     /// of stage 1.2 found it, and the second was measured.
     ///

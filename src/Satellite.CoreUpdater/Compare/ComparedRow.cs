@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Windows.Media;
 
 using Core.Repo;
-using Core.Repo.PlcProject;
 using Core.Repo.PlcCore;
 
 namespace Satellite.CoreUpdater.Compare

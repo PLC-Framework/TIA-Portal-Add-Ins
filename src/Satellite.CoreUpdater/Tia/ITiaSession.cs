@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 using Core.Repo;
 using Core.Repo.PlcProject;
-using Core.Repo.PlcCore;
 
 using Openness.Shared;
 

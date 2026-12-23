@@ -164,8 +164,7 @@ namespace AddIn.Adapters
 
             foreach (string part in parts)
             {
-                byte number;
-                if (!byte.TryParse(part, out number)) return false;
+                if (!byte.TryParse(part, out _)) return false;
             }
 
             return true;

@@ -49,7 +49,6 @@ namespace Satellite.ConfigEditor
         private const string CoreFolderKey = "coreFolder";
         private const string LegacyFolderKey = "folder";
 
-        private readonly EditorRequest _request;
         private readonly ObservableCollection<Section> _sections = new ObservableCollection<Section>();
 
         private ConfigDocument _document;
@@ -111,8 +110,6 @@ namespace Satellite.ConfigEditor
             // In the title bar, so it reaches every screenshot a tester sends
             // without them having to go and find it.
             Title = "Config editor " + Product.Version;
-
-            _request = request;
 
             _sections.Add(new Section("Metadata", "metadata"));
             _sections.Add(new Section("Repository", "coreRemoteRepositoryConfig", "coreLocalRepositoryConfig"));
