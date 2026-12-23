@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>14</td><td>2026-12-23</td><td>The coding-style report says why when what TIA Portal sent could not be read, in the window and in its log, instead of saying that the check did not finish; a folder that will not open is recorded in the log too.</td></tr>
               <tr><td>13</td><td>2026-12-23</td><td>The core updater says when the installation folder could not be resolved, as the other satellites do, instead of reporting itself missing from an empty path.</td></tr>
               <tr><td>12</td><td>2026-12-23</td><td>The text of the About window is drawn in the theme's <code>Ink</code> instead of pure white; the logo and the configuration editor's "compiles" and "does not match" take their colours from <code>Theme.xaml</code> by name, and look the same.</td></tr>
               <tr><td>11</td><td>2026-12-18</td><td>The core updater's window is split by area of the screen, with the logic that draws nothing moved out of it, and its V20 and V21 executables compile the TIA Portal session they share from one source folder, <code>src/Satellite.CoreUpdater.Siemens/</code>; nothing changes on screen or in TIA Portal.</td></tr>
@@ -990,7 +991,7 @@ SatelliteLaunch.ReportFailure(notifier, Title, ExecutableName, error);
           <li><strong>It says what is being checked while it waits</strong>: "Checking the coding style of TestSlave — 2 block folders…", the same facts the header will carry afterwards, so one window among several is recognisable before any of them has a report. They travel as a <code>CheckingNotice</code> on the command line — the handoff itself stays one JSON document read to the end of input, rather than growing a header and a second parser.</li>
           <li><strong>A moving bar, not a percentage.</strong> The check knows how many objects it has, not how long each will take, and a bar that guesses is worse than one that only says work is happening.</li>
           <li><strong>The handoff is read on a thread of its own</strong>, so the window paints and can be moved while TIA works.</li>
-          <li><strong>Four endings, four sentences</strong>: the report arrives and fills the table; a report arrives that cannot be read; <strong>the input closes with nothing in it</strong>, which is the check having broken off — TIA was stopped, or it ran into something — and says so instead of waiting forever; and nothing selected, which is an <em>empty report</em> rather than a closed pipe, because "no rows" and "it never finished" are different facts.</li>
+          <li><strong>Four endings, four sentences</strong>: the report arrives and fills the table; a report arrives that cannot be read, with the reason in the status line; <strong>the input closes with nothing in it</strong>, which is the check having broken off — TIA was stopped, or it ran into something — and says so instead of waiting forever; and nothing selected, which is an <em>empty report</em> rather than a closed pipe, because "no rows" and "it never finished" are different facts.</li>
           <li><strong>It waits only when the Add-In said it would.</strong> Both the notice and redirected input are required: a window started any other way shows the empty state as before, and so does one launched by an Add-In older than this window, which sends no notice and is served by the path that reads the handoff at startup.</li>
           </ul>
           <p><strong>And TIA itself says it is busy</strong>, through its own exclusive access: the caption names the check and the project, the text says "Checking 26 of 65 — DB_FILLER_20", and the dialog's Cancel stops it between one object and the next. Without it the satellite would be the only thing moving while TIA sat there ignoring clicks with nothing to say for itself.</p>
@@ -1623,7 +1624,7 @@ From   E:\exports\adt                                        [...]
 </code></pre>
           <pre><code>src/Satellite.CodingStyleReport/
 ├── Satellite.CodingStyleReport.csproj  references Core, UI.Shared; DocumentFormat.OpenXml
-├── Handoff/HandoffReader.cs  stdin, or a path as the argument; parsed by Core's StyleReport
+├── Handoff/HandoffReader.cs  the text from Core's HandoffInput, parsed by Core's StyleReport
 ├── Report/
 │   ├── ReportLine.cs         one report row as the table shows it
 │   └── Outcomes.cs           an outcome's words, shared by the table and the workbook
@@ -4613,6 +4614,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>14</td><td>2026-12-23</td><td>El informe de estilo dice por qué cuando no se ha podido leer lo que envió TIA Portal, en la ventana y en su log, en lugar de decir que la comprobación no terminó; una carpeta que no se abre también queda en el log.</td></tr>
               <tr><td>13</td><td>2026-12-23</td><td>El actualizador del core dice cuándo no se ha podido resolver la carpeta de instalación, como los demás satélites, en lugar de darse por no instalado con una ruta vacía.</td></tr>
               <tr><td>12</td><td>2026-12-23</td><td>El texto de la ventana About se pinta con <code>Ink</code>, del tema, en lugar de blanco puro; el logo y los avisos "compiles" y "does not match" del editor de configuración toman sus colores de <code>Theme.xaml</code> por nombre, y se ven igual.</td></tr>
               <tr><td>11</td><td>2026-12-18</td><td>La ventana del actualizador del core se reparte por zonas de la pantalla, con la lógica que no dibuja nada fuera de ella, y sus ejecutables de V20 y V21 compilan la sesión de TIA Portal que comparten desde una sola carpeta de fuentes, <code>src/Satellite.CoreUpdater.Siemens/</code>; nada cambia en pantalla ni en TIA Portal.</td></tr>
@@ -5555,7 +5557,7 @@ SatelliteLaunch.ReportFailure(notifier, Title, ExecutableName, error);
           <li><strong>Dice qué se está comprobando mientras espera</strong>: "Checking the coding style of TestSlave — 2 block folders…", los mismos datos que llevará después la cabecera, de modo que una ventana entre varias se reconoce antes de que ninguna tenga informe. Viajan como un <code>CheckingNotice</code> en la línea de comandos — el traspaso en sí sigue siendo un documento JSON leído hasta el final de la entrada, en lugar de crecer con una cabecera y un segundo analizador.</li>
           <li><strong>Una barra en movimiento, no un porcentaje.</strong> La comprobación sabe cuántos objetos tiene, no cuánto tardará cada uno, y una barra que adivina es peor que una que solo dice que hay trabajo en marcha.</li>
           <li><strong>El traspaso se lee en un hilo propio</strong>, de modo que la ventana se pinta y se puede mover mientras TIA trabaja.</li>
-          <li><strong>Cuatro finales, cuatro frases</strong>: llega el informe y llena la tabla; llega un informe que no se puede leer; <strong>la entrada se cierra sin nada dentro</strong>, que es la comprobación interrumpida — se detuvo TIA, o se topó con algo — y lo dice en lugar de esperar para siempre; y nada seleccionado, que es un <em>informe vacío</em> y no una tubería cerrada, porque "sin filas" y "nunca terminó" son hechos distintos.</li>
+          <li><strong>Cuatro finales, cuatro frases</strong>: llega el informe y llena la tabla; llega un informe que no se puede leer, con el motivo en la línea de estado; <strong>la entrada se cierra sin nada dentro</strong>, que es la comprobación interrumpida — se detuvo TIA, o se topó con algo — y lo dice en lugar de esperar para siempre; y nada seleccionado, que es un <em>informe vacío</em> y no una tubería cerrada, porque "sin filas" y "nunca terminó" son hechos distintos.</li>
           <li><strong>Espera solo cuando el Add-In dijo que lo haría.</strong> Hacen falta el aviso y la entrada redirigida: una ventana arrancada de cualquier otra manera muestra el estado vacío como antes, y también la lanzada por un Add-In anterior a esta ventana, que no envía aviso y se atiende por el camino que lee el traspaso al arrancar.</li>
           </ul>
           <p><strong>Y el propio TIA dice que está ocupado</strong>, mediante su acceso exclusivo: el título nombra la comprobación y el proyecto, el texto dice "Checking 26 of 65 — DB_FILLER_20", y el Cancel del diálogo la detiene entre un objeto y el siguiente. Sin eso, el satélite sería lo único que se mueve mientras TIA ignora los clics sin nada que decir de sí mismo.</p>
@@ -6188,7 +6190,7 @@ From   E:\exports\adt                                        [...]
 </code></pre>
           <pre><code>src/Satellite.CodingStyleReport/
 ├── Satellite.CodingStyleReport.csproj  references Core, UI.Shared; DocumentFormat.OpenXml
-├── Handoff/HandoffReader.cs  stdin, or a path as the argument; parsed by Core's StyleReport
+├── Handoff/HandoffReader.cs  the text from Core's HandoffInput, parsed by Core's StyleReport
 ├── Report/
 │   ├── ReportLine.cs         one report row as the table shows it
 │   └── Outcomes.cs           an outcome's words, shared by the table and the workbook

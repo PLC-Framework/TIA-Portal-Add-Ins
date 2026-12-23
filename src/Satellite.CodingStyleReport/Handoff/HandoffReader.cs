@@ -1,17 +1,19 @@
 using System;
-using System.IO;
-using System.Text;
+using System.Linq;
 
 using Core.Checks;
+using Core.Handoff;
+
+using Satellite.CodingStyleReport.Export;
 
 namespace Satellite.CodingStyleReport.Handoff
 {
     /// <summary>
     /// Reads the report the Add-In hands over.
     ///
-    /// Standard input, as for the other satellites - verified on the VM to survive TIA's
-    /// sandbox - with a path passed as an argument kept as the fallback. The document itself is
-    /// read by Core, which also wrote it: one contract, no second parser.
+    /// Core does both halves: <see cref="HandoffInput"/> fetches the text, as for the other
+    /// satellites, and <see cref="StyleReport"/> reads the document, which it also wrote - one
+    /// contract, no second parser.
     /// </summary>
     public static class HandoffReader
     {
@@ -24,16 +26,9 @@ namespace Satellite.CodingStyleReport.Handoff
         /// <returns>The report, or null.</returns>
         public static StyleReport Read(string[] arguments, out bool handedOver, out string problem)
         {
-            problem = null;
+            string json = HandoffInput.Read(WithoutWorkbooks(arguments), out string unread);
 
-            string json = FromArguments(arguments) ?? FromStandardInput();
-            handedOver = !string.IsNullOrWhiteSpace(json);
-
-            if (!handedOver) return null;
-
-            // Never throws: a window that opens and says what went wrong beats a process
-            // that dies before anything is on screen.
-            return StyleReport.FromJson(json, out problem);
+            return Parsed(json, unread, out handedOver, out problem);
         }
 
         /// <summary>
@@ -68,61 +63,36 @@ namespace Satellite.CodingStyleReport.Handoff
         /// </param>
         public static StyleReport Await(out bool arrived, out string problem)
         {
-            problem = null;
+            string json = HandoffInput.FromStandardInput(out string unread);
 
-            string json = FromStandardInput();
-            arrived = !string.IsNullOrWhiteSpace(json);
-
-            return arrived ? StyleReport.FromJson(json, out problem) : null;
+            return Parsed(json, unread, out arrived, out problem);
         }
 
-        private static string FromArguments(string[] arguments)
+        /// <summary>
+        /// The report in what was read. **Input that was there and could not be read did arrive**:
+        /// answered as nothing, the window would say the check did not finish, or that nobody sent
+        /// anything, and the cause would be lost.
+        /// </summary>
+        /// <param name="unread">Why the input could not be read, or null.</param>
+        private static StyleReport Parsed(string json, string unread, out bool arrived, out string problem)
         {
-            if (arguments == null) return null;
+            problem = unread;
+            arrived = unread != null || !string.IsNullOrWhiteSpace(json);
 
-            foreach (string argument in arguments)
-            {
-                // A workbook is never a handoff; App imports it instead. Read as text here, it
-                // would arrive as a report that "could not be read".
-                if (string.IsNullOrWhiteSpace(argument) ||
-                    argument.EndsWith(Export.ReportFile.Extension, StringComparison.OrdinalIgnoreCase)) continue;
+            if (unread != null || !arrived) return null;
 
-                try
-                {
-                    if (File.Exists(argument)) return File.ReadAllText(argument);
-                }
-                catch (Exception)
-                {
-                    // Unreadable path: fall through to standard input.
-                }
-            }
-
-            return null;
+            // Never throws: a window that opens and says what went wrong beats a process
+            // that dies before anything is on screen.
+            return StyleReport.FromJson(json, out problem);
         }
 
-        private static string FromStandardInput()
-        {
-            // Without this check a copy started from Explorer would block forever waiting on
-            // a console that is never going to send anything.
-            if (!Console.IsInputRedirected) return null;
-
-            try
-            {
-                Stream input = Console.OpenStandardInput();
-                if (input == Stream.Null) return null;
-
-                // Deliberately NOT Console.In. That property builds its reader from
-                // Console.InputEncoding, which calls GetConsoleCP() - and this is a GUI
-                // subsystem process with no console attached, so it fails.
-                using (StreamReader reader = new StreamReader(input, new UTF8Encoding(false)))
-                {
-                    return reader.ReadToEnd();
-                }
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
+        /// <summary>
+        /// The arguments without the workbooks. One is never a handoff; App imports it instead.
+        /// Read as text here, it would arrive as a report that "could not be read".
+        /// </summary>
+        private static string[] WithoutWorkbooks(string[] arguments) =>
+            arguments?.Where(argument =>
+                argument == null ||
+                !argument.EndsWith(ReportFile.Extension, StringComparison.OrdinalIgnoreCase)).ToArray();
     }
 }

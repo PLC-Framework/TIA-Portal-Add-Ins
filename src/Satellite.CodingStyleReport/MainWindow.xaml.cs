@@ -483,6 +483,7 @@ namespace Satellite.CodingStyleReport
             }
             catch (Exception exception)
             {
+                _log.Warn("the folder could not be opened - " + folder + " - " + exception.Message);
                 StatusLine.Text = "The folder could not be opened: " + exception.Message;
             }
         }
