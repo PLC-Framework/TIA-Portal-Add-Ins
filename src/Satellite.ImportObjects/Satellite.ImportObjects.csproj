@@ -12,7 +12,6 @@
     <OutputType>Library</OutputType>
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
-    <LangVersion>latest</LangVersion>
     <RootNamespace>Satellite.ImportObjects</RootNamespace>
     <AssemblyName>PLC-Framework.Satellite.ImportObjects</AssemblyName>
   </PropertyGroup>

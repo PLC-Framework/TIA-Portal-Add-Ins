@@ -10,7 +10,6 @@
        64-bit assemblies. -->
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
-    <LangVersion>latest</LangVersion>
     <PlatformTarget>x64</PlatformTarget>
     <RootNamespace>Openness</RootNamespace>
     <AssemblyName>PLC-Framework.Openness.V20</AssemblyName>

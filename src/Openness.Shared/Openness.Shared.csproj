@@ -12,7 +12,6 @@
        AnyCPU, like AddIn.Shared: it loads nothing of TIA's itself. -->
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
-    <LangVersion>latest</LangVersion>
     <RootNamespace>Openness.Shared</RootNamespace>
     <AssemblyName>PLC-Framework.Openness.Shared</AssemblyName>
   </PropertyGroup>

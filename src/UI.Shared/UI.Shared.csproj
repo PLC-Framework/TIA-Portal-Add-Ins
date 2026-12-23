@@ -5,7 +5,6 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
-    <LangVersion>latest</LangVersion>
     <RootNamespace>UI.Shared</RootNamespace>
     <AssemblyName>PLC-Framework.UI.Shared</AssemblyName>
   </PropertyGroup>

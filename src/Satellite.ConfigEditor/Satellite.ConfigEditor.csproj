@@ -6,7 +6,6 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
-    <LangVersion>latest</LangVersion>
     <RootNamespace>Satellite.ConfigEditor</RootNamespace>
     <AssemblyName>PLC-Framework.Satellite.ConfigEditor</AssemblyName>
     <ApplicationIcon>..\..\assets\Brand\favicon.ico</ApplicationIcon>
