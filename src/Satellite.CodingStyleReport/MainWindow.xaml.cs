@@ -476,7 +476,9 @@ namespace Satellite.CodingStyleReport
             try
             {
                 // UseShellExecute is what opens a window rather than trying to run the directory.
-                Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
+                // The handle is released at once: the window is Explorer's, and Start returns null
+                // when a running Explorer takes the request.
+                Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true })?.Dispose();
             }
             catch (Exception exception)
             {
