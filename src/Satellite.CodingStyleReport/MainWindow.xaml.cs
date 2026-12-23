@@ -15,6 +15,7 @@ using System.Windows.Media.Animation;
 using Core;
 using Core.Checks;
 using Core.Config;
+using Core.Exports;
 using Core.Logging;
 
 using Satellite.CodingStyleReport.Export;
@@ -395,7 +396,7 @@ namespace Satellite.CodingStyleReport
 
             // Checked, and the folder created, before anything is written: .plc-framework\reports
             // does not exist until the first export makes it.
-            string problem = ReportFile.ProblemWith(folder);
+            string problem = ExportPath.ProblemWith(folder);
             if (problem != null)
             {
                 _log.Warn("export refused - " + folder + " - " + problem);
@@ -406,7 +407,7 @@ namespace Satellite.CodingStyleReport
             string path = null;
             try
             {
-                path = ReportFile.Unique(folder, ReportFile.NameFor(_report.Project, CheckedAt()));
+                path = ExportPath.Unique(folder, ReportFile.NameFor(_report.Project, CheckedAt()));
                 ReportWorkbook.Write(_report, path, DateTime.UtcNow);
 
                 _log.Info("exported " + path + " - " + Summarised(_report));

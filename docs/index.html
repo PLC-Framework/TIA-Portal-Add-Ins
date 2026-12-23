@@ -1433,7 +1433,8 @@ From   E:\exports\adt                                        [...]
 │   ├── CheckedObject.cs · CheckedMember.cs · CheckedMembers.cs · CheckRow.cs · ObjectFamily.cs
 │   └── StyleReport.cs        the report document the Add-In sends and the satellite reads
 ├── Exports/
-│   └── ExportTree.cs         where an exported object goes: exports\ shaped like the project
+│   ├── ExportTree.cs         where an exported object goes: exports\ shaped like the project
+│   └── ExportPath.cs         where a satellite writes a workbook: the folder checked first, &quot; (n)&quot; on a collision
 ├── Imports/                  what a chosen file is, as an import — pure over the files
 │   ├── ImportFiles.cs        the entry point: a file's format, what it declares - or a text not written yet - the order files go in
 │   ├── ImportFile.cs         one file, the unit an import works in · ImportSelection.cs what was chosen
@@ -1626,7 +1627,7 @@ From   E:\exports\adt                                        [...]
 │   └── Outcomes.cs           an outcome's words, shared by the table and the workbook
 ├── Export/
 │   ├── ReportWorkbook.cs     the report as .xlsx and back: Report, Rules and Info sheets
-│   └── ReportFile.cs         file name, &quot; (n)&quot; on a collision, the folder checked first
+│   └── ReportFile.cs         the file's name; where it can go is Core's ExportPath
 ├── App.xaml(.cs)             no instance guard; a .xlsx argument is imported, not read as a handoff
 └── MainWindow.xaml(.cs)      the table, filters, export; import only when TIA sent nothing
 </code></pre>
@@ -5995,7 +5996,8 @@ From   E:\exports\adt                                        [...]
 │   ├── CheckedObject.cs · CheckedMember.cs · CheckedMembers.cs · CheckRow.cs · ObjectFamily.cs
 │   └── StyleReport.cs        the report document the Add-In sends and the satellite reads
 ├── Exports/
-│   └── ExportTree.cs         where an exported object goes: exports\ shaped like the project
+│   ├── ExportTree.cs         where an exported object goes: exports\ shaped like the project
+│   └── ExportPath.cs         where a satellite writes a workbook: the folder checked first, &quot; (n)&quot; on a collision
 ├── Imports/                  what a chosen file is, as an import — pure over the files
 │   ├── ImportFiles.cs        the entry point: a file's format, what it declares - or a text not written yet - the order files go in
 │   ├── ImportFile.cs         one file, the unit an import works in · ImportSelection.cs what was chosen
@@ -6188,7 +6190,7 @@ From   E:\exports\adt                                        [...]
 │   └── Outcomes.cs           an outcome's words, shared by the table and the workbook
 ├── Export/
 │   ├── ReportWorkbook.cs     the report as .xlsx and back: Report, Rules and Info sheets
-│   └── ReportFile.cs         file name, &quot; (n)&quot; on a collision, the folder checked first
+│   └── ReportFile.cs         the file's name; where it can go is Core's ExportPath
 ├── App.xaml(.cs)             no instance guard; a .xlsx argument is imported, not read as a handoff
 └── MainWindow.xaml(.cs)      the table, filters, export; import only when TIA sent nothing
 </code></pre>
