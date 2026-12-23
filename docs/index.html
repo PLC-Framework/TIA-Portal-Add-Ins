@@ -1399,9 +1399,10 @@ From   E:\exports\adt                                        [...]
 ├── PlcClient.Read.cs         batched reads with a per-variable fallback
 ├── PlcVariable.cs            a readable leaf: path, name, datatype, read_only
 ├── PlcValue.cs               a value, or the reason it could not be read
-├── BrowserResult.cs          the leaves plus whether a limit was hit
+├── BrowseResult.cs           the leaves plus whether a limit was hit
 ├── PlcLimits.cs              runaway guards and batch sizes
-└── PlcExceptions.cs          connection / auth / call failures kept apart
+└── PlcException.cs           a call the CPU refused; PlcAuthException, PlcConnectionException
+                              and PlcCertificateException beside it, kept apart
 </code></pre>
           <pre><code>src/Satellite.DataBlockSnapshot/
 ├── Satellite.DataBlockSnapshot.csproj   references Core, UI.Shared, S7PlcWebserverApi
@@ -5966,9 +5967,10 @@ From   E:\exports\adt                                        [...]
 ├── PlcClient.Read.cs         batched reads with a per-variable fallback
 ├── PlcVariable.cs            a readable leaf: path, name, datatype, read_only
 ├── PlcValue.cs               a value, or the reason it could not be read
-├── BrowserResult.cs          the leaves plus whether a limit was hit
+├── BrowseResult.cs           the leaves plus whether a limit was hit
 ├── PlcLimits.cs              runaway guards and batch sizes
-└── PlcExceptions.cs          connection / auth / call failures kept apart
+└── PlcException.cs           a call the CPU refused; PlcAuthException, PlcConnectionException
+                              and PlcCertificateException beside it, kept apart
 </code></pre>
           <pre><code>src/Satellite.DataBlockSnapshot/
 ├── Satellite.DataBlockSnapshot.csproj   references Core, UI.Shared, S7PlcWebserverApi
