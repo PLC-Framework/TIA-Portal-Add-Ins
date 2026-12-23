@@ -40,29 +40,11 @@ namespace AddIn.Shared.Actions
                 return;
             }
 
-            string path = InstallPaths.Tool(ExecutableName);
-
-            if (string.IsNullOrEmpty(path))
-            {
-                notifier.Error(Title,
-                    "\n\nThe installation folder could not be resolved.\n\n" +
-                    $"Set {InstallPaths.RootOverrideVariable} or reinstall the framework.");
-                return;
-            }
-
-            // Checked here rather than left to the launcher: "not installed" is the
-            // expected failure, and it deserves a message that names the missing path.
-            if (!File.Exists(path))
-            {
-                notifier.Error(Title,
-                    $"\n\n{ExecutableName} is not installed.\n\nExpected at:\n{path}");
-                return;
-            }
+            string path = SatelliteLaunch.PathOf(notifier, Title, ExecutableName, ExecutableName);
+            if (path == null) return;
 
             string error = launcher.Start(path, Payload(projectDirectory, selection));
-
-            if (error != null)
-                notifier.Error(Title, $"\n\n{ExecutableName} could not be started.\n\n{error}");
+            SatelliteLaunch.ReportFailure(notifier, Title, ExecutableName, error);
         }
 
         /// <summary>
