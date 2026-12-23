@@ -1435,6 +1435,8 @@ From   E:\exports\adt                                        [...]
 ├── Exports/
 │   ├── ExportTree.cs         where an exported object goes: exports\ shaped like the project
 │   └── ExportPath.cs         where a satellite writes a workbook: the folder checked first, &quot; (n)&quot; on a collision
+├── Handoff/
+│   └── HandoffInput.cs       the text the Add-In hands a satellite: standard input, or a path as the argument
 ├── Imports/                  what a chosen file is, as an import — pure over the files
 │   ├── ImportFiles.cs        the entry point: a file's format, what it declares - or a text not written yet - the order files go in
 │   ├── ImportFile.cs         one file, the unit an import works in · ImportSelection.cs what was chosen
@@ -1483,7 +1485,7 @@ From   E:\exports\adt                                        [...]
     └── Variables.cs          ${NAME} references — pure, given a lookup
 </code></pre>
           <blockquote>
-          <p><strong>One file per type, so the tree above names the ones a reader looks for first rather than all 95.</strong> Every class, interface and enum has a <code>.cs</code> of its own named after it — <code>PlcCoreRefreshResult.cs</code> beside <code>PlcCoreRefresh.cs</code>, <code>PlannedNode.cs</code> and <code>DownloadAction.cs</code> beside <code>DownloadPlan.cs</code> — which is the maintainer's rule since 2026-09-22. A private nested type stays inside its owner: it is part of that type, not a second one.</p>
+          <p><strong>One file per type, so the tree above names the ones a reader looks for first rather than all of them.</strong> Every class, interface and enum has a <code>.cs</code> of its own named after it — <code>PlcCoreRefreshResult.cs</code> beside <code>PlcCoreRefresh.cs</code>, <code>PlannedNode.cs</code> and <code>DownloadAction.cs</code> beside <code>DownloadPlan.cs</code> — which is the maintainer's rule since 2026-09-22. A private nested type stays inside its owner: it is part of that type, not a second one.</p>
           <p><strong>The <code>core.json</code> model sits under <code>PlcCore\Graph\</code></strong> and not at <code>Core</code>'s root, where it was <code>Core.DependencyGraph</code> until 2026-09-22: it is what the PLC core's graph <em>is</em>, so it belongs on that side of the split like the catalogue that reads it. It also ends an alias — the namespace carried a type of its own name, so <code>DependencyGraph</code> unqualified resolved to the namespace, and two files needed <code>using CoreGraph = Core.DependencyGraph.DependencyGraph</code> to say which they meant. The four types kept their names: they mirror the generator's own models, and were checked against them field by field.</p>
           </blockquote>
           <pre><code>src/AddIn.Shared/
@@ -1606,7 +1608,7 @@ From   E:\exports\adt                                        [...]
 ├── Satellite.ConfigEditor.csproj   references Core, UI.Shared; Newtonsoft.Json
 ├── Resources/
 │   └── config.template.json  embedded; a copy is written to the per-user folder on use
-├── Handoff/                  EditorRequest + the stdin reader
+├── Handoff/                  EditorRequest + its reader, over Core's HandoffInput
 ├── Document/
 │   ├── ConfigDocument.cs     the JSON tree, edited in place and validated through Core
 │   └── ConfigTemplate.cs     the per-user template, with the embedded one behind it
@@ -5998,6 +6000,8 @@ From   E:\exports\adt                                        [...]
 ├── Exports/
 │   ├── ExportTree.cs         where an exported object goes: exports\ shaped like the project
 │   └── ExportPath.cs         where a satellite writes a workbook: the folder checked first, &quot; (n)&quot; on a collision
+├── Handoff/
+│   └── HandoffInput.cs       the text the Add-In hands a satellite: standard input, or a path as the argument
 ├── Imports/                  what a chosen file is, as an import — pure over the files
 │   ├── ImportFiles.cs        the entry point: a file's format, what it declares - or a text not written yet - the order files go in
 │   ├── ImportFile.cs         one file, the unit an import works in · ImportSelection.cs what was chosen
@@ -6046,7 +6050,7 @@ From   E:\exports\adt                                        [...]
     └── Variables.cs          ${NAME} references — pure, given a lookup
 </code></pre>
           <blockquote>
-          <p><strong>Un fichero por tipo, así que el árbol de arriba nombra los que un lector busca primero y no los 95.</strong> Cada clase, interfaz y enumeración tiene un <code>.cs</code> propio con su nombre — <code>PlcCoreRefreshResult.cs</code> junto a <code>PlcCoreRefresh.cs</code>, <code>PlannedNode.cs</code> y <code>DownloadAction.cs</code> junto a <code>DownloadPlan.cs</code> — que es la regla del mantenedor desde 2026-09-22. Un tipo anidado privado se queda dentro de su dueño: forma parte de ese tipo, no es un segundo tipo.</p>
+          <p><strong>Un fichero por tipo, así que el árbol de arriba nombra los que un lector busca primero y no todos.</strong> Cada clase, interfaz y enumeración tiene un <code>.cs</code> propio con su nombre — <code>PlcCoreRefreshResult.cs</code> junto a <code>PlcCoreRefresh.cs</code>, <code>PlannedNode.cs</code> y <code>DownloadAction.cs</code> junto a <code>DownloadPlan.cs</code> — que es la regla del mantenedor desde 2026-09-22. Un tipo anidado privado se queda dentro de su dueño: forma parte de ese tipo, no es un segundo tipo.</p>
           <p><strong>El modelo de <code>core.json</code> está en <code>PlcCore\Graph\</code></strong> y no en la raíz de <code>Core</code>, donde era <code>Core.DependencyGraph</code> hasta 2026-09-22: es lo que <em>es</em> el grafo del core PLC, así que pertenece a ese lado de la división igual que el catálogo que lo lee. También acaba con un alias — el espacio de nombres contenía un tipo con su mismo nombre, de modo que <code>DependencyGraph</code> sin cualificar se resolvía al espacio de nombres, y dos ficheros necesitaban <code>using CoreGraph = Core.DependencyGraph.DependencyGraph</code> para decir cuál querían. Los cuatro tipos conservaron sus nombres: reflejan los modelos del propio generador y se comprobaron contra ellos campo a campo.</p>
           </blockquote>
           <pre><code>src/AddIn.Shared/
@@ -6169,7 +6173,7 @@ From   E:\exports\adt                                        [...]
 ├── Satellite.ConfigEditor.csproj   references Core, UI.Shared; Newtonsoft.Json
 ├── Resources/
 │   └── config.template.json  embedded; a copy is written to the per-user folder on use
-├── Handoff/                  EditorRequest + the stdin reader
+├── Handoff/                  EditorRequest + its reader, over Core's HandoffInput
 ├── Document/
 │   ├── ConfigDocument.cs     the JSON tree, edited in place and validated through Core
 │   └── ConfigTemplate.cs     the per-user template, with the embedded one behind it
