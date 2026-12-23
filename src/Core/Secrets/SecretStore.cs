@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Security.Principal;
+using System.Text;
+using System.Threading;
+
+namespace Core.Secrets
+{
+    /// <summary>
+    /// The repository tokens, by name, in the per-user <c>secrets.json</c>: each value encrypted
+    /// by <see cref="ProtectedText"/>, the names in clear.
+    ///
+    ///     { "CORE_REPO_TOKEN": "AQAAANCMnd8B..." }
+    ///
+    /// **Nothing here throws**: a file that is missing, damaged or somebody else's means "that
+    /// token is not available". <see cref="Problem(string)"/> says which, for a caller that is about to
+    /// ask for a token that is already there.
+    ///
+    /// **For the satellites only**, as <see cref="ProtectedText"/> is.
+    /// </summary>
+    public static class SecretStore
+    {
+        public const string FileName = "secrets.json";
+
+        // Changing it loses every token already stored.
+        private const string Purpose = "PLC-Framework.Core.Secrets.v1";
+
+        // One save at a time across processes: each rewrites the whole file, so two at once would
+        // lose a token. Global and named after the user, because one user's console and remote
+        // desktop sessions share the file.
+        private const string LockName = "Global\\" + Product.Title + ".secrets.";
+        private static readonly TimeSpan LockWait = TimeSpan.FromSeconds(5);
+
+        private static readonly DataContractJsonSerializerSettings Format =
+            new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true };
+
+        /// <summary>Where the tokens are kept, or null when the per-user folder is unknown.</summary>
+        public static string FilePath => InstallPaths.UserFile(FileName);
+
+        /// <summary>
+        /// One token by name, or null. The environment variable of the same name answers when
+        /// the store does not, for a build server or a test run. **The <c>.env</c> is never
+        /// asked**: a token there would be in plain text.
+        /// </summary>
+        public static string Get(string name) => Get(FilePath, name);
+
+        /// <summary>
+        /// Why a token that is stored could not be read, or null - also when there is none,
+        /// which is an ordinary answer.
+        /// </summary>
+        public static string Problem(string name) => Problem(FilePath, name);
+
+        /// <summary>
+        /// Stores one token, or removes it when <paramref name="value"/> is empty. The others
+        /// are left as they are. **A damaged file is refused, not replaced**: it may hold tokens
+        /// somebody can still recover.
+        /// </summary>
+        /// <returns>Null on success, or a sentence naming what went wrong - never the value.</returns>
+        public static string Set(string name, string value)
+        {
+            string path = FilePath;
+
+            return string.IsNullOrEmpty(path)
+                ? "The per-user folder could not be determined."
+                : Set(path, name, value);
+        }
+
+        // The same three against a named file, so a test never touches the real one.
+
+        internal static string Get(string path, string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+
+            Dictionary<string, string> stored = Read(path, out _);
+
+            if (stored != null && stored.TryGetValue(name, out string cipher))
+            {
+                string clear = ProtectedText.Unprotect(cipher, Purpose);
+                if (!string.IsNullOrEmpty(clear)) return clear;
+            }
+
+            string variable = Environment.GetEnvironmentVariable(name);
+            return string.IsNullOrEmpty(variable) ? null : variable;
+        }
+
+        internal static string Problem(string path, string name)
+        {
+            Dictionary<string, string> stored = Read(path, out string error);
+
+            if (stored == null) return "The tokens at " + path + " could not be read: " + error;
+
+            return stored.TryGetValue(name, out string cipher) && ProtectedText.Unprotect(cipher, Purpose) == null
+                ? "The stored " + name + " cannot be decrypted by this Windows user. Enter it again."
+                : null;
+        }
+
+        internal static string Set(string path, string name, string value)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return "A token name is required.";
+
+            try
+            {
+                using (Mutex mutex = new Mutex(false, LockName + WindowsIdentity.GetCurrent().User))
+                {
+                    if (!Acquire(mutex)) return "Another program is saving tokens. Try again.";
+
+                    try { return Replace(path, name, value); }
+                    finally { mutex.ReleaseMutex(); }
+                }
+            }
+            catch (Exception exception)
+            {
+                return "The token could not be saved: " + exception.Message;
+            }
+        }
+
+        private static bool Acquire(Mutex mutex)
+        {
+            try { return mutex.WaitOne(LockWait); }
+            catch (AbandonedMutexException)
+            {
+                // Its last owner died while saving. The lock is ours, and the file is whole:
+                // SafeFile swaps it in at the end.
+                return true;
+            }
+        }
+
+        private static string Replace(string path, string name, string value)
+        {
+            Dictionary<string, string> stored = Read(path, out string error);
+
+            if (stored == null)
+                return "The tokens at " + path + " could not be read, so nothing was saved: " + error +
+                       " Fix or delete that file, then save again.";
+
+            if (!string.IsNullOrEmpty(value)) stored[name] = ProtectedText.Protect(value, Purpose);
+            else if (!stored.Remove(name)) return null;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            SafeFile.Write(path, temporary => Write(temporary, stored));
+
+            return null;
+        }
+
+        /// <returns>What is stored, empty when there is no file, or null with the reason.</returns>
+        private static Dictionary<string, string> Read(string path, out string error)
+        {
+            error = null;
+
+            try
+            {
+                if (string.IsNullOrEmpty(path) || !File.Exists(path)) return new Dictionary<string, string>();
+
+                string text = File.ReadAllText(path).Trim();
+
+                // One flat object: its first closing brace is the last character. The serializer
+                // takes a list for an empty map and stops at the end of a first object, and the
+                // next save would write over whatever it had not read.
+                if (!text.StartsWith("{", StringComparison.Ordinal) || text.IndexOf('}') != text.Length - 1)
+                {
+                    error = "it is not a single JSON object.";
+                    return null;
+                }
+
+                using (MemoryStream stream = new MemoryStream(Encoding.UTF8.GetBytes(text), false))
+                    return (Dictionary<string, string>)Serializer().ReadObject(stream);
+            }
+            catch (SerializationException)
+            {
+                // Its message can quote what it read, so it is not repeated.
+                error = "it is not valid JSON.";
+                return null;
+            }
+            catch (Exception exception)
+            {
+                error = exception.Message;
+                return null;
+            }
+        }
+
+        private static void Write(string path, Dictionary<string, string> stored)
+        {
+            using (FileStream stream = File.Create(path))
+                Serializer().WriteObject(stream, stored);
+        }
+
+        private static DataContractJsonSerializer Serializer() =>
+            new DataContractJsonSerializer(typeof(Dictionary<string, string>), Format);
+    }
+}

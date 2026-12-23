@@ -1486,6 +1486,7 @@ From   E:\exports\adt                                        [...]
 └── Secrets/
     ├── DotEnv.cs             the per-user .env: read, and written back surgically through SafeFile
     ├── ProtectedText.cs      text under DPAPI, CurrentUser — for the satellites, never inside TIA
+    ├── SecretStore.cs        the repository tokens, encrypted, in the per-user secrets.json
     └── Variables.cs          ${NAME} references — pure, given a lookup
 </code></pre>
           <blockquote>
@@ -6056,6 +6057,7 @@ From   E:\exports\adt                                        [...]
 └── Secrets/
     ├── DotEnv.cs             the per-user .env: read, and written back surgically through SafeFile
     ├── ProtectedText.cs      text under DPAPI, CurrentUser — for the satellites, never inside TIA
+    ├── SecretStore.cs        the repository tokens, encrypted, in the per-user secrets.json
     └── Variables.cs          ${NAME} references — pure, given a lookup
 </code></pre>
           <blockquote>
