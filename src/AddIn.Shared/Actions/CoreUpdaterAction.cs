@@ -1,5 +1,3 @@
-using System.IO;
-
 using AddIn.Shared.Adapters;
 
 using Core;
@@ -47,6 +45,9 @@ namespace AddIn.Shared.Actions
         /// without one. Drop the file into <c>assets\AddIn\</c> and it appears.
         /// </summary>
         public const string IconPath = "AddIn/core-updater.ico";
+
+        /// <summary>What the operator is told the satellite is called.</summary>
+        private const string Satellite = "The core updater";
 
         /// <summary>The executable for one TIA version - <c>V20</c> or <c>V21</c>.</summary>
         public static string ExecutableFor(string tiaVersion) =>
@@ -106,21 +107,11 @@ namespace AddIn.Shared.Actions
         private static void Start(
             ITiaNotifier notifier, IProcessLauncher launcher, string tiaVersion, string plc, string projectFile)
         {
-            string path = InstallPaths.Tool(ExecutableFor(tiaVersion) + ".exe");
-
-            // The expected failure, and it deserves a message naming the missing file rather
-            // than whatever the process API happens to say.
-            if (!File.Exists(path))
-            {
-                notifier.Error(Title,
-                    "\n\nThe core updater is not installed.\n\nExpected at:\n" + path);
-                return;
-            }
+            string path = SatelliteLaunch.PathOf(notifier, Title, Satellite, ExecutableFor(tiaVersion) + ".exe");
+            if (path == null) return;
 
             string error = launcher.Start(path, Arguments(plc, projectFile), null);
-
-            if (error != null)
-                notifier.Error(Title, "\n\nThe core updater could not be started.\n\n" + error);
+            SatelliteLaunch.ReportFailure(notifier, Title, Satellite, error);
         }
 
         /// <summary>

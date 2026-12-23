@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Text;
 
@@ -74,23 +73,10 @@ namespace AddIn.Shared.Actions
 
             Log said = log ?? Log.Nothing();
 
-            string path = InstallPaths.Tool(ExecutableName);
-
-            if (string.IsNullOrEmpty(path))
-            {
-                notifier.Error(Title,
-                    "\n\nThe installation folder could not be resolved.\n\n" +
-                    $"Set {InstallPaths.RootOverrideVariable} or reinstall the framework.");
-                return;
-            }
-
-            // First, and before the configuration: "not installed" is the expected failure,
-            // it deserves a message naming the missing path, and no amount of walking helps.
-            if (!File.Exists(path))
-            {
-                notifier.Error(Title, $"\n\n{ExecutableName} is not installed.\n\nExpected at:\n{path}");
-                return;
-            }
+            // First, and before the configuration: "not installed" is the expected failure, and
+            // no amount of walking helps.
+            string path = SatelliteLaunch.PathOf(notifier, Title, ExecutableName, ExecutableName);
+            if (path == null) return;
 
             ConfigLoadResult loaded = ConfigLoader.LoadFromProject(projectDirectory);
             if (!loaded.Succeeded)
@@ -138,9 +124,7 @@ namespace AddIn.Shared.Actions
                     progress => Report(notifier, said, style, projectDirectory, project, scope, startedUtc, walk, progress));
 
             string error = launcher.Start(path, CheckingNotice.Arguments(project, scope), report);
-
-            if (error != null)
-                notifier.Error(Title, $"\n\n{ExecutableName} could not be started.\n\n{error}");
+            SatelliteLaunch.ReportFailure(notifier, Title, ExecutableName, error);
         }
 
         /// <summary>

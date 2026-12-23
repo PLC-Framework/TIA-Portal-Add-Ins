@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
 
+using Core.Exports;
 using Core.Logging;
 
 using S7PlcWebserverApi;
@@ -168,7 +169,7 @@ namespace Satellite.DataBlockSnapshot.Capture
                     return;
                 }
 
-                string target = ExportFile.Unique(
+                string target = ExportPath.Unique(
                     settings.Folder, ExportFile.NameFor(settings.Address, block, started));
 
                 XlsxExporter.Write(snapshot, target);

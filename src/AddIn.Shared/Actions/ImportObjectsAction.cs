@@ -1,8 +1,5 @@
-using System.IO;
-
 using AddIn.Shared.Adapters;
 
-using Core;
 using Core.Imports;
 
 namespace AddIn.Shared.Actions
@@ -33,6 +30,9 @@ namespace AddIn.Shared.Actions
         /// without one. The icons are made elsewhere and dropped in; this names the file.
         /// </summary>
         public const string IconPath = "AddIn/import-objects.ico";
+
+        /// <summary>What the operator is told the satellite is called.</summary>
+        private const string Satellite = "The import window";
 
         /// <summary>The executable for one TIA version - <c>V20</c> or <c>V21</c>.</summary>
         public static string ExecutableFor(string tiaVersion) =>
@@ -71,30 +71,13 @@ namespace AddIn.Shared.Actions
                 return;
             }
 
-            string path = InstallPaths.Tool(ExecutableFor(tiaVersion) + ".exe");
-
-            if (string.IsNullOrEmpty(path))
-            {
-                notifier.Error(Title,
-                    "\n\nThe installation folder could not be resolved.\n\n" +
-                    "Set " + InstallPaths.RootOverrideVariable + " or reinstall the framework.");
-                return;
-            }
-
-            // The expected failure, and it deserves a message naming the missing file rather
-            // than whatever the process API happens to say.
-            if (!File.Exists(path))
-            {
-                notifier.Error(Title, "\n\nThe import window is not installed.\n\nExpected at:\n" + path);
-                return;
-            }
+            string path = SatelliteLaunch.PathOf(notifier, Title, Satellite, ExecutableFor(tiaVersion) + ".exe");
+            if (path == null) return;
 
             // Its input is redirected and closed with nothing in it, as the core updater's is:
             // the window reads nothing from it, and a pipe closed at once is one nobody waits on.
             string error = launcher.Start(path, place.ToCommandLine(), null);
-
-            if (error != null)
-                notifier.Error(Title, "\n\nThe import window could not be started.\n\n" + error);
+            SatelliteLaunch.ReportFailure(notifier, Title, Satellite, error);
         }
     }
 }
