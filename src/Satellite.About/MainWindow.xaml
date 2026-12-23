@@ -48,7 +48,7 @@
 
         <TextBlock Grid.Row="2"
                    Text="A very Platypus-like framework for designing modern PLC programs!"
-                   Foreground="#FFFFFFFF"
+                   Foreground="{StaticResource Ink}"
                    FontSize="14"
                    TextWrapping="Wrap"
                    TextAlignment="Center"
