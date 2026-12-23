@@ -13,13 +13,13 @@ using System.Windows.Input;
 
 using Core;
 using Core.Config;
+using Core.Exports;
 using Core.Logging;
 
 using S7PlcWebserverApi;
 
 using Satellite.DataBlockSnapshot.Capture;
 using Satellite.DataBlockSnapshot.Credentials;
-using Satellite.DataBlockSnapshot.Export;
 using Satellite.DataBlockSnapshot.Handoff;
 
 namespace Satellite.DataBlockSnapshot
@@ -481,7 +481,7 @@ namespace Satellite.DataBlockSnapshot
 
             // Before the read, never after: discovering the folder is unusable once the
             // values have been read means reading them all over again.
-            return ExportFile.ProblemWith(FolderBox.Text.Trim());
+            return ExportPath.ProblemWith(FolderBox.Text.Trim());
         }
 
         private double ParsedTimeout()
