@@ -58,7 +58,7 @@ if (Test-Path $user) {
         Key   = "UserData"
         Path  = $user
         What  = "your data"
-        Note  = "saved PLC credentials, your .env and your template - NOT RECOMMENDED"
+        Note  = "saved PLC credentials, your repository tokens, your .env and your template - NOT RECOMMENDED"
         Kind  = "Folder"
     }
 }
@@ -181,7 +181,7 @@ foreach ($item in $chosen) {
 # uninstaller forgot rather than something it decided.
 if (-not ($chosen | Where-Object { $_.Key -eq "UserData" }) -and (Test-Path $user)) {
     Write-Host ("`n   kept     {0}" -f $user) -ForegroundColor DarkGray
-    Write-Host "            your PLC credentials, .env and template" -ForegroundColor DarkGray
+    Write-Host "            your PLC credentials, repository tokens, .env and template" -ForegroundColor DarkGray
 }
 
 Write-Host ("`n   The configuration inside each TIA project is untouched: it belongs to the project.") -ForegroundColor DarkGray

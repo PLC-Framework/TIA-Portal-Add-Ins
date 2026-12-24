@@ -139,7 +139,7 @@ Right-click a project in the tree: there should be a **Config. Editor** entry.
 
 Run **uninstall.cmd**. It asks what to remove and only lists what it actually finds.
 
-Your saved PLC credentials, your .env and your template live in
+Your saved PLC credentials, your repository tokens, your .env and your template live in
 %LOCALAPPDATA%\PLC-Framework and are kept unless you ask for them to go. The configuration
 inside each TIA project is never touched: it belongs to the project.
 
