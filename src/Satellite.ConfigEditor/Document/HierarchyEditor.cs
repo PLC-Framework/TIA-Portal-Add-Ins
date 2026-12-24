@@ -14,7 +14,7 @@ namespace Satellite.ConfigEditor.Document
     /// </summary>
     public sealed class HierarchyEditor
     {
-        public const string Path = "projectConfig.hierarchy";
+        public const string Path = "hierarchy";
         public const string Units = "softwareUnits";
 
         /// <summary>The four lists at the top level.</summary>

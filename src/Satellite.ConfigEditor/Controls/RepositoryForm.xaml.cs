@@ -78,7 +78,7 @@ namespace Satellite.ConfigEditor.Controls
             ShowFields();
         }
 
-        /// <summary>Raised after an edit, with <see cref="Section"/> and <see cref="Token"/> already up to date.</summary>
+        /// <summary>Raised after an edit, with <see cref="RepositorySection"/> and <see cref="Token"/> already up to date.</summary>
         public event EventHandler Changed;
 
         /// <summary>The name this section's token is stored under, such as <c>CORE_REPO_TOKEN</c>.</summary>
@@ -95,7 +95,7 @@ namespace Satellite.ConfigEditor.Controls
         /// repository. The object survives choosing "none", so choosing a source again brings
         /// everything back until the window closes.
         /// </summary>
-        public JObject Section => Source == NoRepository ? null : _section;
+        public JObject RepositorySection => Source == NoRepository ? null : _section;
 
         /// <summary>What the token field holds. A secret: not for a message or the log.</summary>
         public string Token => TokenReveal.IsChecked == true ? TokenPlain.Text : TokenBox.Password;

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 using Core;
@@ -63,7 +64,10 @@ namespace Satellite.ConfigEditor.Document
                     return null;
                 }
 
-                return new ConfigDocument(JObject.Parse(text), path);
+                JObject root = JObject.Parse(text);
+
+                error = VersionProblem(root, path);
+                return error == null ? new ConfigDocument(root, path) : null;
             }
             catch (JsonReaderException exception)
             {
@@ -86,11 +90,30 @@ namespace Satellite.ConfigEditor.Document
         public static ConfigDocument FromTemplate(string path, TemplateSource source, out string note)
         {
             JObject template = ConfigTemplate.Load(source, out note);
-            return template == null ? null : new ConfigDocument(template, path);
+            if (template == null) return null;
+
+            string problem = VersionProblem(template, ConfigTemplate.Path);
+            if (problem == null) return new ConfigDocument(template, path);
+
+            // Only the user template can be of another version, and only by hand can it go: it
+            // may hold something worth copying first.
+            note = problem + " Delete it, and creating from the system template leaves a new copy there.";
+            return null;
         }
 
         /// <summary>
-        /// A value by document path: <c>metadata.coreSource</c>. Null when any step of the
+        /// Core's answer on the version, asked of the tree. A file of another version is not
+        /// opened at all: every field it shares with this one is somewhere else in it, so the
+        /// form would show it as empty and the next save would write that.
+        /// </summary>
+        private static string VersionProblem(JObject root, string path)
+        {
+            JToken version = root["version"];
+            return ConfigLoader.VersionProblem(version is JValue plain ? plain.Value : version, path);
+        }
+
+        /// <summary>
+        /// A value by document path: <c>metadata.author</c>. Null when any step of the
         /// path is missing, which the caller reads as "not set".
         /// </summary>
         public string Get(string path)
@@ -107,9 +130,8 @@ namespace Satellite.ConfigEditor.Document
         /// without meaning anything different.
         ///
         /// **Removing never creates.** The form writes every field back on each change, so
-        /// creating the parents of an empty value used to plant an empty repository section
-        /// in a file that had none - and then a token reference inside it, because the
-        /// section now existed.
+        /// creating the parents of an empty value would plant an empty section in a file that
+        /// had none.
         /// </summary>
         public void Set(string path, string value)
         {
@@ -124,26 +146,39 @@ namespace Satellite.ConfigEditor.Document
             else parent[leaf] = value;
         }
 
-        /// <summary>
-        /// Writes an empty string, where <see cref="Set"/> would remove the key - and creates
-        /// nothing on the way, for the reason `Set` creates nothing when removing. For the one
-        /// case where the key's presence is the point: an emptied field whose key, gone, would
-        /// let another one take its place unseen.
-        /// </summary>
-        public void SetEmpty(string path)
-        {
-            JObject parent = ParentOf(path, create: false);
-            if (parent != null) parent[Leaf(path)] = string.Empty;
-        }
+        // The order the root is written in, for a section that was not in the file.
+        private static readonly string[] RootOrder = { "version", "metadata", "coreRepo", "templateRepo" };
 
         /// <summary>
-        /// Writes an explicit JSON null, creating the objects on the way. For a key whose
-        /// null is a decision rather than an absence - <c>metadata.coreSource</c>, where it
-        /// means "no repository" - so a reader sees it was chosen, not forgotten.
+        /// Puts a repository section in the document, or takes it out when it is null. The
+        /// object itself goes in, not a copy, so later edits to it are edits to the document.
         /// </summary>
-        public void SetNull(string path)
+        public void SetSection(string key, JObject section)
         {
-            ParentOf(path, create: true)[Leaf(path)] = JValue.CreateNull();
+            JProperty present = _root.Property(key);
+
+            if (section == null)
+            {
+                if (present == null) return;
+
+                // Emptied first: an object still inside a removed property counts as owned, and
+                // putting it back would insert a copy the form knows nothing about.
+                present.Value = JValue.CreateNull();
+                present.Remove();
+                return;
+            }
+
+            if (present != null)
+            {
+                if (!ReferenceEquals(present.Value, section)) present.Value = section;
+                return;
+            }
+
+            JProperty previous = RootOrder.TakeWhile(name => name != key).Reverse()
+                .Select(name => _root.Property(name)).FirstOrDefault(property => property != null);
+
+            if (previous == null) _root.AddFirst(new JProperty(key, section));
+            else previous.AddAfterSelf(new JProperty(key, section));
         }
 
         private JObject ParentOf(string path, bool create)
@@ -177,26 +212,6 @@ namespace Satellite.ConfigEditor.Document
 
         /// <summary>True when the section exists at all.</summary>
         public bool Has(string path) => _root.SelectToken(path) != null;
-
-        /// <summary>
-        /// Moves a value off a key's former name, inside the object at <paramref name="objectPath"/>.
-        ///
-        /// **The property is replaced where it stands**, so it keeps its place among its
-        /// siblings - `CodingStyleEditor` does the same for `rules`, for the same reason: this
-        /// file is read by hand, and a key that jumped to the end would look like an edit
-        /// nobody made. Nothing happens when the former name is absent, and **nothing when both
-        /// are there**: Core reports that, and which of the two the author meant is not for
-        /// the editor to decide in silence.
-        /// </summary>
-        public void RenameKey(string objectPath, string from, string to)
-        {
-            JObject parent = _root.SelectToken(objectPath) as JObject;
-            JProperty former = parent?.Property(from);
-
-            if (former == null || parent.Property(to) != null) return;
-
-            former.Replace(new JProperty(to, former.Value.DeepClone()));
-        }
 
         /// <summary>
         /// A list inside the document, created on the way if asked for.

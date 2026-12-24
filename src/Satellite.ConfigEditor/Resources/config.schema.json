@@ -6,8 +6,10 @@
 
   "type": "object",
   "required": [
+    "version",
     "metadata",
-    "projectConfig"
+    "hierarchy",
+    "codingStyle"
   ],
 
   "properties": {
@@ -15,96 +17,34 @@
       "type": "string",
       "description": "Points at this file, which is what makes an editor validate while you type."
     },
+    "version": {
+      "const": 2,
+      "description": "The schema this file follows. The Add-In, the satellites and the editor refuse a file with any other value, or with none."
+    },
     "metadata": {
       "$ref": "#/definitions/metadata"
     },
-    "coreRemoteRepositoryConfig": {
-      "type": "object",
-      "description": "The hosted repository holding the core. Validated only when coreSource is remote; kept but ignored otherwise, as Core ignores it."
+    "coreRepo": {
+      "$ref": "#/definitions/repository",
+      "description": "Where the core library comes from. Leave the section out if the project uses none."
     },
-    "coreLocalRepositoryConfig": {
-      "type": "object",
-      "description": "A core on this machine or a mapped drive. Validated only when coreSource is local; kept but ignored otherwise, as Core ignores it."
+    "templateRepo": {
+      "$ref": "#/definitions/repository",
+      "description": "Where the block templates come from. Leave the section out if the project uses none."
     },
-    "projectConfig": {
-      "$ref": "#/definitions/projectConfig"
+    "hierarchy": {
+      "$ref": "#/definitions/hierarchy"
+    },
+    "codingStyle": {
+      "$ref": "#/definitions/codingStyle"
     }
   },
-
-  "allOf": [
-    {
-      "if": {
-        "required": [
-          "metadata"
-        ],
-        "properties": {
-          "metadata": {
-            "required": [
-              "coreSource"
-            ],
-            "properties": {
-              "coreSource": {
-                "const": "remote"
-              }
-            }
-          }
-        }
-      },
-      "then": {
-        "required": [
-          "coreRemoteRepositoryConfig"
-        ],
-        "properties": {
-          "coreRemoteRepositoryConfig": {
-            "$ref": "#/definitions/remoteRepository"
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "required": [
-          "metadata"
-        ],
-        "properties": {
-          "metadata": {
-            "required": [
-              "coreSource"
-            ],
-            "properties": {
-              "coreSource": {
-                "const": "local"
-              }
-            }
-          }
-        }
-      },
-      "then": {
-        "required": [
-          "coreLocalRepositoryConfig"
-        ],
-        "properties": {
-          "coreLocalRepositoryConfig": {
-            "$ref": "#/definitions/localRepository"
-          }
-        }
-      }
-    }
-  ],
 
   "definitions": {
     "metadata": {
       "type": "object",
-      "description": "Holds coreSource, which decides the rest of the file.",
+      "description": "Who wrote this configuration, and its own version.",
       "properties": {
-        "coreSource": {
-          "enum": [
-            "local",
-            "remote",
-            null
-          ],
-          "description": "Which repository section this configuration uses, and therefore which one is required. null - or no key at all - means no repository: only the actions that read a core need one. Neither unused section is validated."
-        },
         "version": {
           "type": "string",
           "pattern": "^v\\d{1,2}(\\.\\d{1,2}){1,3}$",
@@ -121,150 +61,141 @@
       }
     },
 
-    "remoteRepository": {
-      "type": "object",
-      "description": "The hosted repository holding the core. Required and validated when coreSource is remote, ignored otherwise.",
+    "repository": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "One repository. source decides which of the other fields are required; the ones that belong to the other source are kept and ignored.",
       "required": [
-        "apiUrl",
-        "owner",
-        "repository",
-        "branch",
+        "source",
+        "folder",
         "dependencyFile"
       ],
       "allOf": [
         {
-          "$ref": "#/definitions/coreFolderRequired"
+          "if": {
+            "type": "object",
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "const": "local"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "repositoryPath"
+            ],
+            "properties": {
+              "repositoryPath": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "const": "github"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "apiUrl",
+              "owner",
+              "repository",
+              "branch"
+            ],
+            "properties": {
+              "apiUrl": {
+                "type": "string",
+                "pattern": "^https://"
+              },
+              "owner": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "repository": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "branch": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          }
         }
       ],
       "properties": {
-        "provider": {
+        "source": {
           "enum": [
+            "local",
             "github"
           ],
-          "description": "Which host's API to speak. Absent means github, which is what every configuration written before this key existed says by omission. It is here rather than in coreSource because that one answers a different question: a folder on this machine, or a repository over a wire."
+          "description": "Where the repository is: a folder on this machine, or the service that hosts it."
+        },
+        "repositoryPath": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The repository's root folder on this machine. Required when source is local. That it exists is environmental, and checked separately."
         },
         "apiUrl": {
-          "type": "string",
-          "pattern": "^https://",
-          "description": "The provider's API endpoint, absolute and https only: https://api.github.com/ for github.com, or a self-hosted instance's own."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The service's API endpoint, absolute and https only: https://api.github.com/ for github.com, or a self-hosted instance's own. Required when source is github."
         },
         "owner": {
-          "type": "string",
-          "pattern": "\\S",
-          "description": "Repository owner."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Repository owner. Required when source is github."
         },
         "repository": {
-          "type": "string",
-          "pattern": "\\S",
-          "description": "Repository name."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Repository name. Required when source is github."
         },
         "branch": {
-          "type": "string",
-          "pattern": "\\S",
-          "description": "Branch to read from. The template ships main."
-        },
-        "coreFolder": {
-          "$ref": "#/definitions/coreFolder"
-        },
-        "folder": {
-          "$ref": "#/definitions/legacyFolder"
-        },
-        "templateFolder": {
-          "$ref": "#/definitions/templateFolder"
-        },
-        "dependencyFile": {
-          "type": "string",
-          "pattern": "\\S",
-          "description": "Dependency graph file name, today core.json."
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Branch to read from. Required when source is github."
         },
         "token": {
-          "type": "string",
-          "description": "Always a ${VARIABLE} reference and never the secret - ${REPO_TOKEN} for github: this file lives in a TIA project and TIA projects are under version control, so the value goes to the per-user .env instead. Nothing in the framework knows the variable's name, so a second provider names its own. Absent or empty means a public repository."
-        }
-      }
-    },
-
-    "localRepository": {
-      "type": "object",
-      "description": "A core on this machine or a mapped drive. Required and validated when coreSource is local, ignored otherwise.",
-      "required": [
-        "repository",
-        "dependencyFile"
-      ],
-      "allOf": [
-        {
-          "$ref": "#/definitions/coreFolderRequired"
-        }
-      ],
-      "properties": {
-        "repository": {
-          "type": "string",
-          "pattern": "\\S",
-          "description": "Local path to the repository. That it exists is environmental, and checked separately: a configuration is not wrong because a drive is not mapped here."
-        },
-        "coreFolder": {
-          "$ref": "#/definitions/coreFolder"
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A ${VARIABLE} reference and never the token itself, because this file lives in a TIA project and TIA projects are under version control. The editor writes ${CORE_REPO_TOKEN} or ${TEMPLATE_REPO_TOKEN} and stores the token encrypted for the Windows user. Absent or empty means a public repository."
         },
         "folder": {
-          "$ref": "#/definitions/legacyFolder"
-        },
-        "templateFolder": {
-          "$ref": "#/definitions/templateFolder"
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Path inside the repository, with forward slashes: plc/s7-1x00/core."
         },
         "dependencyFile": {
           "type": "string",
           "pattern": "\\S",
-          "description": "Dependency graph file name, today core.json."
-        }
-      }
-    },
-
-    "coreFolderRequired": {
-      "description": "The core's path is required under either name, coreFolder or the folder it was called until 2026-09-30. Carrying both is what Core's validator reports: the schema has to accept either, so it cannot object to the pair.",
-      "anyOf": [
-        {
-          "required": [
-            "coreFolder"
-          ]
-        },
-        {
-          "required": [
-            "folder"
-          ]
-        }
-      ]
-    },
-
-    "coreFolder": {
-      "type": "string",
-      "pattern": "\\S",
-      "description": "Path inside the repository down to the core, with forward slashes: plc/s7-1x00/core."
-    },
-
-    "legacyFolder": {
-      "type": "string",
-      "pattern": "\\S",
-      "description": "The former name of coreFolder, still read so that a configuration already living in a TIA project keeps working. The editor renames it the first time it opens the file, so a document migrates on its next save."
-    },
-
-    "templateFolder": {
-      "type": "string",
-      "description": "Optional. Path inside the repository down to the templates a block can be generated from, such as plc/s7-1x00/template. Absent or empty means this repository offers none - so it is not held to the pattern the required paths carry, which would underline an empty value Core reads as no templates. On a local repository, that it exists is environmental, like the repository's own path."
-    },
-
-    "projectConfig": {
-      "type": "object",
-      "description": "What the Add-In applies to the TIA project.",
-      "required": [
-        "hierarchy",
-        "codingStyle"
-      ],
-      "properties": {
-        "hierarchy": {
-          "$ref": "#/definitions/hierarchy"
-        },
-        "codingStyle": {
-          "$ref": "#/definitions/codingStyle"
+          "description": "The index file inside that folder: core.json for the core, template.json for the templates."
         }
       }
     },
@@ -352,23 +283,12 @@
       "type": "object",
       "description": "Naming rules, and which TIA object types are held to them. Same rule as the hierarchy: every list of type objects is required and may be empty. The rule catalogue is split in two because the two kinds are referenced from different places and never stand in for one another - but their ids are unique across both, so an id in a report names exactly one rule.",
       "required": [
+        "objectRules",
         "blocks",
         "technologyObjects",
         "tagTables",
         "types",
         "alarmTextLists"
-      ],
-      "anyOf": [
-        {
-          "required": [
-            "objectRules"
-          ]
-        },
-        {
-          "required": [
-            "rules"
-          ]
-        }
       ],
       "properties": {
         "objectRules": {
@@ -383,13 +303,6 @@
           "description": "Rules for the names of what lives inside an object: interface members, tags, constants. Optional, so a configuration written before the catalogue was split stays valid. Referenced only from an object rule's interface.",
           "items": {
             "$ref": "#/definitions/interfaceRule"
-          }
-        },
-        "rules": {
-          "type": "array",
-          "description": "The former name of objectRules, still read so that a configuration already living in a TIA project keeps working. The editor writes the current name, so a document migrates the first time somebody saves it. Carrying both keys is what Core's validator reports.",
-          "items": {
-            "$ref": "#/definitions/objectRule"
           }
         },
         "blocks": {
