@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>15</td><td>2026-12-24</td><td>Version 2 of <code>config.json</code>, mandatory and with no conversion from the first: <code>coreRepo</code> and <code>templateRepo</code> are separate sections, each with its <code>source</code>, and <code>hierarchy</code> and <code>codingStyle</code> are at the root. The repository tokens are kept encrypted in <code>secrets.json</code>, one per repository, and are no longer read from the <code>.env</code>.</td></tr>
               <tr><td>14</td><td>2026-12-23</td><td>The coding-style report says why when what TIA Portal sent could not be read, in the window and in its log, instead of saying that the check did not finish; a folder that will not open is recorded in the log too.</td></tr>
               <tr><td>13</td><td>2026-12-23</td><td>The core updater says when the installation folder could not be resolved, as the other satellites do, instead of reporting itself missing from an empty path.</td></tr>
               <tr><td>12</td><td>2026-12-23</td><td>The text of the About window is drawn in the theme's <code>Ink</code> instead of pure white; the logo and the configuration editor's "compiles" and "does not match" take their colours from <code>Theme.xaml</code> by name, and look the same.</td></tr>
@@ -170,7 +171,7 @@
    [4] the Add-In for TIA V21    ...\Portal V21\UserAddIns\...
 </code></pre>
           <p><strong>It looks in both Add-In folders for each version</strong>, not only the one the installer uses, because a package put in the other one by hand would otherwise stay loaded after an uninstall that reported success.</p>
-          <p><strong>[2] is marked not recommended for a reason</strong>: it holds your saved PLC credentials, your <code>.env</code> with the GitHub token, and your customised template. Nothing reinstalls those. Whatever you leave, it says so afterwards rather than leaving you to wonder.</p>
+          <p><strong>[2] is marked not recommended for a reason</strong>: it holds your saved PLC credentials, your repository tokens, your <code>.env</code>, and your customised template. Nothing reinstalls those. Whatever you leave, it says so afterwards rather than leaving you to wonder.</p>
           <p><strong><code>.plc-framework\</code> inside each TIA project is never touched</strong>, by any option. That is the project's configuration and it belongs to the project.</p>
           <p>By hand, it is: delete the <code>.addin</code> from whichever Add-In folder it is in, and delete <code>C:\Program Files\PLC-Framework\</code>.</p>
           <h3 id="en-getting-started-when-it-does-not-appear">When it does not appear</h3>
@@ -210,6 +211,67 @@
           </tbody>
           </table>
           <p>"Required" is scoped <strong>per concern</strong>, not per document: an action reads only its own section and validates only that, while the editor runs the whole set before saving.</p>
+          <h4 id="en-configuration-the-root-of-the-file">The root of the file</h4>
+          <pre><code class="language-jsonc">{
+  &quot;$schema&quot;: &quot;./config.schema.json&quot;,
+  &quot;version&quot;: 2,
+  &quot;metadata&quot;: { … },
+  &quot;coreRepo&quot;: { … },
+  &quot;templateRepo&quot;: { … },
+  &quot;hierarchy&quot;: { … },
+  &quot;codingStyle&quot;: { … }
+}
+</code></pre>
+          <table>
+          <thead>
+          <tr>
+          <th>Field</th>
+          <th>Required</th>
+          <th>Type</th>
+          <th>Description</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr>
+          <td><code>version</code></td>
+          <td><strong>Yes</strong></td>
+          <td>integer</td>
+          <td>The schema the file follows: the whole number <code>2</code>. See below</td>
+          </tr>
+          <tr>
+          <td><code>metadata</code></td>
+          <td><strong>Yes</strong></td>
+          <td>object</td>
+          <td>Who wrote the file, and its own version</td>
+          </tr>
+          <tr>
+          <td><code>coreRepo</code></td>
+          <td>No</td>
+          <td>object</td>
+          <td>Where the core library comes from. <strong>No section means the project uses no core</strong></td>
+          </tr>
+          <tr>
+          <td><code>templateRepo</code></td>
+          <td>No</td>
+          <td>object</td>
+          <td>Where the block templates come from. <strong>No section means the project uses none</strong></td>
+          </tr>
+          <tr>
+          <td><code>hierarchy</code></td>
+          <td><strong>Yes</strong></td>
+          <td>object</td>
+          <td>The folder tree to create</td>
+          </tr>
+          <tr>
+          <td><code>codingStyle</code></td>
+          <td><strong>Yes</strong></td>
+          <td>object</td>
+          <td>Naming rules, and which objects they apply to</td>
+          </tr>
+          </tbody>
+          </table>
+          <p><strong><code>version</code> is asked before anything else, and a file with any other value, or with none, is refused.</strong> The Add-In, the satellites and the configuration editor say so in the same words: <em>"'…\config.json' cannot be used: this framework needs "version": 2 at the root of the file, and it has none."</em> Read under the wrong schema, a file would lose whole sections without a word, and one with no <code>coreRepo</code> would pass for a project that uses no core. <code>"2"</code> and <code>2.0</code> are refused too.</p>
+          <p><strong>There is no conversion from the first schema</strong> (2026-12-23), which had no <code>version</code>: such a file is changed by hand, or created again from the system template. It is not to be confused with <code>metadata.version</code>, which is the version of the configuration itself and belongs to whoever writes it.</p>
           <h4 id="en-configuration-metadata"><code>metadata</code></h4>
           <table>
           <thead>
@@ -225,13 +287,7 @@
           <td><code>metadata</code></td>
           <td><strong>Yes</strong></td>
           <td>object</td>
-          <td>Holds <code>coreSource</code>, which decides the rest of the file</td>
-          </tr>
-          <tr>
-          <td><code>metadata.coreSource</code></td>
-          <td>No</td>
-          <td>string or null</td>
-          <td>Closed set: <code>local</code> | <code>remote</code> | <code>null</code>. Selects which repository section is required; <code>null</code>, or no key at all, means <strong>no repository</strong>, and neither section is required or validated</td>
+          <td>Who wrote the file. Nothing in it decides how the rest is read</td>
           </tr>
           <tr>
           <td><code>metadata.version</code></td>
@@ -253,8 +309,8 @@
           </tr>
           </tbody>
           </table>
-          <p><strong>A repository is optional, and that was a correction</strong> (2026-09-13). <code>coreSource</code> was required and <code>local</code> or <code>remote</code>, so every project had to name a core — and fill in a path nobody read — although only actions that read a core need one, and none exists yet. <code>null</code> is the answer for a project that uses none. <strong>Absent and <code>null</code> mean the same</strong>: the serializer hands both to <code>Core</code> as null, so <code>Core</code> cannot tell them apart, and a schema that demanded the key would disagree with a validator that could not. <code>Satellite.ConfigEditor</code> writes the explicit <code>null</code> anyway, so a reader sees a decision rather than an omission, and the template ships with it. An empty string is <strong>not</strong> null — it is a value outside the set, and reading it as "no repository" would turn a half-typed word into a decision.</p>
-          <h4 id="en-configuration-coreremoterepositoryconfig--required-only-when-coresource--remote"><code>coreRemoteRepositoryConfig</code> — required only when <code>coreSource = remote</code></h4>
+          <h4 id="en-configuration-corerepo-and-templaterepo"><code>coreRepo</code> and <code>templateRepo</code></h4>
+          <p>Two sections with the same fields and the same rules, each read on its own: the core can come from GitHub and the templates from a folder, or from two different repositories with a token each. No application reads the templates yet.</p>
           <table>
           <thead>
           <tr>
@@ -266,136 +322,65 @@
           </thead>
           <tbody>
           <tr>
-          <td><code>provider</code></td>
-          <td>No</td>
+          <td><code>source</code></td>
+          <td><strong>Yes</strong></td>
           <td>string</td>
-          <td>Closed set: <code>github</code>. <strong>Absent means <code>github</code></strong> — which is what every file written before this key existed says by omission</td>
+          <td>Closed set: <code>local</code>, a folder on this machine, or <code>github</code>. It decides which of the other fields are required</td>
+          </tr>
+          <tr>
+          <td><code>repositoryPath</code></td>
+          <td><code>local</code></td>
+          <td>string</td>
+          <td>The repository's root folder on this machine. That it exists is <em>environmental</em>, checked separately</td>
           </tr>
           <tr>
           <td><code>apiUrl</code></td>
-          <td><strong>Yes</strong></td>
+          <td><code>github</code></td>
           <td>string</td>
-          <td>The provider's API endpoint. Must be an absolute <code>https</code> URI — <code>https://api.github.com/</code>, or a self-hosted instance's own</td>
+          <td>The API endpoint. Must be an absolute <code>https</code> URI — <code>https://api.github.com/</code>, or a self-hosted instance's own</td>
           </tr>
           <tr>
           <td><code>owner</code></td>
-          <td><strong>Yes</strong></td>
+          <td><code>github</code></td>
           <td>string</td>
           <td>Repository owner</td>
           </tr>
           <tr>
           <td><code>repository</code></td>
-          <td><strong>Yes</strong></td>
+          <td><code>github</code></td>
           <td>string</td>
           <td>Repository name</td>
           </tr>
           <tr>
           <td><code>branch</code></td>
-          <td><strong>Yes</strong></td>
+          <td><code>github</code></td>
           <td>string</td>
-          <td>Branch. The template ships <code>main</code>; empty is an error</td>
-          </tr>
-          <tr>
-          <td><code>coreFolder</code></td>
-          <td><strong>Yes</strong></td>
-          <td>string</td>
-          <td>Path inside the repository down to the core, <code>plc/s7-1x00/core</code>. <strong><code>folder</code> is its former name, still read</strong> — see below</td>
-          </tr>
-          <tr>
-          <td><code>templateFolder</code></td>
-          <td>No</td>
-          <td>string</td>
-          <td>Path inside the repository down to the templates a block can be generated from, <code>plc/s7-1x00/template</code>. Absent or empty means this repository offers none</td>
-          </tr>
-          <tr>
-          <td><code>dependencyFile</code></td>
-          <td><strong>Yes</strong></td>
-          <td>string</td>
-          <td>Dependency graph file name, today <code>core.json</code></td>
+          <td>Branch to read</td>
           </tr>
           <tr>
           <td><code>token</code></td>
           <td>No</td>
           <td>string</td>
-          <td><strong>Always a <code>${VARIABLE}</code> reference and never the secret</strong> — <code>${REPO_TOKEN}</code> for <code>github</code>; see below. Absent or empty means a public repository</td>
+          <td><strong>Always a <code>${VARIABLE}</code> reference and never the secret</strong>: <code>${CORE_REPO_TOKEN}</code> or <code>${TEMPLATE_REPO_TOKEN}</code>, see below. Absent or empty means a public repository</td>
           </tr>
-          </tbody>
-          </table>
-          <p><strong><code>provider</code> is a separate key rather than a wider <code>coreSource</code>, and that was the choice</strong> (2026-09-22). Extending the closed set to <code>github | gitlab</code> would have broken every <code>config.json</code> already saying <code>remote</code>, and it would have mixed two questions: <code>coreSource</code> answers <em>a folder on this machine or a repository over a wire</em>, <code>provider</code> answers <em>whose API</em>. Absent reads as <code>github</code> because that is what a file written before the key existed says by omission, and those files must go on working — so the reading is "the only provider there was", not "nobody decided". An empty string is <strong>not</strong> absent: it is a value outside the set, reported like any other, for the reason <code>coreSource</code> records.</p>
-          <p><strong>Nothing in the framework knows the token's variable name.</strong> <code>config.json</code> names it and the per-user <code>.env</code> answers it, so a second provider writes <code>${GITLAB_TOKEN}</code> and no code changes. Today <code>github</code> is the only value <code>Core</code> accepts; a configuration naming another is refused by the validator, by the schema, and again by <code>PlcCoreRefresh</code> before it reaches a client — which would otherwise read owner and repository off it and talk to the wrong host, the one failure that would look like an empty core.</p>
-          <h4 id="en-configuration-corelocalrepositoryconfig--required-only-when-coresource--local"><code>coreLocalRepositoryConfig</code> — required only when <code>coreSource = local</code></h4>
-          <table>
-          <thead>
           <tr>
-          <th>Field</th>
-          <th>Required</th>
-          <th>Type</th>
-          <th>Description</th>
-          </tr>
-          </thead>
-          <tbody>
-          <tr>
-          <td><code>repository</code></td>
+          <td><code>folder</code></td>
           <td><strong>Yes</strong></td>
           <td>string</td>
-          <td>Local path. That it exists on disk is <em>environmental</em>, checked separately</td>
-          </tr>
-          <tr>
-          <td><code>coreFolder</code></td>
-          <td><strong>Yes</strong></td>
-          <td>string</td>
-          <td>Path inside the repository down to the core. <strong><code>folder</code> is its former name, still read</strong></td>
-          </tr>
-          <tr>
-          <td><code>templateFolder</code></td>
-          <td>No</td>
-          <td>string</td>
-          <td>Path inside the repository down to the templates. Absent or empty means none; that it exists is environmental, and a warning</td>
+          <td>Path inside the repository, with forward slashes: <code>plc/s7-1x00/core</code>, <code>plc/s7-1x00/template</code></td>
           </tr>
           <tr>
           <td><code>dependencyFile</code></td>
           <td><strong>Yes</strong></td>
           <td>string</td>
-          <td>Dependency graph file name</td>
+          <td>The index file inside that folder: <code>core.json</code> for the core, <code>template.json</code> for the templates</td>
           </tr>
           </tbody>
           </table>
-          <h4 id="en-configuration-corefolder-and-templatefolder--2026-09-30"><code>coreFolder</code> and <code>templateFolder</code> — 2026-09-30</h4>
-          <p><strong>The templates live in the core's repository, so their folder is a key of the repository section rather than a section of its own.</strong> They call the core's blocks and are kept beside them — <code>plc/s7-1x00/core</code> and <code>plc/s7-1x00/template</code> in the same repository — so the <code>coreSource</code> that picks where the core comes from picks where the templates come from, and a project that names no core has no templates. <strong>It is optional on both sides</strong>: blank means the repository offers none, which is every configuration written before the key existed, so neither validator nor the schema has anything to say about an empty one — the schema deliberately does not hold it to the <code>\S</code> pattern the required paths carry. On a local repository, a folder that is not there is an environmental warning like the repository's own path; on a remote one nothing is looked for until somebody asks for the templates, since that is the network.</p>
-          <p><strong><code>folder</code> became <code>coreFolder</code> the same day, because a bare "folder" stopped saying which of the two it meant.</strong> It is the first key renamed in a repository section, and it follows the migration <code>rules</code> → <code>objectRules</code> already set: <strong>the former name is still read</strong>, so a <code>config.json</code> already sitting in a TIA project keeps working; <strong><code>Satellite.ConfigEditor</code> renames it in place the first time it opens the file</strong>, so it migrates on the next save and keeps its position among its siblings; and <strong>a section carrying both is an error</strong>, reported at <code>folder</code>, rather than a guess at which the author meant. With neither, the problem names <code>coreFolder</code>. The editor shows it as <strong>Core folder</strong>, with <strong>Template folder</strong> under it — and <strong>emptying it while <code>folder</code> is still there writes <code>"coreFolder": ""</code> rather than removing the key</strong>, so the pair stays reported and <code>Save</code> stays off until <code>folder</code> is taken out by hand; removing it would have let the hidden <code>folder</code> stand in for a box showing nothing.</p>
-          <p><strong>One limit, and it is the one <code>coreSource</code> already has</strong>: <code>Core</code> cannot tell a key written as <code>null</code> from a key that is absent, so <code>{"coreFolder": "x", "folder": null}</code> is one key to <code>Core</code> and two to the schema, which refuses the <code>null</code>. Nothing here writes <code>null</code> into either key, so only a hand edit meets it — and the schema says so while it is being typed.</p>
-          <h4 id="en-configuration-projectconfig"><code>projectConfig</code></h4>
-          <table>
-          <thead>
-          <tr>
-          <th>Field</th>
-          <th>Required</th>
-          <th>Type</th>
-          <th>Description</th>
-          </tr>
-          </thead>
-          <tbody>
-          <tr>
-          <td><code>projectConfig</code></td>
-          <td><strong>Yes</strong></td>
-          <td>object</td>
-          <td>What the Add-In applies to the TIA project</td>
-          </tr>
-          <tr>
-          <td><code>projectConfig.hierarchy</code></td>
-          <td><strong>Yes</strong></td>
-          <td>object</td>
-          <td>The folder tree to create</td>
-          </tr>
-          <tr>
-          <td><code>projectConfig.codingStyle</code></td>
-          <td><strong>Yes</strong></td>
-          <td>object</td>
-          <td>Naming rules, and which objects they apply to</td>
-          </tr>
-          </tbody>
-          </table>
-          <h4 id="en-configuration-projectconfighierarchy"><code>projectConfig.hierarchy</code></h4>
+          <p><strong>A repository is optional, and leaving its section out is how a project says so.</strong> Only the actions that read a core need one, and a project that runs none of them should not have to invent a path to satisfy a validator. A section that is there must say where the repository is: with no <code>source</code>, or with one outside the set, it is an error and not "no repository". A section written as <code>null</code> reads as absent, because the serializer hands both to <code>Core</code> as null.</p>
+          <p><strong><code>source</code> names the service and not just "remote"</strong>, so another one is a new value of the set and not a second key. Today <code>github</code> is the only one this framework speaks to; any other is refused by the validator and by the schema before a client could read owner and repository off it and talk to the wrong host.</p>
+          <p><strong>The fields of the source that is not chosen are kept and ignored</strong>, so a project can switch between a local clone and GitHub without typing either again.</p>
+          <h4 id="en-configuration-hierarchy"><code>hierarchy</code></h4>
           <p>Every list is <strong>required but may be empty</strong>. <code>[]</code> says "this concern has no folders"; a missing key says nothing at all, and the difference is worth keeping.</p>
           <table>
           <thead>
@@ -483,7 +468,7 @@
           </tr>
           </tbody>
           </table>
-          <h4 id="en-configuration-projectconfigcodingstyle"><code>projectConfig.codingStyle</code></h4>
+          <h4 id="en-configuration-codingstyle"><code>codingStyle</code></h4>
           <p>Same rule as the hierarchy: required, possibly empty.</p>
           <table>
           <thead>
@@ -506,12 +491,6 @@
           <td>No</td>
           <td>array of <code>Rule</code></td>
           <td>Rules for the names of what lives inside an object: interface members, tags, constants. Referenced only from an object rule's <code>interface</code></td>
-          </tr>
-          <tr>
-          <td><code>rules</code></td>
-          <td>—</td>
-          <td>array of <code>Rule</code></td>
-          <td><strong>The former name of <code>objectRules</code></strong>, still read. See below</td>
           </tr>
           <tr>
           <td><code>blocks</code></td>
@@ -546,8 +525,7 @@
           </tbody>
           </table>
           <p><strong>The catalogue is split in two because the two kinds of rule are referenced from different places and can never stand in for one another.</strong> An object rule names a TIA object and is reached from a type's <code>implements</code>; an interface rule names what lives inside one and is reached only from an object rule's <code>interface</code>. Ids are unique across both anyway, so that an id in a report identifies exactly one rule.</p>
-          <p><strong><code>rules</code> is the name <code>objectRules</code> used to have, and reading it is not politeness — it is the first migration this format has needed.</strong> A <code>config.json</code> already sitting in a TIA project carries the old key, and a released Add-In has to keep working with it: a document with <code>rules</code> alone is valid, and <code>Satellite.ConfigEditor</code> renames the key in place the first time it opens the file, so it migrates on the next save without the user learning that anything was renamed. A document carrying <strong>both</strong> keys is an error rather than a guess — which of the two the author meant is not something to decide silently.</p>
-          <p><code>interfaceRules</code> is optional for the same reason: a configuration written before the split has none, and reporting it as broken on a machine that merely opened it would be wrong.</p>
+          <p><code>interfaceRules</code> is optional: a project may name its objects and say nothing of what is inside them.</p>
           <h4 id="en-configuration-rule"><code>Rule</code></h4>
           <table>
           <thead>
@@ -643,25 +621,23 @@
           <p><strong>The steps and transitions of a GRAPH block are not in those rules, and must not be.</strong> TIA writes the members, but their names come from the GRAPH editor, where the engineer types them — which is exactly what <code>sequence_variable</code> and <code>transition_variable</code> exist to check. <a href="#en-s7-exports">S7 export files</a> shows how they sit in the file, and why the <code>Informative</code> attribute cannot be used to tell the two kinds apart.</p>
           <p><strong>A tag table's tags and its user constants are named apart on purpose.</strong> They are two different things that answer to different rules — an enumeration's constants are shouted in upper case while its tags are not — and one section covering both could not say so.</p>
           <h4 id="en-configuration-the-token-never-lands-in-configjson">The token never lands in <code>config.json</code></h4>
-          <p><code>config.json</code> lives inside the TIA project, and TIA projects are under version control. So the file <strong>always</strong> carries the literal <code>${REPO_TOKEN}</code> and never the secret itself. The editor shows the field masked with a show/hide eye — the same twin-control pattern as the PLC password — and what the operator types goes to the <code>.env</code>, never to the JSON. Reading the field means reading the <code>.env</code> back.</p>
+          <p><code>config.json</code> lives inside the TIA project, and TIA projects are under version control. So the file carries the literal <code>${CORE_REPO_TOKEN}</code> or <code>${TEMPLATE_REPO_TOKEN}</code> and never the secret itself. The editor shows the field masked with a show/hide eye, and what the operator types goes to an encrypted store of their own, never to the JSON.</p>
           <p><strong>How to make a token that can do nothing but read the one repository, and where to put it, is <a href="#en-github-token">A GitHub token for reading a core</a></strong> — written for whoever has to set one up rather than for whoever wrote this.</p>
-          <p><strong>The <code>.env</code> lives at <code>%LOCALAPPDATA%\PLC-Framework\.env</code>, per user.</strong> A GitHub token is personal, not a station-wide credential, and the install folder is not writable by the engineer who owns the token — so an editor writing there would fail on a real workstation while working perfectly on a developer's own machine. Per user it is writable by that person, and two engineers sharing a station stop overwriting each other.</p>
-          <blockquote>
-          <p>This supersedes an earlier placement inside the install folder, described under <em>Where the satellites live</em>. <code>InstallPaths.EnvFile</code> hangs off <code>UserRoot</code>.</p>
-          </blockquote>
+          <p><strong>The store is <code>%LOCALAPPDATA%\PLC-Framework\secrets.json</code>, per user</strong>: the names in clear, each value encrypted with Windows' data protection (DPAPI) for the user who saved it. Another user of the same station cannot decrypt it, and normally neither can another computer the file is copied to; the exception is a roaming Windows profile, which takes the user's keys with it. A GitHub token is personal, not a station-wide credential, and the install folder is not writable by the engineer who owns it. Until 2026-12-23 it was in the per-user <code>.env</code>, in plain text; <strong>a token is no longer read from there</strong>, so a <code>REPO_TOKEN</code> line left in that file does nothing and should be deleted.</p>
+          <p><strong>A token somebody wrote straight into <code>config.json</code> is moved out by the editor</strong>: it opens in the token field, and <strong>Save</strong> encrypts it and leaves the reference in the file. If the file was ever shared or committed, that token must be revoked and another one made.</p>
           <p>The same reasoning caught a second file. <code>config.template.json</code> was first placed beside the executables, with the editor writing the embedded copy out there when it was missing — which would have failed on any station where the engineer is not an administrator. It moves to <code>%LOCALAPPDATA%\PLC-Framework\</code> too, and the general rule is written down under <a href="#en-architecture-the-five-locations-at-a-glance"><em>The five locations, at a glance</em></a>: <strong><code>Program Files</code> is what the installer puts there, <code>%LOCALAPPDATA%</code> is what the applications write.</strong></p>
           <h3 id="en-configuration-validating-a-configuration">Validating a configuration</h3>
           <p>Built 2026-09-09, in <code>Core/Config/Validation/</code>. The contract above says what is required; this says how it is checked.</p>
           <p><strong>The entry point is chosen by concern, and choosing the wrong one is a design error, not a preference:</strong></p>
-          <pre><code class="language-csharp">ConfigValidator.Validate(config);            // the whole document — the editor, before saving
-HierarchyValidator.Validate(hierarchy);      // one concern — an action, before acting
-RepositoryValidator.Validate(config);        // which core: coreSource, and the section it selects
+          <pre><code class="language-csharp">ConfigValidator.Validate(config);                    // the whole document — the editor, before saving
+HierarchyValidator.Validate(hierarchy);              // one concern — an action, before acting
+RepositoryValidator.Validate(coreRepo, &quot;coreRepo&quot;);  // one repository, and its name for the issues
 </code></pre>
-          <p>That third one is a concern rather than a section, which is why it takes the whole document: <code>metadata.coreSource</code> decides which repository section counts, so neither reads without the other. It deliberately leaves the rest of <code>metadata</code> alone — a mistyped <code>version</code> is not a reason to refuse a core. <code>PlcCoreRefresh</code> calls it before it touches the disk or the network, so an empty <code>owner</code> is reported as <code>coreRemoteRepositoryConfig.owner: Required.</code> rather than by the client, three layers down, in words that name no field of <code>config.json</code>.</p>
+          <p>The third one takes one section and its name: what is wrong elsewhere in the file does not stop an action that reads only this, so a mistyped <code>metadata.version</code> is not a reason to refuse a core. <code>PlcCoreRefresh</code> calls it before it touches the disk or the network, so an empty <code>owner</code> is reported as <code>coreRepo.owner: Required.</code> rather than by the client, three layers down, in words that name no field of <code>config.json</code>.</p>
           <p>An action reads one section and must refuse to run only over problems <em>in that section</em>. <code>CreateProjectHierarchyAction</code> calling the composite would let a broken <code>codingStyle</code> stop a folder tree that is perfectly fine, and "required" would quietly become a property of the document rather than of the concern that needs it.</p>
-          <p>Every per-concern validator takes an optional path prefix, which is how the composite makes its issues read <code>projectConfig.hierarchy.blocks[0].name</code> while the same validator called alone says <code>blocks[0].name</code>.</p>
+          <p>Every per-concern validator takes an optional path prefix, which is how the composite makes its issues read <code>hierarchy.blocks[0].name</code> while the same validator called alone says <code>blocks[0].name</code>.</p>
           <p><strong>The structural pass never touches disk.</strong> It is handed an object and returns issues, which is what makes it safe inside TIA Portal and what let every behaviour below be checked against invented JSON without writing a file.</p>
-          <pre><code class="language-csharp">public sealed class ValidationIssue { string Path; string Message; }   // &quot;metadata.coreSource: Required.&quot;
+          <pre><code class="language-csharp">public sealed class ValidationIssue { string Path; string Message; }   // &quot;coreRepo.owner: Required.&quot;
 public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issues; bool IsValid; }
 </code></pre>
           <p><code>Path</code> is a position <strong>inside the document</strong>, not on disk — that is what will let the editor put the cursor on the offending field instead of showing a message about a file.</p>
@@ -669,12 +645,12 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           <ul>
           <li><strong>A depth guard, at 32 levels.</strong> Not a style rule: this runs inside TIA Portal's process and a <code>StackOverflowException</code> <strong>cannot be caught</strong> in .NET — it takes the host down. A hand-written folder tree is three or four deep. Checked with 200: it reports and lives.</li>
           <li><strong>A literal token in <code>config.json</code> is not a validation error.</strong> The file works with it; it is a secret in the wrong place, which is a warning for the editor to give, not a reason for the Add-In to refuse a configuration.</li>
-          <li><strong>The composite does not demand a repository section when <code>coreSource</code> is unusable.</strong> That is already reported once, and a second complaint about the same mistake trains the reader to skim the report.</li>
+          <li><strong>A field is only required by the source that uses it.</strong> A project may carry both halves of a repository section and use one, and reporting the unused one would train the reader to skim the report.</li>
           </ul>
           <h4 id="en-configuration-the-json-schema-the-only-validator-that-runs-while-you-type">The JSON Schema: the only validator that runs while you type</h4>
           <p><code>config.schema.json</code>, built 2026-09-11. <strong>Three statements of one contract now exist</strong> — the table above, <code>Core</code>'s validators, and this — and that is a deliberate cost with a specific payoff: the other two run before a save and after a load, while this one runs on every keystroke, in whatever editor opened the file. It is the first safety net the hand-edit path has ever had, and the only one that offers autocomplete over the closed sets.</p>
-          <p><strong>It expresses the mechanical half.</strong> Required fields, types, the five closed <code>type</code> sets, <code>coreSource</code> deciding which repository section is required (<code>if</code>/<code>then</code>) — and validated: a section nobody selected is kept and ignored here as it is in <code>Core</code>, since checking a half-written one only in the schema would underline a file <code>Core</code> loads without a word — the recursive <code>Group</code> through a <code>$ref</code> to itself, the <code>version</code> pattern, an <code>apiUrl</code> that is absolute and <code>https</code>, and lists that may be empty but must exist.</p>
-          <p><strong>Seven rules are beyond it, and they are the ones a typo breaks silently:</strong></p>
+          <p><strong>It expresses the mechanical half.</strong> The root <code>version</code>, required fields, types, the five closed <code>type</code> sets, <code>source</code> deciding which fields a repository section requires (<code>if</code>/<code>then</code>) — the fields of the other source are ignored here as they are in <code>Core</code>, since checking them only in the schema would underline a file <code>Core</code> loads without a word — the recursive <code>Group</code> through a <code>$ref</code> to itself, the <code>metadata.version</code> pattern, an <code>apiUrl</code> that is absolute and <code>https</code>, and lists that may be empty but must exist.</p>
+          <p><strong>Five rules are beyond it, and they are the ones a typo breaks silently:</strong></p>
           <table>
           <thead>
           <tr>
@@ -700,14 +676,6 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           <td>same</td>
           </tr>
           <tr>
-          <td>carrying both <code>objectRules</code> and <code>rules</code></td>
-          <td>the schema has to accept either, so it cannot object to both</td>
-          </tr>
-          <tr>
-          <td>carrying both <code>coreFolder</code> and <code>folder</code></td>
-          <td>same</td>
-          </tr>
-          <tr>
           <td>a <code>regex</code> that compiles</td>
           <td><code>format: "regex"</code> is annotation-only in most validators</td>
           </tr>
@@ -721,7 +689,7 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           </ul>
           <p>Draft-07 rather than 2020-12: nothing here needs the newer draft, and Draft-07 is what editors support most completely.</p>
           <h5 id="en-configuration-where-it-lives-and-why-in-the-project">Where it lives, and why in the project</h5>
-          <pre><code class="language-jsonc">{ &quot;$schema&quot;: &quot;./config.schema.json&quot;, &quot;metadata&quot;: { … } }
+          <pre><code class="language-jsonc">{ &quot;$schema&quot;: &quot;./config.schema.json&quot;, &quot;version&quot;: 2, &quot;metadata&quot;: { … } }
 </code></pre>
           <p><code>Satellite.ConfigEditor</code> embeds it, writes a copy next to <code>config.json</code>, and adds that relative <code>$schema</code> as the <strong>first</strong> key. The alternatives each fail in a way that only shows later: a URL needs the network and answers 404 on a private repository, which stops validation with no message at all; an absolute path into the install folder gets committed and is wrong on the next station; an editor setting is per machine, so whoever clones the project inherits nothing. A copy per project is the price of it working for a stranger who opens the file. Nothing secret is in a schema, so <code>.plc-framework\</code> being under version control is fine here — that rule is about credentials.</p>
           <p><strong>It is rewritten on every save</strong>, because it is generated rather than authored: a project open across a framework upgrade would otherwise keep validating against last month's contract. Hand edits to it are therefore lost — the right trade for a derived file, and the exact opposite of <code>config.template.json</code>, where customising is the whole point. <strong>A <code>$schema</code> pointing somewhere else is left alone</strong> and no file is written: aiming at a shared copy on a network drive is a deliberate act, and overwriting it every save would be the editor arguing with its user.</p>
@@ -733,31 +701,33 @@ set NODE_PATH=%CD%\.vnode\node_modules
 node scripts\schemas\check-config-schema.js
 </code></pre>
           <p><strong><code>ajv</code> is installed into <code>.vnode\</code> at the repository root, which git ignores</strong> — this is a .NET solution, and a versioned <code>node_modules\</code> would be the only one, kept alive by a single test. Run the three lines from the root. <code>Newtonsoft.Json.Schema</code> would have been the in-house choice, since <code>Newtonsoft.Json</code> is already here, and it is commercially licensed beyond 1000 validations an hour: a poor thing to bury in a test.</p>
-          <p>It checks both real configurations and the system template every new one starts from, fifty-one broken variants — every one rejected, at the right path — and twenty-six documents the schema must accept, <strong>which must pass</strong>: the test asserts the limits rather than trusting this prose. The wiring was then exercised end to end through the real <code>ConfigDocument</code>: the schema lands beside the file, <code>$schema</code> is first, <code>Core</code> still loads and validates a document carrying a key its model does not know, a second save neither duplicates nor moves it, a <code>$schema</code> aimed elsewhere survives untouched with no file written, and the file the editor wrote validates against the copy it wrote next to it.</p>
+          <p>It checks the system template every new configuration starts from, fifty-three broken variants — every one rejected, at the right path — and fifteen documents the schema must accept, <strong>which must pass</strong>: the test asserts the limits rather than trusting this prose. The wiring was then exercised end to end through the real <code>ConfigDocument</code>: the schema lands beside the file, <code>$schema</code> is first, <code>Core</code> still loads and validates a document carrying a key its model does not know, a second save neither duplicates nor moves it, a <code>$schema</code> aimed elsewhere survives untouched with no file written, and the file the editor wrote validates against the copy it wrote next to it.</p>
           <h4 id="en-configuration-the-environmental-pass-is-separate-and-that-is-the-point">The environmental pass is separate, and that is the point</h4>
-          <p><code>EnvironmentValidator.Validate(config, lookup)</code> checks what depends on the machine: that a local repository path exists, that the core folder and the dependency file under it exist, that the template folder exists when one is named, that every <code>${VAR}</code> resolves.</p>
+          <p><code>EnvironmentValidator.Validate(config, variables, tokens)</code> checks what depends on the machine, for each of the two repositories: that a local path exists, that the folder and the dependency file under it exist, that every <code>${VAR}</code> in them resolves, and that a token the file refers to is stored.</p>
           <ul>
-          <li><strong>The template folder is checked on its own, not after the core folder.</strong> It hangs off the repository root, so a core folder that is missing says nothing about whether the templates are there — stopping at the first would hide the second.</li>
-          <li><strong>Every <code>${VAR}</code> in every path field is asked about first, before the disk is asked anything.</strong> Whether a variable is set does not depend on whether a folder exists, so a missing repository does not hide an unset variable in a folder below it. Left literal, an unset one came out as <em>"'…\${TEMPLATES}' does not exist"</em>, which is true and sends nobody to the <code>.env</code>; it is now said as the variable not being set. Only the repository's own path did this until 2026-10-01.</li>
+          <li><strong>Every <code>${VAR}</code> in every path field is asked about first, before the disk is asked anything.</strong> Whether a variable is set does not depend on whether a folder exists, so a missing repository does not hide an unset variable in a folder below it. Left literal, an unset one came out as <em>"'…\${CORE_DIR}' does not exist"</em>, which is true and sends nobody to the <code>.env</code>; it is now said as the variable not being set. Only the repository's own path did this until 2026-10-01.</li>
           <li><strong>A path Windows refuses is a warning naming the field, never an exception.</strong> <code>Path.Combine</code> throws on a <code>|</code> where <code>Directory.Exists</code> quietly answers false, and the editor runs this pass on every keystroke with nothing around it: until 2026-09-30, one <code>|</code> typed into the core folder box ended the config editor — measured with a real keystroke, <em>"Illegal characters in path"</em> the last line in its log.</li>
           </ul>
           <p><strong>A configuration is not wrong because a drive is not mapped here.</strong> It is unusable <em>here, now</em> — a different sentence, and often a temporary one. So this pass runs when somebody asks rather than on every load, and it is the reason the two never share a method.</p>
           <p>It deliberately does <strong>not</strong> reach the network. Whether GitHub answers is a question with a timeout attached, and a validator that can hang for thirty seconds is one nobody runs.</p>
-          <h3 id="en-configuration-secrets-the-env-and-var">Secrets: the <code>.env</code> and <code>${VAR}</code></h3>
-          <p><code>Core/Secrets/</code> holds both halves, and the split matters: <code>Variables</code> is <strong>pure</strong> — it is handed a lookup and never opens a file — while <code>DotEnv</code> is the one that knows where the file is. That is what lets the same expansion run inside TIA, inside a satellite, and inside a test with three values in a dictionary.</p>
-          <pre><code class="language-csharp">DotEnv.Get(&quot;REPO_TOKEN&quot;);                       // the .env, then the process environment
-DotEnv.Set(&quot;REPO_TOKEN&quot;, &quot;ghp_…&quot;);              // null on success, or a sentence
-Variables.Expand(&quot;Bearer ${REPO_TOKEN}&quot;, lookup);
+          <h3 id="en-configuration-secrets-the-token-store-the-env-and-var">Secrets: the token store, the <code>.env</code> and <code>${VAR}</code></h3>
+          <p><code>Core/Secrets/</code> keeps three things apart. <code>Variables</code> is <strong>pure</strong> — it is handed a lookup and never opens a file. <code>DotEnv</code> knows where the <code>.env</code> is, and answers the <code>${VAR}</code> in a <strong>path</strong>. <code>SecretStore</code> knows where the encrypted tokens are, and answers the <code>${VAR}</code> in a <strong>token</strong>. The first two also run inside TIA; the store is for the satellites only.</p>
+          <pre><code class="language-csharp">SecretStore.Get(&quot;CORE_REPO_TOKEN&quot;);            // the encrypted store, then the process environment
+SecretStore.Problem(&quot;CORE_REPO_TOKEN&quot;);        // null, or why a stored token cannot be read
+SecretStore.Set(&quot;CORE_REPO_TOKEN&quot;, token);     // null on success, or a sentence; empty removes it
+DotEnv.Get(&quot;CORE_DIR&quot;);                        // the .env, then the process environment
+Variables.Expand(&quot;${CORE_DIR}/code&quot;, lookup);
 </code></pre>
           <ul>
-          <li><strong>The file is written surgically.</strong> <code>Set</code> replaces the one line that defines the name and leaves everything else — comments, order, unrelated entries, spacing — exactly as it was. A rewrite from a dictionary would silently eat the comments explaining what each secret is for. Same principle as the config editor's own writes.</li>
-          <li><strong>And written beside the file, then swapped in</strong>, through the same <code>SafeFile</code> everything under <code>repo\</code> uses. The whole file is rewritten on every call, so a write cut half way — a full disk, a machine that stops — would otherwise leave a truncated <code>.env</code>, and what is in there is a token nobody has a second copy of. A read-only <code>.env</code>, which is how one arrives off a copied profile, is replaced rather than refused.</li>
-          <li><strong>An unresolved <code>${VAR}</code> is left standing, not blanked.</strong> An empty string travels on and fails far away as an unexplained HTTP 401; a literal <code>${REPO_TOKEN}</code> arriving where a token was expected says exactly what went wrong. Reporting it is the environmental validator's job, and its message names the <code>.env</code> to add it to.</li>
+          <li><strong>The <code>.env</code> is never asked for a token.</strong> A token there would be in plain text, and falling back to it in silence would hide that. What answers behind the store is the environment variable of the same name, which is what lets a build server or a test run without it.</li>
+          <li><strong>A damaged <code>secrets.json</code> is refused, not replaced.</strong> It may hold a token somebody can still recover, so a save says where the file is and stops. A token that this Windows user cannot decrypt is said as that, and typing it again fixes it.</li>
+          <li><strong>It is written beside the file, then swapped in</strong>, through the same <code>SafeFile</code> everything under <code>repo\</code> uses, and by one program at a time: the whole file is rewritten on every save, so two at once would lose a token.</li>
+          <li><strong>An unresolved <code>${VAR}</code> in a path is left standing, not blanked.</strong> A literal <code>${CORE_DIR}</code> in a message says exactly what went wrong. Reporting it is the environmental validator's job, and its message names the <code>.env</code> to add it to.</li>
           <li><strong>Empty counts as unresolved</strong>, everywhere. <code>DotEnv.Get</code> returns null for a key present with no value, the validator reports that case as missing, and <code>Expand</code> leaves the reference alone — three places that would otherwise disagree about the same fact.</li>
-          <li><strong>The process environment sits behind the file</strong>, which is what lets a build server or a test override a secret without editing anything. That read is wrapped: it is denied outright under partial trust.</li>
-          <li><strong>Nothing here throws.</strong> A missing file, an unreadable one, a line that makes no sense: all mean "that secret is not available", which callers already handle.</li>
+          <li><strong>The process environment sits behind the <code>.env</code> too.</strong> That read is wrapped: it is denied outright under partial trust.</li>
+          <li><strong>Reading never throws.</strong> A missing file, an unreadable one, a line that makes no sense: all mean "that value is not available", which callers already handle.</li>
           </ul>
-          <p>The parser is forgiving because the file is edited by hand — <code>export</code> prefixes, quotes, blanks around the <code>=</code>, <code>#</code> comments, and a value containing <code>=</code> all behave as a reader would expect.</p>
+          <p>The <code>.env</code> is edited by hand, so its parser is forgiving: <code>export</code> prefixes, quotes, blanks around the <code>=</code>, <code>#</code> comments, and a value containing <code>=</code> all behave as a reader would expect.</p>
         </section>
 
         <section class="chapter">
@@ -807,27 +777,24 @@ Variables.Expand(&quot;Bearer ${REPO_TOKEN}&quot;, lookup);
           <p><strong>If the repository belongs to an organization</strong>, the token may have to be approved by an owner before it works, and the <em>Generate</em> page will ask you for a justification. Until somebody approves it, the token exists and is refused. If the organization does not appear under <em>Resource owner</em> at all, it has blocked fine-grained tokens, and an owner has to enable them or you have to fall back to a classic token.</p>
           </blockquote>
           <h3 id="en-github-token-give-it-to-the-framework">Give it to the framework</h3>
-          <p><strong>Never put the token in <code>config.json</code>.</strong> That file lives inside the TIA project and TIA projects are under version control, so a token written there reaches a commit, a backup or a colleague's clone sooner or later. <code>config.json</code> carries only the <em>name</em> of the variable that holds it:</p>
-          <pre><code class="language-jsonc">&quot;coreRemoteRepositoryConfig&quot;: {
-  &quot;provider&quot;: &quot;github&quot;,
-  &quot;apiUrl&quot;:   &quot;https://api.github.com/&quot;,
-  &quot;owner&quot;:    &quot;your-org&quot;,
+          <p><strong>Never put the token in <code>config.json</code>.</strong> That file lives inside the TIA project and TIA projects are under version control, so a token written there reaches a commit, a backup or a colleague's clone sooner or later. <code>config.json</code> carries only the <em>name</em> it is stored under:</p>
+          <pre><code class="language-jsonc">&quot;coreRepo&quot;: {
+  &quot;source&quot;: &quot;github&quot;,
+  &quot;apiUrl&quot;: &quot;https://api.github.com/&quot;,
+  &quot;owner&quot;: &quot;your-org&quot;,
   &quot;repository&quot;: &quot;code&quot;,
-  &quot;branch&quot;:   &quot;main&quot;,
-  &quot;coreFolder&quot;: &quot;plc/s7-1x00/core&quot;,
-  &quot;templateFolder&quot;: &quot;plc/s7-1x00/template&quot;,
-  &quot;dependencyFile&quot;: &quot;core.json&quot;,
-  &quot;token&quot;:    &quot;${REPO_TOKEN}&quot;
+  &quot;branch&quot;: &quot;main&quot;,
+  &quot;token&quot;: &quot;${CORE_REPO_TOKEN}&quot;,
+  &quot;folder&quot;: &quot;plc/s7-1x00/core&quot;,
+  &quot;dependencyFile&quot;: &quot;core.json&quot;
 }
 </code></pre>
-          <p>The value goes in a file of your own, outside any project:</p>
-          <pre><code>%LOCALAPPDATA%\PLC-Framework\.env
+          <p><strong>The Config. Editor is where you enter it.</strong> Open it from the TIA menu on the project root, go to <strong>Core</strong>, choose <code>github</code> as the source, paste the token into the <strong>Token</strong> field — it is masked, with an eye to check what you pasted — and <strong>Save</strong>. The editor stores the token first and writes the JSON after, so it never leaves a <code>config.json</code> pointing at a token nobody managed to store.</p>
+          <p>The templates' repository has its own section, <strong>Template</strong>, and its own token, <code>${TEMPLATE_REPO_TOKEN}</code>. If both are the same repository, the same token can be pasted in both.</p>
+          <p>It is kept in a file of your own, outside any project, <strong>encrypted for your Windows user on this computer</strong>:</p>
+          <pre><code>%LOCALAPPDATA%\PLC-Framework\secrets.json
 </code></pre>
-          <p><strong>The easy way is to let the Config. Editor do it.</strong> Open it from the TIA menu on the project root, go to <strong>Repository</strong>, paste the token into the <strong>Token</strong> field — it is masked, with an eye to check what you pasted — and <strong>Save</strong>. The editor writes the <code>.env</code> first and the JSON after, so it never leaves a <code>config.json</code> pointing at a variable nobody managed to set.</p>
-          <p>By hand, the file is one line:</p>
-          <pre><code>REPO_TOKEN=github_pat_...
-</code></pre>
-          <p>That file is <strong>per Windows user</strong>. Another engineer on the same station has their own, and none of it travels with the project, which is the point.</p>
+          <p>Another engineer on the same station has their own, none of it travels with the project, and the file is normally of no use copied to another computer: unless your Windows profile roams between the two, the token is entered again there. It cannot be written by hand, since its values are encrypted. On a build server, an environment variable called <code>CORE_REPO_TOKEN</code> does the same job.</p>
           <h3 id="en-github-token-when-it-goes-wrong">When it goes wrong</h3>
           <p>The Core updater says what happened rather than "failed". These are the four you are likely to meet:</p>
           <table>
@@ -839,7 +806,7 @@ Variables.Expand(&quot;Bearer ${REPO_TOKEN}&quot;, lookup);
           </thead>
           <tbody>
           <tr>
-          <td><em>"GitHub answered 'not found' for <code>owner/repo@branch</code>, which is also what it answers for a private repository read without a token. Set REPO_TOKEN, or check the name."</em></td>
+          <td><em>"GitHub answered 'not found' for <code>owner/repo@branch</code>, which is also what it answers for a private repository read without a token. Enter its token in the Config. Editor, or check the name."</em></td>
           <td>no token reached the framework — or the owner, repository or branch is misspelt. GitHub deliberately does not distinguish the two</td>
           </tr>
           <tr>
@@ -862,12 +829,12 @@ Variables.Expand(&quot;Bearer ${REPO_TOKEN}&quot;, lookup);
           </table>
           <p>Two things worth knowing when you are hunting one of these down:</p>
           <ul>
-          <li><strong>An unresolved <code>${REPO_TOKEN}</code> is read as "no token", not as an empty one.</strong> If the <code>.env</code> has no such line, the framework behaves exactly as it does for a public repository — which is why a private repository then answers <em>not found</em> rather than <em>unauthorized</em>.</li>
+          <li><strong>A <code>${CORE_REPO_TOKEN}</code> with nothing stored is read as "no token", not as an empty one.</strong> The framework then behaves exactly as it does for a public repository — which is why a private repository answers <em>not found</em> rather than <em>unauthorized</em>. The Config. Editor says so while you edit: <em>"${CORE_REPO_TOKEN} has no token stored. Enter it in the config editor."</em></li>
           <li><strong>The framework only ever reads.</strong> Nothing it does with this token can change the repository, so a token that works is a token that is safe to leave in place until it expires.</li>
           </ul>
           <h3 id="en-github-token-replacing-or-revoking-it">Replacing or revoking it</h3>
           <p>Same page — <strong>Settings → Developer settings → Fine-grained tokens</strong>. A token can be deleted there at any moment and stops working immediately; the Core updater then reports the refusal above and the project is otherwise untouched, since the core it already copied is inside the project.</p>
-          <p>To rotate one, make the new token first, paste it into the Config. Editor, check that the Core updater still reads the core, and delete the old one afterwards.</p>
+          <p>To rotate one, make the new token first, paste it over the old one in the Config. Editor and <strong>Save</strong>, check that the Core updater still reads the core, and delete the old one on GitHub afterwards. To take it off this computer, empty the field and save.</p>
           <hr>
           <p>Sources for the GitHub side of this page, read in September 2026:</p>
           <ul>
@@ -1200,7 +1167,7 @@ v *  (7)
           <p><strong>An empty folder cannot appear in the project tree</strong>, and that is worth knowing before it is read as "there is no such folder". <code>project.json</code> records objects with their paths, not folders, so a folder somebody made and left empty is invisible here. Nothing is lost that the comparison needs — a folder holding core blocks in the wrong place still holds them — but it is a limit of the map rather than of the tree.</p>
           <p>The plain <code>ListView</code> and <code>TreeView</code> were the framework's last unthemed controls, and the evidence was already in the repo: three windows each set <code>BorderThickness="0" Background="Transparent" Foreground="Ink"</code> by hand on every one of them. A fourth that forgot got the stock <strong>white</strong>. Both are implicit in <code>Controls.xaml</code> now — see <em>Theming</em> in <a href="#en-architecture">Architecture</a>.</p>
           </blockquote>
-          <p>Checked against the real 264-node core rather than a fixture: each finding on names and versions the repository actually holds — <code>_mc_positioning1Axis</code> at v1.1 outdated behind the v2.0 its <code>deprecatedBy</code> names, <code>_dtlToString</code> at a version the core does not define with v1.2 and v1.3 offered beside it, a name the core has never heard of with nothing beside it, a UDT with no header judged by its TITLE alone, and a block outdated and split at once. The two directions: 247 current nodes, four bases held, 243 absent — and a base held at an <em>old</em> version counted as outdated rather than missing. On a filtered map, absent silent and the rest still judged. Then the whole chain from a <code>config.json</code> naming the real repository: 264 nodes copied into <code>.plc-framework\repo\core\</code> — the whole folder, as a Load did then; since 2026-09-22 it copies <code>core.json</code> alone — read back out of the copy, validating clean, a node resolving to its own source file — and <code>coreSource: null</code>, a folder that is not there, and <code>remote</code> each answered in their own words. And rendered end to end on the real window.</p>
+          <p>Checked against the real 264-node core rather than a fixture: each finding on names and versions the repository actually holds — <code>_mc_positioning1Axis</code> at v1.1 outdated behind the v2.0 its <code>deprecatedBy</code> names, <code>_dtlToString</code> at a version the core does not define with v1.2 and v1.3 offered beside it, a name the core has never heard of with nothing beside it, a UDT with no header judged by its TITLE alone, and a block outdated and split at once. The two directions: 247 current nodes, four bases held, 243 absent — and a base held at an <em>old</em> version counted as outdated rather than missing. On a filtered map, absent silent and the rest still judged. Then the whole chain from a <code>config.json</code> naming the real repository: 264 nodes copied into <code>.plc-framework\repo\core\</code> — the whole folder, as a Load did then; since 2026-09-22 it copies <code>core.json</code> alone — read back out of the copy, validating clean, a node resolving to its own source file — and a project that names no core, a folder that is not there, and a remote repository each answered in their own words. And rendered end to end on the real window.</p>
           <p>The two panels were driven on that window with the same real core behind them. The project tree: one root named for the scope, under it the three trees TIA names, and under those the folders the map's own paths carry, each counted by what is below it however deep. A line reading <code>nodeLink  v1.1  PlcStruct  its family is in more than one folder</code>, and a clean one reading <code>up to date</code>. Both trees open to the leaves. Filtering to the outdated left two leaves and <strong>took the folders that no longer held any</strong> — while the one that kept a leaf stayed — nothing ticked left no tree at all, and putting the boxes back rebuilt it. On the right: one tick box per state with its count, no fourth box on a map that cannot produce one, narrowing to <code>In the project</code> leaving three nodes in three folders and the rest still open — and on a <em>filtered</em> map, <code>Absent (0)</code> with <code>Not covered (242)</code> beside it, and the root taking the unit's name.</p>
           <h4 id="en-satellites-downloading-from-the-core">Downloading from the core</h4>
           <p>Tick blocks in the repository panel and press <strong>Download</strong>. Each one comes down <strong>with everything it depends on</strong>, as the sources the core keeps, and goes into the folder its family names: <code>Program blocks/core/adt/queue</code>, <code>PLC data types/core/node</code>.</p>
@@ -1290,7 +1257,7 @@ From   E:\exports\adt                                        [...]
           <p>Three rules the window follows, and each exists because the opposite was worse:</p>
           <ul>
           <li><strong>Structural problems block <code>Save</code>; environmental ones never do.</strong> A configuration prepared here for another station is not wrong because a drive is not mapped on this one.</li>
-          <li><strong>A file that exists but does not parse is never offered the template buttons.</strong> Either would overwrite it, and a file somebody broke by hand is still a file somebody wants back. It shows the parser's line and column instead.</li>
+          <li><strong>A file that exists but does not parse, or is of another <code>version</code>, is never offered the template buttons.</strong> Either would overwrite it, and a file somebody broke by hand is still a file somebody wants back. It shows the parser's line and column, or the version it found, instead.</li>
           <li><strong>Creating from a template writes nothing until <code>Save</code></strong>, so backing out costs nothing.</li>
           </ul>
           <h4 id="en-satellites-which-template-a-new-configuration-starts-from">Which template a new configuration starts from</h4>
@@ -1317,7 +1284,7 @@ From   E:\exports\adt                                        [...]
           <ul>
           <li><strong>No fallback.</strong> If the chosen template cannot be used, the status line says why and the panel stays, so the other one is a click away.</li>
           <li><strong>A user template that does not parse is reported, never replaced.</strong> It is still one somebody shaped.</li>
-          <li><strong>Creating from the system template leaves a copy where the user template lives, only when there is none</strong>, and says so — that is how there comes to be something to customise. It is only ever used when chosen, so it can age harmlessly.</li>
+          <li><strong>Creating from the system template leaves a copy where the user template lives, only when there is none</strong>, and says so — that is how there comes to be something to customise. It is only ever used when chosen; one left from another <code>version</code> of the schema is refused by name, and is deleted by hand to get a new copy.</li>
           <li><strong>Revert, before the first save, returns to the template the document started from.</strong></li>
           </ul>
           <h4 id="en-satellites-the-rules-and-what-a-type-implements">The rules, and what a type implements</h4>
@@ -1337,15 +1304,16 @@ From   E:\exports\adt                                        [...]
           <li><strong>The pattern says whether it compiles, and a "Try it" box says whether a sample name matches.</strong> A regex that compiles can still be perfectly wrong, and otherwise that is only discovered once the Add-In has marked half a project.</li>
           <li><strong>A type appears at most once per section.</strong> A second row for the same type says nothing the first does not, so a type in use is offered nowhere it could be duplicated.</li>
           </ul>
-          <h4 id="en-satellites-the-remote-repository-and-the-token">The remote repository, and the token</h4>
-          <p><strong><code>Provider</code> sits at the top of the Remote section</strong>, as a drop-down rather than a text box: the set is closed, so it is chosen and cannot be mistyped. It holds one value today, <code>github</code>, and it comes first because every field under it — the API URL, the owner, the repository — is read through that one.</p>
+          <h4 id="en-satellites-the-two-repositories-and-their-tokens">The two repositories, and their tokens</h4>
+          <p>The sidebar reads <strong>Metadata</strong>, <strong>Core</strong>, <strong>Template</strong>, <strong>Hierarchy</strong> and <strong>Coding style</strong>. <strong>Core</strong> and <strong>Template</strong> are the same form over <code>coreRepo</code> and <code>templateRepo</code>, and each starts with <strong>Source</strong>, a drop-down with <code>none</code>, <code>local</code> and <code>github</code>.</p>
           <ul>
-          <li><strong>A file with no <code>provider</code> key shows <code>github</code></strong>, because that is what every configuration written before the key existed says by omission.</li>
-          <li><strong>A value the set does not hold is shown as it is</strong>, not blanked, and <code>Save</code> stays off with the problem named in the status line. Blanking it would let the next edit anywhere on the form write a decision nobody made over somebody's typo.</li>
-          <li><strong>It is written only into a remote section that already exists.</strong> The other fields write back empty and create nothing; a provider always has a value, so writing it unconditionally would plant a whole remote section in a purely local configuration.</li>
+          <li><strong>Only the fields the chosen source uses are shown.</strong> The others keep what they hold, on the form and in the file, so changing the source and back loses nothing.</li>
+          <li><strong><code>none</code> takes the section out of the file</strong> on the next save, and only when somebody chooses it. A section with no <code>source</code> opens with nothing selected and the problem named, rather than as <code>none</code>.</li>
+          <li><strong>A source the set does not hold is shown as it is</strong>, not blanked, and <code>Save</code> stays off with the problem named in the status line. Blanking it would let the next edit anywhere on the form write a decision nobody made over somebody's typo.</li>
+          <li><strong>Choosing a source fills what is usual, only where it is empty</strong>: the folder and the dependency file and, for <code>github</code>, the API URL, the branch and the token's reference.</li>
+          <li><strong>A folder that is not there on a local repository is a warning</strong> and never blocks <code>Save</code>.</li>
           </ul>
-          <p><strong>Both sections read <em>Core folder</em>, then <em>Template folder</em>, then <em>Dependency file</em>.</strong> The first was <em>Folder</em> until 2026-09-30, when the templates' folder arrived beside it and a bare "folder" stopped saying which. A file that still says <code>folder</code> opens with it renamed to <code>coreFolder</code> in place — the status line says there is something to save — and one that says both cannot be saved until the stray key is removed by hand, since which was meant is not the editor's to guess. <strong>Template folder is optional</strong>: emptied, its key goes, and on a local repository a folder that is not there is a warning that never blocks <code>Save</code>.</p>
-          <p><code>config.json</code> always carries the token as a <code>${VARIABLE}</code> reference — <code>${REPO_TOKEN}</code> for <code>github</code> — never the secret, which goes to the per-user <code>.env</code>. The field is masked with the same twin-control eye as the PLC password, and the <code>.env</code> is written <strong>before</strong> the JSON — there is no point leaving a <code>config.json</code> behind that references a variable nobody managed to set.</p>
+          <p>The token is masked with the same twin-control eye as the PLC password, and a line under it says where it is kept. It is stored <strong>before</strong> the JSON is written: there is no point leaving a <code>config.json</code> behind that refers to a token nobody managed to store. <strong>A token found written in the file itself</strong> moves to the field and is encrypted on <code>Save</code>. The log says that a token was stored or removed, never anything about its value.</p>
           <h4 id="en-satellites-one-editor-per-config-file">One editor per config.json</h4>
           <p><strong>The guard is the file being edited, whoever starts the editor.</strong> The satellite resolves the file exactly as its window does (<code>ConfigLocation.Resolve</code>), makes the path absolute so two spellings of one file cannot get two keys, and hashes it with <code>SingleInstance.PathKey</code>, so a second editor over the same <code>config.json</code> gives way, whether it comes from TIA Portal or was started by hand, while editors over different files run side by side. Two windows over one file lose each other's changes in silence, which is the damage the guard exists to prevent.</p>
           <p>Until 2026-12-16 it was one editor per TIA Portal, read from the editor's parent process, but nothing checked that the parent was TIA: started by hand, two editors over different files blocked each other, and one file opened from TIA and by hand got two keys and could be edited twice at once.</p>
@@ -1422,7 +1390,7 @@ From   E:\exports\adt                                        [...]
 ├── Config/
 │   ├── ConfigLoader.cs       config.json → Config, and why it could not be read
 │   ├── ConfigPaths.cs        the .plc-framework\ literals both sides must agree on
-│   ├── Config.cs             the DTOs, with Metadata, ProjectConfig, Hierarchy, CodingStyle and the
+│   ├── Config.cs             the DTOs, with Metadata, RepositoryConfig, Hierarchy, CodingStyle and the
 │   │                         rest beside it — permissive on purpose, they enforce nothing
 │   └── Validation/           one validator per concern, plus the two composites
 │       ├── ValidationIssue.cs / ValidationResult.cs / Issues.cs
@@ -1484,7 +1452,9 @@ From   E:\exports\adt                                        [...]
 │   └── SyncPlan.cs           what is in the wrong folder, where it belongs, and how a move went
 ├── Places.cs                 &quot;*&quot; for the general program, spelled once for every reader
 └── Secrets/
-    ├── DotEnv.cs             the per-user .env: read, and written back surgically through SafeFile
+    ├── DotEnv.cs             the per-user .env, for the ${NAME} in a path
+    ├── ProtectedText.cs      text under DPAPI, CurrentUser — for the satellites, never inside TIA
+    ├── SecretStore.cs        the repository tokens, encrypted, in the per-user secrets.json
     └── Variables.cs          ${NAME} references — pure, given a lookup
 </code></pre>
           <blockquote>
@@ -1617,10 +1587,12 @@ From   E:\exports\adt                                        [...]
 │   ├── ConfigDocument.cs     the JSON tree, edited in place and validated through Core
 │   └── ConfigTemplate.cs     the per-user template, with the embedded one behind it
 ├── Editing/                  the rows and trees the window edits, and the status line's words
+├── Controls/
+│   └── RepositoryForm.xaml   one repository section's fields and its token
 ├── App.xaml(.cs)             one instance per config.json
 ├── Section.cs                one entry of the section navigation, with its problem dot
 ├── MainWindow.xaml(.cs)      opening, section navigation, validation, Save and Revert
-├── MainWindow.Repository.cs  Metadata and Repository, with the token
+├── MainWindow.Repository.cs  Metadata, and the two repositories with their tokens
 ├── MainWindow.Rules.cs       the coding style's two rule catalogues
 ├── MainWindow.Applies.cs     an object rule's types and interface sections
 └── MainWindow.Hierarchy.cs   the folder trees and the software units
@@ -1803,7 +1775,7 @@ src/AddIn.VXX/
 
 CreateProjectHierarchyAction.Execute(
     _notifier,
-    result.Config.ProjectConfig?.Hierarchy,
+    result.Config.Hierarchy,
     TiaGroupNode.TargetsFor(deviceItem));
 </code></pre>
           <p>The payoff is measurable: the two <code>TiaNotifier.cs</code> files differ in exactly one line — the one documented under <a href="#en-openness-notes-known-v20--v21-divergences"><em>Known V20 / V21 divergences</em></a> — and everything else either is identical or lives one layer down.</p>
@@ -1956,9 +1928,14 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <td>SHA-256 fingerprint of each CPU's web server certificate per project + PLC; not a secret, and kept whether or not Remember is ticked</td>
           </tr>
           <tr>
-          <td><code>.env</code></td>
+          <td><code>secrets.json</code></td>
           <td><code>Satellite.ConfigEditor</code></td>
-          <td><code>REPO_TOKEN</code>. Here because the token is personal <strong>and</strong> because the install folder is not writable by the engineer who owns it</td>
+          <td>the repository tokens, <code>CORE_REPO_TOKEN</code> and <code>TEMPLATE_REPO_TOKEN</code>, each under DPAPI <code>CurrentUser</code>. Here because a token is personal <strong>and</strong> because the install folder is not writable by the engineer who owns it</td>
+          </tr>
+          <tr>
+          <td><code>.env</code></td>
+          <td>The engineer, by hand</td>
+          <td>Variables for the paths of a local repository, as <code>${NAME}</code>. Never a token</td>
           </tr>
           <tr>
           <td><code>config.template.json</code></td>
@@ -2040,7 +2017,7 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           </table>
           <p>The folder names live in <code>Core.Config.ConfigPaths</code> alongside <code>Folder</code> and <code>File</code>, and <code>ConfigPaths.FolderFor(projectDirectory, name)</code> resolves one; what goes <em>inside</em> <code>repo\</code> is <code>Core.Repo.Paths.RepoPaths</code>, because that folder has a layout of its own rather than being a place to drop files. Nothing creates them: whoever writes the first file creates it then, so a project that never ran an action does not collect empty folders, and git would not record them anyway.</p>
           <p><strong>There was a <code>logs\</code> here, and it was retired on 2026-09-24 without ever having had a writer.</strong> It sat in this table for weeks as the one folder nothing wrote, which this page itself called "exactly when two components drift apart on a string". When the log was finally built it went per user instead — <code>%LOCALAPPDATA%\PLC-Framework\logs\</code>, above — because a run knows its project only after it has started writing, and a log inside the project could not hold the part of a bad run that happens before there is one.</p>
-          <p><strong>Not one secret lives here, and that is deliberate</strong>: this folder is under version control, with <code>.version-control\</code> sitting right beside it. It is why the PLC credentials live under <code>%LOCALAPPDATA%</code> and why <code>config.json</code> carries the literal <code>${REPO_TOKEN}</code> rather than the token.</p>
+          <p><strong>Not one secret lives here, and that is deliberate</strong>: this folder is under version control, with <code>.version-control\</code> sitting right beside it. It is why the PLC credentials live under <code>%LOCALAPPDATA%</code> and why <code>config.json</code> carries the literal <code>${CORE_REPO_TOKEN}</code> rather than the token.</p>
           <h5 id="en-architecture-the-gitignore-the-editor-leaves-behind">The <code>.gitignore</code> the editor leaves behind</h5>
           <p>Being under version control cuts both ways: no secrets may live here, and most of what the framework <em>writes</em> here must not be committed either. <code>Satellite.ConfigEditor</code> therefore drops a <code>.gitignore</code> in the folder, and it <strong>ignores everything and re-admits what must be versioned</strong> rather than listing what to skip:</p>
           <pre><code class="language-gitignore">*
@@ -2066,7 +2043,7 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <p><strong>One flat folder for every executable.</strong> A split between <code>satellites\</code> and <code>tools\</code> was tried and reverted: the boundary blurred immediately, and it only raised the question of which half a new executable belonged in. The surviving <code>tools\</code> level went too when the root moved to <code>Program Files</code> — a folder holding nothing but binaries does not need a subfolder named after them, and <code>C:\Program Files\&lt;Product&gt;\app.exe</code> is the ordinary shape of an installed application.</p>
           <blockquote>
           <p><strong>"Satellite" is a role, not a location.</strong> It names a WPF app the Add-In launches from the menu — as opposed to a command-line helper. Both live in the same folder. The word stays in project names (<code>Satellite.About</code>) and in the architecture decisions, because it describes what a thing <em>is</em>; the folder only says where it sits.</p>
-          <p><strong>The <code>.env</code> moved out of here</strong> on 2026-09-09, to <code>%LOCALAPPDATA%\PLC-Framework\.env</code>. This section used to say a station-wide <code>.env</code> was right for a shared team credential, "and a personal token would belong somewhere per-user instead". The only thing in it turned out to be <code>REPO_TOKEN</code>, which is exactly that personal token, and the install folder is not writable by the engineer who owns it. <code>InstallPaths.EnvFile</code> now hangs off <code>UserRoot</code>. The executables stay: an installed binary genuinely is per machine.</p>
+          <p><strong>The <code>.env</code> moved out of here</strong> on 2026-09-09, to <code>%LOCALAPPDATA%\PLC-Framework\.env</code>. This section used to say a station-wide <code>.env</code> was right for a shared team credential, "and a personal token would belong somewhere per-user instead". The only thing in it turned out to be the core repository's token, which is exactly that personal token, and the install folder is not writable by the engineer who owns it. <code>InstallPaths.EnvFile</code> now hangs off <code>UserRoot</code>. The token has left the <code>.env</code> as well since 2026-12-23, for the encrypted <code>secrets.json</code> beside it. The executables stay: an installed binary genuinely is per machine.</p>
           </blockquote>
           <p><code>PLC_FRAMEWORK_HOME</code> overrides the root, which is how you point a test run — or the VM — at a staging folder without installing or needing elevation. <strong><code>step2-deploy-vm.ps1</code> honours it too</strong>, by the same two rules <code>InstallPaths.Root</code> uses; an installer and an Add-In that disagreed about where the framework lives would produce a "not installed" error on an install that looks perfectly fine.</p>
           <p>Not next to the <code>.addin</code>. <code>UserAddIns</code> is <strong>per TIA version</strong>, so V20 and V21 would each need their own copy of a satellite that is really per machine, and it is Siemens' directory rather than ours. Not derived from <code>Assembly.Location</code> either: TIA loads the Add-In out of the package, so that path cannot be relied on.</p>
@@ -4617,6 +4594,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>15</td><td>2026-12-24</td><td>Versión 2 de <code>config.json</code>, obligatoria y sin conversión desde la primera: <code>coreRepo</code> y <code>templateRepo</code> son secciones separadas, cada una con su <code>source</code>, y <code>hierarchy</code> y <code>codingStyle</code> están en la raíz. Los tokens de los repositorios se guardan cifrados en <code>secrets.json</code>, uno por repositorio, y ya no se leen del <code>.env</code>.</td></tr>
               <tr><td>14</td><td>2026-12-23</td><td>El informe de estilo dice por qué cuando no se ha podido leer lo que envió TIA Portal, en la ventana y en su log, en lugar de decir que la comprobación no terminó; una carpeta que no se abre también queda en el log.</td></tr>
               <tr><td>13</td><td>2026-12-23</td><td>El actualizador del core dice cuándo no se ha podido resolver la carpeta de instalación, como los demás satélites, en lugar de darse por no instalado con una ruta vacía.</td></tr>
               <tr><td>12</td><td>2026-12-23</td><td>El texto de la ventana About se pinta con <code>Ink</code>, del tema, en lugar de blanco puro; el logo y los avisos "compiles" y "does not match" del editor de configuración toman sus colores de <code>Theme.xaml</code> por nombre, y se ven igual.</td></tr>
@@ -4739,7 +4717,7 @@ END_FUNCTION
    [4] the Add-In for TIA V21    ...\Portal V21\UserAddIns\...
 </code></pre>
           <p><strong>Busca en las dos carpetas de Add-Ins de cada versión</strong>, no solo en la que usa el instalador, porque un paquete puesto a mano en la otra seguiría cargado tras una desinstalación que dijo haber tenido éxito.</p>
-          <p><strong>[2] está marcado como no recomendado por una razón</strong>: contiene tus credenciales de PLC guardadas, tu <code>.env</code> con el token de GitHub y tu plantilla personalizada. Nada lo reinstala. Lo que dejes, lo dice después en lugar de dejarte con la duda.</p>
+          <p><strong>[2] está marcado como no recomendado por una razón</strong>: contiene tus credenciales de PLC guardadas, tus tokens de los repositorios, tu <code>.env</code> y tu plantilla personalizada. Nada lo reinstala. Lo que dejes, lo dice después en lugar de dejarte con la duda.</p>
           <p><strong><code>.plc-framework\</code> dentro de cada proyecto de TIA no se toca nunca</strong>, con ninguna opción. Es la configuración del proyecto y pertenece al proyecto.</p>
           <p>A mano, se hace así: borra el <code>.addin</code> de la carpeta de Add-Ins en la que esté y borra <code>C:\Program Files\PLC-Framework\</code>.</p>
           <h3 id="es-getting-started-when-it-does-not-appear">Cuando no aparece</h3>
@@ -4779,6 +4757,67 @@ END_FUNCTION
           </tbody>
           </table>
           <p>"Obligatorio" se define <strong>por asunto</strong>, no por documento: una acción lee solo su propia sección y valida solo esa, mientras que el editor ejecuta el conjunto completo antes de guardar.</p>
+          <h4 id="es-configuration-the-root-of-the-file">La raíz del fichero</h4>
+          <pre><code class="language-jsonc">{
+  &quot;$schema&quot;: &quot;./config.schema.json&quot;,
+  &quot;version&quot;: 2,
+  &quot;metadata&quot;: { … },
+  &quot;coreRepo&quot;: { … },
+  &quot;templateRepo&quot;: { … },
+  &quot;hierarchy&quot;: { … },
+  &quot;codingStyle&quot;: { … }
+}
+</code></pre>
+          <table>
+          <thead>
+          <tr>
+          <th>Campo</th>
+          <th>Obligatorio</th>
+          <th>Tipo</th>
+          <th>Descripción</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr>
+          <td><code>version</code></td>
+          <td><strong>Sí</strong></td>
+          <td>entero</td>
+          <td>El esquema que sigue el fichero: el número entero <code>2</code>. Véase más abajo</td>
+          </tr>
+          <tr>
+          <td><code>metadata</code></td>
+          <td><strong>Sí</strong></td>
+          <td>objeto</td>
+          <td>Quién escribió el fichero, y su propia versión</td>
+          </tr>
+          <tr>
+          <td><code>coreRepo</code></td>
+          <td>No</td>
+          <td>objeto</td>
+          <td>De dónde viene la biblioteca core. <strong>Sin la sección, el proyecto no usa ningún core</strong></td>
+          </tr>
+          <tr>
+          <td><code>templateRepo</code></td>
+          <td>No</td>
+          <td>objeto</td>
+          <td>De dónde vienen las plantillas de bloques. <strong>Sin la sección, el proyecto no usa ninguna</strong></td>
+          </tr>
+          <tr>
+          <td><code>hierarchy</code></td>
+          <td><strong>Sí</strong></td>
+          <td>objeto</td>
+          <td>El árbol de carpetas que se crea</td>
+          </tr>
+          <tr>
+          <td><code>codingStyle</code></td>
+          <td><strong>Sí</strong></td>
+          <td>objeto</td>
+          <td>Reglas de nombres, y a qué objetos se aplican</td>
+          </tr>
+          </tbody>
+          </table>
+          <p><strong><code>version</code> se mira antes que nada, y un fichero con otro valor, o sin ninguno, se rechaza.</strong> El Add-In, los satélites y el editor de configuración lo dicen con las mismas palabras: <em>"'…\config.json' cannot be used: this framework needs "version": 2 at the root of the file, and it has none."</em> Leído con el esquema equivocado, un fichero perdería secciones enteras sin una palabra, y uno sin <code>coreRepo</code> pasaría por un proyecto que no usa core. <code>"2"</code> y <code>2.0</code> también se rechazan.</p>
+          <p><strong>No hay conversión desde el primer esquema</strong> (2026-12-23), que no llevaba <code>version</code>: un fichero así se cambia a mano, o se crea de nuevo desde la plantilla del sistema. No hay que confundirla con <code>metadata.version</code>, que es la versión de la propia configuración y la pone quien la escribe.</p>
           <h4 id="es-configuration-metadata"><code>metadata</code></h4>
           <table>
           <thead>
@@ -4794,19 +4833,13 @@ END_FUNCTION
           <td><code>metadata</code></td>
           <td><strong>Sí</strong></td>
           <td>objeto</td>
-          <td>Contiene <code>coreSource</code>, que decide el resto del fichero</td>
-          </tr>
-          <tr>
-          <td><code>metadata.coreSource</code></td>
-          <td>No</td>
-          <td>cadena o null</td>
-          <td>Conjunto cerrado: <code>local</code> | <code>remote</code> | <code>null</code>. Selecciona qué sección de repositorio es obligatoria; <code>null</code>, o ninguna clave, significa <strong>sin repositorio</strong>, y ninguna de las dos secciones es obligatoria ni se valida</td>
+          <td>Quién escribió el fichero. Nada de lo que contiene decide cómo se lee el resto</td>
           </tr>
           <tr>
           <td><code>metadata.version</code></td>
           <td>No</td>
           <td>cadena</td>
-          <td><code>v&lt;n&gt;.&lt;n&gt;</code> con de dos a cuatro componentes de hasta dos dígitos — <code>v2.0</code>, <code>v1.12.3</code>, <code>v9.9.9.9</code></td>
+          <td><code>v&lt;n&gt;.&lt;n&gt;</code> con dos a cuatro componentes de hasta dos cifras — <code>v2.0</code>, <code>v1.12.3</code>, <code>v9.9.9.9</code></td>
           </tr>
           <tr>
           <td><code>metadata.author</code></td>
@@ -4822,8 +4855,8 @@ END_FUNCTION
           </tr>
           </tbody>
           </table>
-          <p><strong>Un repositorio es opcional, y eso fue una corrección</strong> (2026-09-13). <code>coreSource</code> era obligatorio y valía <code>local</code> o <code>remote</code>, así que todo proyecto tenía que nombrar un core — y rellenar una ruta que nadie leía — aunque solo lo necesitan las acciones que leen un core, y todavía no existe ninguna. <code>null</code> es la respuesta para un proyecto que no usa ninguno. <strong>Ausente y <code>null</code> significan lo mismo</strong>: el serializador entrega ambos a <code>Core</code> como null, de modo que <code>Core</code> no puede distinguirlos, y un esquema que exigiera la clave discreparía de un validador que no podría exigirla. <code>Satellite.ConfigEditor</code> escribe igualmente el <code>null</code> explícito, para que quien lea vea una decisión y no una omisión, y la plantilla lo incluye. Una cadena vacía <strong>no</strong> es null — es un valor fuera del conjunto, y leerla como "sin repositorio" convertiría una palabra a medio escribir en una decisión.</p>
-          <h4 id="es-configuration-coreremoterepositoryconfig--required-only-when-coresource--remote"><code>coreRemoteRepositoryConfig</code> — obligatorio solo con <code>coreSource = remote</code></h4>
+          <h4 id="es-configuration-corerepo-and-templaterepo"><code>coreRepo</code> y <code>templateRepo</code></h4>
+          <p>Dos secciones con los mismos campos y las mismas reglas, y cada una se lee por su cuenta: el core puede venir de GitHub y las plantillas de una carpeta, o de dos repositorios distintos con un token cada uno. Ninguna aplicación lee todavía las plantillas.</p>
           <table>
           <thead>
           <tr>
@@ -4835,136 +4868,65 @@ END_FUNCTION
           </thead>
           <tbody>
           <tr>
-          <td><code>provider</code></td>
-          <td>No</td>
+          <td><code>source</code></td>
+          <td><strong>Sí</strong></td>
           <td>cadena</td>
-          <td>Conjunto cerrado: <code>github</code>. <strong>Ausente significa <code>github</code></strong> — que es lo que dicen por omisión todos los ficheros escritos antes de que existiera esta clave</td>
+          <td>Conjunto cerrado: <code>local</code>, una carpeta de este equipo, o <code>github</code>. Decide cuáles de los demás campos son obligatorios</td>
+          </tr>
+          <tr>
+          <td><code>repositoryPath</code></td>
+          <td><code>local</code></td>
+          <td>cadena</td>
+          <td>La carpeta raíz del repositorio en este equipo. Que exista es <em>de entorno</em>, y se comprueba aparte</td>
           </tr>
           <tr>
           <td><code>apiUrl</code></td>
-          <td><strong>Sí</strong></td>
+          <td><code>github</code></td>
           <td>cadena</td>
-          <td>El punto de conexión de la API del proveedor. Debe ser un URI <code>https</code> absoluto — <code>https://api.github.com/</code>, o el de una instancia autoalojada</td>
+          <td>La dirección de la API. Debe ser una URI <code>https</code> absoluta — <code>https://api.github.com/</code>, o la de una instancia propia</td>
           </tr>
           <tr>
           <td><code>owner</code></td>
-          <td><strong>Sí</strong></td>
+          <td><code>github</code></td>
           <td>cadena</td>
           <td>Propietario del repositorio</td>
           </tr>
           <tr>
           <td><code>repository</code></td>
-          <td><strong>Sí</strong></td>
+          <td><code>github</code></td>
           <td>cadena</td>
           <td>Nombre del repositorio</td>
           </tr>
           <tr>
           <td><code>branch</code></td>
-          <td><strong>Sí</strong></td>
+          <td><code>github</code></td>
           <td>cadena</td>
-          <td>Rama. La plantilla incluye <code>main</code>; vacía es un error</td>
-          </tr>
-          <tr>
-          <td><code>coreFolder</code></td>
-          <td><strong>Sí</strong></td>
-          <td>cadena</td>
-          <td>Ruta dentro del repositorio hasta el core, <code>plc/s7-1x00/core</code>. <strong><code>folder</code> es su nombre anterior, que se sigue leyendo</strong> — véase más abajo</td>
-          </tr>
-          <tr>
-          <td><code>templateFolder</code></td>
-          <td>No</td>
-          <td>cadena</td>
-          <td>Ruta dentro del repositorio hasta las plantillas a partir de las cuales se puede generar un bloque, <code>plc/s7-1x00/template</code>. Ausente o vacía significa que este repositorio no ofrece ninguna</td>
-          </tr>
-          <tr>
-          <td><code>dependencyFile</code></td>
-          <td><strong>Sí</strong></td>
-          <td>cadena</td>
-          <td>Nombre del fichero del grafo de dependencias, hoy <code>core.json</code></td>
+          <td>Rama que se lee</td>
           </tr>
           <tr>
           <td><code>token</code></td>
           <td>No</td>
           <td>cadena</td>
-          <td><strong>Siempre una referencia <code>${VARIABLE}</code> y nunca el secreto</strong> — <code>${REPO_TOKEN}</code> para <code>github</code>; véase más abajo. Ausente o vacío significa un repositorio público</td>
+          <td><strong>Siempre una referencia <code>${VARIABLE}</code> y nunca el secreto</strong>: <code>${CORE_REPO_TOKEN}</code> o <code>${TEMPLATE_REPO_TOKEN}</code>, véase más abajo. Ausente o vacío significa un repositorio público</td>
           </tr>
-          </tbody>
-          </table>
-          <p><strong><code>provider</code> es una clave aparte en lugar de un <code>coreSource</code> más amplio, y esa fue la decisión</strong> (2026-09-22). Ampliar el conjunto cerrado a <code>github | gitlab</code> habría roto todos los <code>config.json</code> que ya dicen <code>remote</code>, y habría mezclado dos preguntas: <code>coreSource</code> responde <em>una carpeta de este equipo o un repositorio a través de la red</em>, <code>provider</code> responde <em>de quién es la API</em>. Ausente se lee como <code>github</code> porque eso es lo que dice por omisión un fichero escrito antes de que existiera la clave, y esos ficheros tienen que seguir funcionando — así que la lectura es "el único proveedor que había", no "nadie lo decidió". Una cadena vacía <strong>no</strong> es ausente: es un valor fuera del conjunto, y se informa como cualquier otro, por el motivo que recoge <code>coreSource</code>.</p>
-          <p><strong>Nada del framework conoce el nombre de la variable del token.</strong> <code>config.json</code> lo nombra y el <code>.env</code> de cada usuario lo responde, así que un segundo proveedor escribe <code>${GITLAB_TOKEN}</code> y no cambia ningún código. Hoy <code>github</code> es el único valor que <code>Core</code> acepta; una configuración que nombre otro la rechazan el validador, el esquema y, de nuevo, <code>PlcCoreRefresh</code> antes de que llegue a un cliente — que de lo contrario leería de ella el propietario y el repositorio y hablaría con el servidor equivocado, el único fallo que parecería un core vacío.</p>
-          <h4 id="es-configuration-corelocalrepositoryconfig--required-only-when-coresource--local"><code>coreLocalRepositoryConfig</code> — obligatorio solo con <code>coreSource = local</code></h4>
-          <table>
-          <thead>
           <tr>
-          <th>Campo</th>
-          <th>Obligatorio</th>
-          <th>Tipo</th>
-          <th>Descripción</th>
-          </tr>
-          </thead>
-          <tbody>
-          <tr>
-          <td><code>repository</code></td>
+          <td><code>folder</code></td>
           <td><strong>Sí</strong></td>
           <td>cadena</td>
-          <td>Ruta local. Que exista en el disco es <em>de entorno</em>, y se comprueba aparte</td>
-          </tr>
-          <tr>
-          <td><code>coreFolder</code></td>
-          <td><strong>Sí</strong></td>
-          <td>cadena</td>
-          <td>Ruta dentro del repositorio hasta el core. <strong><code>folder</code> es su nombre anterior, que se sigue leyendo</strong></td>
-          </tr>
-          <tr>
-          <td><code>templateFolder</code></td>
-          <td>No</td>
-          <td>cadena</td>
-          <td>Ruta dentro del repositorio hasta las plantillas. Ausente o vacía significa ninguna; que exista es de entorno, y da un aviso</td>
+          <td>Ruta dentro del repositorio, con barras normales: <code>plc/s7-1x00/core</code>, <code>plc/s7-1x00/template</code></td>
           </tr>
           <tr>
           <td><code>dependencyFile</code></td>
           <td><strong>Sí</strong></td>
           <td>cadena</td>
-          <td>Nombre del fichero del grafo de dependencias</td>
+          <td>El fichero índice dentro de esa carpeta: <code>core.json</code> para el core, <code>template.json</code> para las plantillas</td>
           </tr>
           </tbody>
           </table>
-          <h4 id="es-configuration-corefolder-and-templatefolder--2026-09-30"><code>coreFolder</code> y <code>templateFolder</code> — 2026-09-30</h4>
-          <p><strong>Las plantillas viven en el repositorio del core, así que su carpeta es una clave de la sección del repositorio y no una sección propia.</strong> Llaman a los bloques del core y se guardan junto a ellos — <code>plc/s7-1x00/core</code> y <code>plc/s7-1x00/template</code> en el mismo repositorio — de modo que el <code>coreSource</code> que elige de dónde viene el core elige también de dónde vienen las plantillas, y un proyecto que no nombra ningún core no tiene plantillas. <strong>Es opcional en ambos lados</strong>: en blanco significa que el repositorio no ofrece ninguna, que es el caso de toda configuración escrita antes de que existiera la clave, así que ni el validador ni el esquema tienen nada que decir sobre una vacía — el esquema deliberadamente no la somete al patrón <code>\S</code> que llevan las rutas obligatorias. En un repositorio local, una carpeta que no existe es un aviso de entorno, como la ruta del propio repositorio; en uno remoto no se busca nada hasta que alguien pide las plantillas, porque eso es la red.</p>
-          <p><strong><code>folder</code> pasó a llamarse <code>coreFolder</code> el mismo día, porque un simple "folder" dejó de decir a cuál de las dos se refería.</strong> Es la primera clave renombrada en una sección de repositorio, y sigue la migración <code>rules</code> → <code>objectRules</code> ya establecida: <strong>el nombre anterior se sigue leyendo</strong>, así que un <code>config.json</code> que ya esté en un proyecto de TIA sigue funcionando; <strong><code>Satellite.ConfigEditor</code> lo renombra en su sitio la primera vez que abre el fichero</strong>, de modo que migra en el siguiente guardado y conserva su posición entre las claves vecinas; y <strong>una sección que lleve ambas es un error</strong>, que se informa en <code>folder</code>, en lugar de adivinar a cuál se refería el autor. Si no hay ninguna, el problema nombra <code>coreFolder</code>. El editor la muestra como <strong>Core folder</strong>, con <strong>Template folder</strong> debajo — y <strong>vaciarla mientras <code>folder</code> sigue ahí escribe <code>"coreFolder": ""</code> en lugar de quitar la clave</strong>, de modo que el par se sigue informando y <code>Save</code> sigue desactivado hasta que <code>folder</code> se quite a mano; quitarla habría dejado que el <code>folder</code> oculto hiciera las veces de un cuadro que no muestra nada.</p>
-          <p><strong>Un límite, y es el que ya tiene <code>coreSource</code></strong>: <code>Core</code> no puede distinguir una clave escrita como <code>null</code> de una clave ausente, así que <code>{"coreFolder": "x", "folder": null}</code> es una sola clave para <code>Core</code> y dos para el esquema, que rechaza el <code>null</code>. Nada de aquí escribe <code>null</code> en ninguna de las dos claves, de modo que solo lo encuentra una edición a mano — y el esquema lo avisa mientras se escribe.</p>
-          <h4 id="es-configuration-projectconfig"><code>projectConfig</code></h4>
-          <table>
-          <thead>
-          <tr>
-          <th>Campo</th>
-          <th>Obligatorio</th>
-          <th>Tipo</th>
-          <th>Descripción</th>
-          </tr>
-          </thead>
-          <tbody>
-          <tr>
-          <td><code>projectConfig</code></td>
-          <td><strong>Sí</strong></td>
-          <td>objeto</td>
-          <td>Lo que el Add-In aplica al proyecto de TIA</td>
-          </tr>
-          <tr>
-          <td><code>projectConfig.hierarchy</code></td>
-          <td><strong>Sí</strong></td>
-          <td>objeto</td>
-          <td>El árbol de carpetas que se crea</td>
-          </tr>
-          <tr>
-          <td><code>projectConfig.codingStyle</code></td>
-          <td><strong>Sí</strong></td>
-          <td>objeto</td>
-          <td>Reglas de nombres, y a qué objetos se aplican</td>
-          </tr>
-          </tbody>
-          </table>
-          <h4 id="es-configuration-projectconfighierarchy"><code>projectConfig.hierarchy</code></h4>
+          <p><strong>Un repositorio es opcional, y no poner su sección es la forma de decirlo.</strong> Solo lo necesitan las acciones que leen un core, y un proyecto que no ejecuta ninguna no debería tener que inventarse una ruta para contentar a un validador. Una sección que está tiene que decir dónde está el repositorio: sin <code>source</code>, o con uno fuera del conjunto, es un error y no "ningún repositorio". Una sección escrita como <code>null</code> se lee como ausente, porque el serializador entrega ambas a <code>Core</code> como null.</p>
+          <p><strong><code>source</code> nombra el servicio y no un simple "remoto"</strong>, así que otro es un valor nuevo del conjunto y no una segunda clave. Hoy <code>github</code> es el único con el que habla este framework; cualquier otro lo rechazan el validador y el esquema antes de que un cliente pueda leer de él el propietario y el repositorio y hablar con el servidor equivocado.</p>
+          <p><strong>Los campos del origen que no se ha elegido se conservan y se ignoran</strong>, así que un proyecto puede cambiar entre un clon local y GitHub sin volver a teclear ninguno de los dos.</p>
+          <h4 id="es-configuration-hierarchy"><code>hierarchy</code></h4>
           <p>Todas las listas son <strong>obligatorias pero pueden estar vacías</strong>. <code>[]</code> dice "este asunto no tiene carpetas"; una clave ausente no dice nada, y la diferencia merece conservarse.</p>
           <table>
           <thead>
@@ -5052,7 +5014,7 @@ END_FUNCTION
           </tr>
           </tbody>
           </table>
-          <h4 id="es-configuration-projectconfigcodingstyle"><code>projectConfig.codingStyle</code></h4>
+          <h4 id="es-configuration-codingstyle"><code>codingStyle</code></h4>
           <p>La misma regla que en la jerarquía: obligatorio, posiblemente vacío.</p>
           <table>
           <thead>
@@ -5075,12 +5037,6 @@ END_FUNCTION
           <td>No</td>
           <td>array de <code>Rule</code></td>
           <td>Reglas para los nombres de lo que vive dentro de un objeto: miembros de la interfaz, variables, constantes. Solo se referencia desde el <code>interface</code> de una regla de objeto</td>
-          </tr>
-          <tr>
-          <td><code>rules</code></td>
-          <td>—</td>
-          <td>array de <code>Rule</code></td>
-          <td><strong>El nombre anterior de <code>objectRules</code></strong>, que se sigue leyendo. Véase más abajo</td>
           </tr>
           <tr>
           <td><code>blocks</code></td>
@@ -5115,8 +5071,7 @@ END_FUNCTION
           </tbody>
           </table>
           <p><strong>El catálogo se divide en dos porque los dos tipos de regla se referencian desde sitios distintos y nunca pueden sustituirse entre sí.</strong> Una regla de objeto nombra un objeto de TIA y se alcanza desde el <code>implements</code> de un tipo; una regla de interfaz nombra lo que vive dentro de uno y se alcanza solo desde el <code>interface</code> de una regla de objeto. Los ids son únicos entre ambos de todos modos, para que un id en un informe identifique exactamente una regla.</p>
-          <p><strong><code>rules</code> es el nombre que tenía <code>objectRules</code>, y leerlo no es cortesía — es la primera migración que ha necesitado este formato.</strong> Un <code>config.json</code> que ya esté en un proyecto de TIA lleva la clave antigua, y un Add-In publicado tiene que seguir funcionando con él: un documento solo con <code>rules</code> es válido, y <code>Satellite.ConfigEditor</code> renombra la clave en su sitio la primera vez que abre el fichero, de modo que migra en el siguiente guardado sin que el usuario llegue a saber que se renombró algo. Un documento que lleve <strong>ambas</strong> claves es un error en lugar de una suposición — cuál de las dos quería el autor no es algo que se deba decidir en silencio.</p>
-          <p><code>interfaceRules</code> es opcional por la misma razón: una configuración escrita antes de la división no la tiene, e informar de que está rota en un equipo que se ha limitado a abrirla sería incorrecto.</p>
+          <p><code>interfaceRules</code> es opcional: un proyecto puede poner nombre a sus objetos y no decir nada de lo que hay dentro.</p>
           <h4 id="es-configuration-rule"><code>Rule</code></h4>
           <table>
           <thead>
@@ -5212,25 +5167,23 @@ END_FUNCTION
           <p><strong>Los pasos y las transiciones de un bloque GRAPH no están en esas reglas, y no deben estarlo.</strong> TIA escribe los miembros, pero sus nombres vienen del editor de GRAPH, donde los teclea el ingeniero — que es precisamente lo que comprueban <code>sequence_variable</code> y <code>transition_variable</code>. <a href="#es-s7-exports">Ficheros de exportación de S7</a> muestra cómo están en el fichero, y por qué no se puede usar el atributo <code>Informative</code> para distinguir los dos tipos.</p>
           <p><strong>Las variables de una tabla de variables y sus constantes de usuario se nombran por separado a propósito.</strong> Son dos cosas distintas que responden a reglas distintas — las constantes de una enumeración van en mayúsculas mientras que sus variables no — y una sola sección que cubriera ambas no podría decirlo.</p>
           <h4 id="es-configuration-the-token-never-lands-in-configjson">El token nunca acaba en <code>config.json</code></h4>
-          <p><code>config.json</code> vive dentro del proyecto de TIA, y los proyectos de TIA están bajo control de versiones. Por eso el fichero lleva <strong>siempre</strong> el literal <code>${REPO_TOKEN}</code> y nunca el secreto. El editor muestra el campo enmascarado con un ojo para mostrar u ocultar — el mismo patrón de doble control que la contraseña del PLC — y lo que teclea el operador va al <code>.env</code>, nunca al JSON. Leer el campo significa releer el <code>.env</code>.</p>
+          <p><code>config.json</code> vive dentro del proyecto de TIA, y los proyectos de TIA están bajo control de versiones. Por eso el fichero lleva el literal <code>${CORE_REPO_TOKEN}</code> o <code>${TEMPLATE_REPO_TOKEN}</code> y nunca el secreto. El editor muestra el campo enmascarado con un ojo para mostrar u ocultar, y lo que teclea el operador va a un almacén cifrado propio, nunca al JSON.</p>
           <p><strong>Cómo crear un token que no pueda hacer más que leer el único repositorio, y dónde guardarlo, está en <a href="#es-github-token">Un token de GitHub para leer un core</a></strong> — escrito para quien tiene que configurar uno y no para quien escribió esto.</p>
-          <p><strong>El <code>.env</code> está en <code>%LOCALAPPDATA%\PLC-Framework\.env</code>, por usuario.</strong> Un token de GitHub es personal, no una credencial de todo el puesto, y la carpeta de instalación no es escribible por el ingeniero propietario del token — así que un editor que escribiera allí fallaría en un puesto real mientras funciona perfectamente en el equipo del propio desarrollador. Por usuario, lo puede escribir esa persona, y dos ingenieros que comparten un puesto dejan de pisarse.</p>
-          <blockquote>
-          <p>Esto sustituye a una ubicación anterior dentro de la carpeta de instalación, descrita en <em>Dónde están los satélites</em>. <code>InstallPaths.EnvFile</code> cuelga de <code>UserRoot</code>.</p>
-          </blockquote>
+          <p><strong>El almacén es <code>%LOCALAPPDATA%\PLC-Framework\secrets.json</code>, por usuario</strong>: los nombres a la vista y cada valor cifrado con la protección de datos de Windows (DPAPI) para el usuario que lo guardó. Otro usuario del mismo puesto no puede descifrarlo, y normalmente tampoco otro equipo al que se copie el fichero; la excepción es un perfil móvil de Windows, que lleva consigo las claves del usuario. Un token de GitHub es personal, no una credencial de todo el puesto, y el ingeniero propietario del token no puede escribir en la carpeta de instalación. Hasta el 2026-12-23 estaba en el <code>.env</code> de cada usuario, en texto plano; <strong>de ahí ya no se lee ningún token</strong>, así que una línea <code>REPO_TOKEN</code> que quede en ese fichero no hace nada y conviene borrarla.</p>
+          <p><strong>Un token que alguien haya escrito directamente en <code>config.json</code> lo saca de ahí el editor</strong>: se abre en el campo del token, y <strong>Save</strong> lo cifra y deja la referencia en el fichero. Si el fichero se compartió o se subió alguna vez a un repositorio, hay que revocar ese token y crear otro.</p>
           <p>El mismo razonamiento detectó un segundo fichero. <code>config.template.json</code> se colocó primero junto a los ejecutables, y el editor escribía allí la copia incrustada cuando faltaba — lo que habría fallado en cualquier puesto donde el ingeniero no sea administrador. También pasa a <code>%LOCALAPPDATA%\PLC-Framework\</code>, y la regla general queda escrita en <a href="#es-architecture-the-five-locations-at-a-glance"><em>Las cinco ubicaciones, de un vistazo</em></a>: <strong><code>Program Files</code> es lo que el instalador deja allí, <code>%LOCALAPPDATA%</code> es lo que escriben las aplicaciones.</strong></p>
           <h3 id="es-configuration-validating-a-configuration">Validar una configuración</h3>
           <p>Construido el 2026-09-09, en <code>Core/Config/Validation/</code>. El contrato de más arriba dice qué es obligatorio; esto dice cómo se comprueba.</p>
           <p><strong>El punto de entrada se elige por asunto, y elegir el equivocado es un error de diseño, no una preferencia:</strong></p>
-          <pre><code class="language-csharp">ConfigValidator.Validate(config);            // the whole document — the editor, before saving
-HierarchyValidator.Validate(hierarchy);      // one concern — an action, before acting
-RepositoryValidator.Validate(config);        // which core: coreSource, and the section it selects
+          <pre><code class="language-csharp">ConfigValidator.Validate(config);                    // the whole document — the editor, before saving
+HierarchyValidator.Validate(hierarchy);              // one concern — an action, before acting
+RepositoryValidator.Validate(coreRepo, &quot;coreRepo&quot;);  // one repository, and its name for the issues
 </code></pre>
-          <p>Ese tercero es un asunto y no una sección, por lo que recibe el documento entero: <code>metadata.coreSource</code> decide qué sección de repositorio cuenta, así que ninguna se lee sin la otra. Deliberadamente deja en paz el resto de <code>metadata</code> — un <code>version</code> mal escrito no es motivo para rechazar un core. <code>PlcCoreRefresh</code> lo llama antes de tocar el disco o la red, de modo que un <code>owner</code> vacío se informa como <code>coreRemoteRepositoryConfig.owner: Required.</code> y no lo informa el cliente, tres capas más abajo, con palabras que no nombran ningún campo de <code>config.json</code>.</p>
+          <p>El tercero recibe una sección y su nombre: lo que esté mal en otra parte del fichero no detiene una acción que solo lee esta, así que un <code>metadata.version</code> mal escrito no es motivo para rechazar un core. <code>PlcCoreRefresh</code> lo llama antes de tocar el disco o la red, de modo que un <code>owner</code> vacío se informa como <code>coreRepo.owner: Required.</code> y no lo informa el cliente, tres capas más abajo, con palabras que no nombran ningún campo de <code>config.json</code>.</p>
           <p>Una acción lee una sección y solo debe negarse a ejecutarse por problemas <em>de esa sección</em>. Si <code>CreateProjectHierarchyAction</code> llamara al compuesto, un <code>codingStyle</code> roto detendría un árbol de carpetas que está perfectamente bien, y "obligatorio" pasaría en silencio a ser una propiedad del documento y no del asunto que lo necesita.</p>
-          <p>Todo validador por asunto recibe un prefijo de ruta opcional, que es como el compuesto consigue que sus incidencias digan <code>projectConfig.hierarchy.blocks[0].name</code> mientras que el mismo validador llamado solo dice <code>blocks[0].name</code>.</p>
+          <p>Todo validador por asunto recibe un prefijo de ruta opcional, que es como el compuesto consigue que sus incidencias digan <code>hierarchy.blocks[0].name</code> mientras que el mismo validador llamado solo dice <code>blocks[0].name</code>.</p>
           <p><strong>La pasada estructural nunca toca el disco.</strong> Recibe un objeto y devuelve incidencias, lo que la hace segura dentro de TIA Portal y es lo que permitió comprobar cada comportamiento de abajo contra JSON inventado sin escribir un fichero.</p>
-          <pre><code class="language-csharp">public sealed class ValidationIssue { string Path; string Message; }   // &quot;metadata.coreSource: Required.&quot;
+          <pre><code class="language-csharp">public sealed class ValidationIssue { string Path; string Message; }   // &quot;coreRepo.owner: Required.&quot;
 public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issues; bool IsValid; }
 </code></pre>
           <p><code>Path</code> es una posición <strong>dentro del documento</strong>, no en el disco — eso es lo que permitirá al editor poner el cursor en el campo erróneo en lugar de mostrar un mensaje sobre un fichero.</p>
@@ -5238,12 +5191,12 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           <ul>
           <li><strong>Una protección de profundidad, en 32 niveles.</strong> No es una regla de estilo: esto se ejecuta en el proceso de TIA Portal y una <code>StackOverflowException</code> <strong>no se puede capturar</strong> en .NET — tumba el host. Un árbol de carpetas escrito a mano tiene tres o cuatro niveles. Comprobado con 200: informa y sigue vivo.</li>
           <li><strong>Un token literal en <code>config.json</code> no es un error de validación.</strong> El fichero funciona con él; es un secreto en el sitio equivocado, lo que es un aviso que debe dar el editor, no un motivo para que el Add-In rechace una configuración.</li>
-          <li><strong>El compuesto no exige una sección de repositorio cuando <code>coreSource</code> es inutilizable.</strong> Eso ya se informa una vez, y una segunda queja sobre el mismo error acostumbra al lector a leer los informes por encima.</li>
+          <li><strong>Un campo solo lo exige el origen que lo usa.</strong> Un proyecto puede llevar las dos mitades de una sección de repositorio y usar una, e informar de la que no se usa acostumbraría al lector a leer los informes por encima.</li>
           </ul>
           <h4 id="es-configuration-the-json-schema-the-only-validator-that-runs-while-you-type">El JSON Schema: el único validador que actúa mientras escribes</h4>
           <p><code>config.schema.json</code>, construido el 2026-09-11. <strong>Ahora existen tres formulaciones de un mismo contrato</strong> — la tabla de más arriba, los validadores de <code>Core</code> y esta — y es un coste deliberado con un beneficio concreto: las otras dos se ejecutan antes de guardar y después de cargar, mientras que esta actúa en cada pulsación de tecla, en el editor con el que se haya abierto el fichero. Es la primera red de seguridad que ha tenido nunca el camino de la edición a mano, y la única que ofrece autocompletado sobre los conjuntos cerrados.</p>
-          <p><strong>Expresa la mitad mecánica.</strong> Campos obligatorios, tipos, los cinco conjuntos cerrados de <code>type</code>, <code>coreSource</code> decidiendo qué sección de repositorio es obligatoria (<code>if</code>/<code>then</code>) — y se valida: una sección que nadie ha seleccionado se conserva y se ignora aquí igual que en <code>Core</code>, ya que comprobar una a medio escribir solo en el esquema subrayaría un fichero que <code>Core</code> carga sin decir nada —, el <code>Group</code> recursivo mediante un <code>$ref</code> a sí mismo, el patrón de <code>version</code>, un <code>apiUrl</code> que sea absoluto y <code>https</code>, y listas que pueden estar vacías pero deben existir.</p>
-          <p><strong>Siete reglas quedan fuera de su alcance, y son las que un error tipográfico rompe en silencio:</strong></p>
+          <p><strong>Expresa la mitad mecánica.</strong> La <code>version</code> de la raíz, campos obligatorios, tipos, los cinco conjuntos cerrados de <code>type</code>, <code>source</code> decidiendo qué campos exige una sección de repositorio (<code>if</code>/<code>then</code>) — los campos del otro origen se ignoran aquí igual que en <code>Core</code>, ya que comprobarlos solo en el esquema subrayaría un fichero que <code>Core</code> carga sin decir nada —, el <code>Group</code> recursivo mediante un <code>$ref</code> a sí mismo, el patrón de <code>metadata.version</code>, un <code>apiUrl</code> que sea absoluto y <code>https</code>, y listas que pueden estar vacías pero deben existir.</p>
+          <p><strong>Cinco reglas quedan fuera de su alcance, y son las que un error tipográfico rompe en silencio:</strong></p>
           <table>
           <thead>
           <tr>
@@ -5269,14 +5222,6 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           <td>igual</td>
           </tr>
           <tr>
-          <td>llevar a la vez <code>objectRules</code> y <code>rules</code></td>
-          <td>el esquema tiene que aceptar cualquiera de las dos, así que no puede objetar a ambas</td>
-          </tr>
-          <tr>
-          <td>llevar a la vez <code>coreFolder</code> y <code>folder</code></td>
-          <td>igual</td>
-          </tr>
-          <tr>
           <td>un <code>regex</code> que compile</td>
           <td><code>format: "regex"</code> es solo una anotación en la mayoría de los validadores</td>
           </tr>
@@ -5290,7 +5235,7 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           </ul>
           <p>Draft-07 en lugar de 2020-12: nada de aquí necesita el borrador más nuevo, y Draft-07 es el que los editores soportan de forma más completa.</p>
           <h5 id="es-configuration-where-it-lives-and-why-in-the-project">Dónde está, y por qué en el proyecto</h5>
-          <pre><code class="language-jsonc">{ &quot;$schema&quot;: &quot;./config.schema.json&quot;, &quot;metadata&quot;: { … } }
+          <pre><code class="language-jsonc">{ &quot;$schema&quot;: &quot;./config.schema.json&quot;, &quot;version&quot;: 2, &quot;metadata&quot;: { … } }
 </code></pre>
           <p><code>Satellite.ConfigEditor</code> lo incrusta, escribe una copia junto a <code>config.json</code> y añade ese <code>$schema</code> relativo como <strong>primera</strong> clave. Cada alternativa falla de un modo que solo se ve más tarde: una URL necesita la red y responde 404 en un repositorio privado, lo que detiene la validación sin ningún mensaje; una ruta absoluta a la carpeta de instalación se sube al repositorio y es errónea en el siguiente puesto; un ajuste del editor es por equipo, así que quien clone el proyecto no hereda nada. Una copia por proyecto es el precio de que funcione para un desconocido que abre el fichero. Un esquema no contiene nada secreto, así que que <code>.plc-framework\</code> esté bajo control de versiones no es problema aquí — esa regla es sobre credenciales.</p>
           <p><strong>Se reescribe en cada guardado</strong>, porque se genera, no se redacta: un proyecto abierto durante una actualización del framework seguiría, si no, validando contra el contrato del mes pasado. Por tanto, las ediciones a mano se pierden — el trato adecuado para un fichero derivado, y justo lo contrario de <code>config.template.json</code>, donde personalizar es todo el sentido. <strong>Un <code>$schema</code> que apunte a otro sitio se deja como está</strong> y no se escribe ningún fichero: apuntar a una copia compartida en una unidad de red es un acto deliberado, y sobrescribirla en cada guardado sería que el editor discutiera con su usuario.</p>
@@ -5302,31 +5247,33 @@ set NODE_PATH=%CD%\.vnode\node_modules
 node scripts\schemas\check-config-schema.js
 </code></pre>
           <p><strong><code>ajv</code> se instala en <code>.vnode\</code>, en la raíz del repositorio, que git ignora</strong> — esto es una solución de .NET, y un <code>node_modules\</code> versionado sería el único, mantenido vivo por una sola prueba. Las tres líneas se ejecutan desde la raíz. <code>Newtonsoft.Json.Schema</code> habría sido la opción de la casa, ya que <code>Newtonsoft.Json</code> ya está aquí, y tiene licencia comercial a partir de 1000 validaciones por hora: una mala cosa que enterrar en una prueba.</p>
-          <p>Comprueba las dos configuraciones reales y la plantilla del sistema de la que parte toda configuración nueva, cincuenta y una variantes rotas — todas rechazadas, en la ruta correcta — y veintiséis documentos que el esquema debe aceptar, <strong>que deben pasar</strong>: la prueba afirma los límites en lugar de fiarse de esta prosa. Después se ejercitó el cableado de extremo a extremo con el <code>ConfigDocument</code> real: el esquema queda junto al fichero, <code>$schema</code> es la primera clave, <code>Core</code> sigue cargando y validando un documento que lleva una clave que su modelo no conoce, un segundo guardado no la duplica ni la mueve, un <code>$schema</code> apuntado a otro sitio sobrevive intacto sin que se escriba ningún fichero, y el fichero que escribió el editor valida contra la copia que escribió a su lado.</p>
+          <p>Comprueba la plantilla del sistema de la que parte toda configuración nueva, cincuenta y tres variantes rotas — todas rechazadas, en la ruta correcta — y quince documentos que el esquema debe aceptar, <strong>que deben pasar</strong>: la prueba afirma los límites en lugar de fiarse de esta prosa. Después se ejercitó el cableado de extremo a extremo con el <code>ConfigDocument</code> real: el esquema queda junto al fichero, <code>$schema</code> es la primera clave, <code>Core</code> sigue cargando y validando un documento que lleva una clave que su modelo no conoce, un segundo guardado no la duplica ni la mueve, un <code>$schema</code> apuntado a otro sitio sobrevive intacto sin que se escriba ningún fichero, y el fichero que escribió el editor valida contra la copia que escribió a su lado.</p>
           <h4 id="es-configuration-the-environmental-pass-is-separate-and-that-is-the-point">La comprobación del entorno va aparte, y esa es la idea</h4>
-          <p><code>EnvironmentValidator.Validate(config, lookup)</code> comprueba lo que depende del equipo: que exista la ruta de un repositorio local, que existan la carpeta del core y el fichero de dependencias dentro de ella, que exista la carpeta de plantillas cuando se nombra una, y que se resuelva cada <code>${VAR}</code>.</p>
+          <p><code>EnvironmentValidator.Validate(config, variables, tokens)</code> comprueba lo que depende del equipo, en cada uno de los dos repositorios: que exista una ruta local, que existan la carpeta y el fichero de dependencias dentro de ella, que se resuelva cada <code>${VAR}</code> que lleven, y que esté guardado el token al que se refiere el fichero.</p>
           <ul>
-          <li><strong>La carpeta de plantillas se comprueba por sí sola, no después de la carpeta del core.</strong> Cuelga de la raíz del repositorio, así que una carpeta del core que falta no dice nada sobre si las plantillas están — detenerse en la primera ocultaría la segunda.</li>
-          <li><strong>Se pregunta primero por cada <code>${VAR}</code> de cada campo de ruta, antes de preguntarle nada al disco.</strong> Que una variable esté definida no depende de que exista una carpeta, así que un repositorio ausente no oculta una variable sin definir en una carpeta que cuelga de él. Dejada literal, una sin definir salía como <em>"'…\${TEMPLATES}' does not exist"</em>, que es cierto y no manda a nadie al <code>.env</code>; ahora se dice como que la variable no está definida. Hasta el 2026-10-01 solo lo hacía la ruta del propio repositorio.</li>
+          <li><strong>Se pregunta primero por cada <code>${VAR}</code> de cada campo de ruta, antes de preguntarle nada al disco.</strong> Que una variable esté definida no depende de que exista una carpeta, así que un repositorio ausente no oculta una variable sin definir en una carpeta que cuelga de él. Dejada literal, una sin definir salía como <em>"'…\${CORE_DIR}' does not exist"</em>, que es cierto y no manda a nadie al <code>.env</code>; ahora se dice como que la variable no está definida. Hasta el 2026-10-01 solo lo hacía la ruta del propio repositorio.</li>
           <li><strong>Una ruta que Windows rechaza es un aviso que nombra el campo, nunca una excepción.</strong> <code>Path.Combine</code> lanza una excepción con un <code>|</code> donde <code>Directory.Exists</code> responde en silencio que no, y el editor ejecuta esta pasada en cada pulsación de tecla sin nada alrededor: hasta el 2026-09-30, un solo <code>|</code> tecleado en el cuadro de la carpeta del core terminaba con el editor de configuración — medido con una pulsación real, <em>"Illegal characters in path"</em> era la última línea de su log.</li>
           </ul>
           <p><strong>Una configuración no es errónea porque una unidad no esté mapeada aquí.</strong> Es inutilizable <em>aquí, ahora</em> — una frase distinta, y a menudo temporal. Por eso esta pasada se ejecuta cuando alguien lo pide y no en cada carga, y es el motivo de que las dos nunca compartan un método.</p>
           <p>Deliberadamente <strong>no</strong> llega a la red. Si GitHub responde es una pregunta con un tiempo límite asociado, y un validador que puede quedarse colgado treinta segundos es uno que nadie ejecuta.</p>
-          <h3 id="es-configuration-secrets-the-env-and-var">Secretos: el <code>.env</code> y <code>${VAR}</code></h3>
-          <p><code>Core/Secrets/</code> contiene las dos mitades, y la separación importa: <code>Variables</code> es <strong>pura</strong> — recibe una búsqueda y nunca abre un fichero — mientras que <code>DotEnv</code> es la que sabe dónde está el fichero. Eso es lo que permite que la misma expansión se ejecute dentro de TIA, dentro de un satélite y dentro de una prueba con tres valores en un diccionario.</p>
-          <pre><code class="language-csharp">DotEnv.Get(&quot;REPO_TOKEN&quot;);                       // the .env, then the process environment
-DotEnv.Set(&quot;REPO_TOKEN&quot;, &quot;ghp_…&quot;);              // null on success, or a sentence
-Variables.Expand(&quot;Bearer ${REPO_TOKEN}&quot;, lookup);
+          <h3 id="es-configuration-secrets-the-token-store-the-env-and-var">Secretos: el almacén de tokens, el <code>.env</code> y <code>${VAR}</code></h3>
+          <p><code>Core/Secrets/</code> separa tres cosas. <code>Variables</code> es <strong>pura</strong> — recibe una búsqueda y nunca abre un fichero. <code>DotEnv</code> sabe dónde está el <code>.env</code>, y responde a la <code>${VAR}</code> de una <strong>ruta</strong>. <code>SecretStore</code> sabe dónde están los tokens cifrados, y responde a la <code>${VAR}</code> de un <strong>token</strong>. Las dos primeras se ejecutan también dentro de TIA; el almacén es solo para los satélites.</p>
+          <pre><code class="language-csharp">SecretStore.Get(&quot;CORE_REPO_TOKEN&quot;);            // the encrypted store, then the process environment
+SecretStore.Problem(&quot;CORE_REPO_TOKEN&quot;);        // null, or why a stored token cannot be read
+SecretStore.Set(&quot;CORE_REPO_TOKEN&quot;, token);     // null on success, or a sentence; empty removes it
+DotEnv.Get(&quot;CORE_DIR&quot;);                        // the .env, then the process environment
+Variables.Expand(&quot;${CORE_DIR}/code&quot;, lookup);
 </code></pre>
           <ul>
-          <li><strong>El fichero se escribe de forma quirúrgica.</strong> <code>Set</code> reemplaza la única línea que define el nombre y deja todo lo demás — comentarios, orden, entradas ajenas, espaciado — exactamente como estaba. Una reescritura desde un diccionario se comería en silencio los comentarios que explican para qué sirve cada secreto. Mismo principio que las propias escrituras del editor de configuración.</li>
-          <li><strong>Y se escribe junto al fichero, y luego se intercambia</strong>, mediante el mismo <code>SafeFile</code> que usa todo lo que hay bajo <code>repo\</code>. El fichero entero se reescribe en cada llamada, así que una escritura cortada a medias — un disco lleno, una máquina que se para — dejaría de otro modo un <code>.env</code> truncado, y lo que hay ahí es un token del que nadie tiene una segunda copia. Un <code>.env</code> de solo lectura, que es como llega uno desde un perfil copiado, se reemplaza en lugar de rechazarse.</li>
-          <li><strong>Una <code>${VAR}</code> sin resolver se deja tal cual, no se vacía.</strong> Una cadena vacía sigue su camino y falla muy lejos como un HTTP 401 sin explicación; un <code>${REPO_TOKEN}</code> literal que llega donde se esperaba un token dice exactamente qué ha ido mal. Informar de ello es tarea del validador de entorno, y su mensaje nombra el <code>.env</code> al que añadirla.</li>
+          <li><strong>Al <code>.env</code> nunca se le pide un token.</strong> Un token ahí estaría en texto plano, y recurrir a él en silencio lo ocultaría. Lo que responde detrás del almacén es la variable de entorno del mismo nombre, que es lo que permite que un servidor de compilación o una prueba funcionen sin él.</li>
+          <li><strong>Un <code>secrets.json</code> dañado se rechaza, no se reemplaza.</strong> Puede contener un token que alguien aún pueda recuperar, así que al guardar se dice dónde está el fichero y no se sigue. Un token que este usuario de Windows no puede descifrar se dice tal cual, y se arregla tecleándolo de nuevo.</li>
+          <li><strong>Se escribe junto al fichero, y luego se intercambia</strong>, mediante el mismo <code>SafeFile</code> que usa todo lo que hay bajo <code>repo\</code>, y por un solo programa a la vez: el fichero entero se reescribe en cada guardado, así que dos a la vez perderían un token.</li>
+          <li><strong>Una <code>${VAR}</code> sin resolver en una ruta se deja tal cual, no se vacía.</strong> Un <code>${CORE_DIR}</code> literal en un mensaje dice exactamente qué ha ido mal. Informar de ello es tarea del validador de entorno, y su mensaje nombra el <code>.env</code> al que añadirla.</li>
           <li><strong>Vacío cuenta como sin resolver</strong>, en todas partes. <code>DotEnv.Get</code> devuelve null para una clave presente sin valor, el validador informa de ese caso como ausente y <code>Expand</code> deja la referencia como está — tres sitios que de otro modo discreparían sobre el mismo hecho.</li>
-          <li><strong>El entorno del proceso va detrás del fichero</strong>, que es lo que permite que un servidor de compilación o una prueba sobrescriban un secreto sin editar nada. Esa lectura está envuelta: bajo confianza parcial se deniega sin más.</li>
-          <li><strong>Nada de esto lanza excepciones.</strong> Un fichero ausente, uno ilegible, una línea sin sentido: todo significa "ese secreto no está disponible", algo que los llamadores ya gestionan.</li>
+          <li><strong>El entorno del proceso va también detrás del <code>.env</code>.</strong> Esa lectura está envuelta: bajo confianza parcial se deniega sin más.</li>
+          <li><strong>Leer nunca lanza excepciones.</strong> Un fichero ausente, uno ilegible, una línea sin sentido: todo significa "ese valor no está disponible", algo que los llamadores ya gestionan.</li>
           </ul>
-          <p>El analizador es tolerante porque el fichero se edita a mano — los prefijos <code>export</code>, las comillas, los espacios alrededor del <code>=</code>, los comentarios <code>#</code> y un valor que contiene <code>=</code> se comportan todos como esperaría un lector.</p>
+          <p>El <code>.env</code> se edita a mano, así que su analizador es tolerante: los prefijos <code>export</code>, las comillas, los espacios alrededor del <code>=</code>, los comentarios <code>#</code> y un valor que contiene <code>=</code> se comportan todos como esperaría un lector.</p>
         </section>
 
         <section class="chapter">
@@ -5376,27 +5323,24 @@ Variables.Expand(&quot;Bearer ${REPO_TOKEN}&quot;, lookup);
           <p><strong>Si el repositorio pertenece a una organización</strong>, puede que un propietario tenga que aprobar el token antes de que funcione, y la página <em>Generate</em> te pedirá una justificación. Hasta que alguien lo apruebe, el token existe y es rechazado. Si la organización no aparece en absoluto en <em>Resource owner</em>, ha bloqueado los tokens fine-grained, y un propietario tiene que habilitarlos o tendrás que recurrir a un token classic.</p>
           </blockquote>
           <h3 id="es-github-token-give-it-to-the-framework">Dárselo al framework</h3>
-          <p><strong>Nunca pongas el token en <code>config.json</code>.</strong> Ese fichero vive dentro del proyecto de TIA y los proyectos de TIA están bajo control de versiones, así que un token escrito ahí acaba tarde o temprano en un commit, una copia de seguridad o el clon de un compañero. <code>config.json</code> lleva solo el <em>nombre</em> de la variable que lo contiene:</p>
-          <pre><code class="language-jsonc">&quot;coreRemoteRepositoryConfig&quot;: {
-  &quot;provider&quot;: &quot;github&quot;,
-  &quot;apiUrl&quot;:   &quot;https://api.github.com/&quot;,
-  &quot;owner&quot;:    &quot;your-org&quot;,
+          <p><strong>Nunca pongas el token en <code>config.json</code>.</strong> Ese fichero vive dentro del proyecto de TIA y los proyectos de TIA están bajo control de versiones, así que un token escrito ahí acaba tarde o temprano en un commit, una copia de seguridad o el clon de un compañero. <code>config.json</code> lleva solo el <em>nombre</em> con el que está guardado:</p>
+          <pre><code class="language-jsonc">&quot;coreRepo&quot;: {
+  &quot;source&quot;: &quot;github&quot;,
+  &quot;apiUrl&quot;: &quot;https://api.github.com/&quot;,
+  &quot;owner&quot;: &quot;your-org&quot;,
   &quot;repository&quot;: &quot;code&quot;,
-  &quot;branch&quot;:   &quot;main&quot;,
-  &quot;coreFolder&quot;: &quot;plc/s7-1x00/core&quot;,
-  &quot;templateFolder&quot;: &quot;plc/s7-1x00/template&quot;,
-  &quot;dependencyFile&quot;: &quot;core.json&quot;,
-  &quot;token&quot;:    &quot;${REPO_TOKEN}&quot;
+  &quot;branch&quot;: &quot;main&quot;,
+  &quot;token&quot;: &quot;${CORE_REPO_TOKEN}&quot;,
+  &quot;folder&quot;: &quot;plc/s7-1x00/core&quot;,
+  &quot;dependencyFile&quot;: &quot;core.json&quot;
 }
 </code></pre>
-          <p>El valor va en un fichero tuyo, fuera de cualquier proyecto:</p>
-          <pre><code>%LOCALAPPDATA%\PLC-Framework\.env
+          <p><strong>Se introduce en el Config. Editor.</strong> Ábrelo desde el menú de TIA en la raíz del proyecto, ve a <strong>Core</strong>, elige <code>github</code> como origen, pega el token en el campo <strong>Token</strong> — está enmascarado, con un ojo para comprobar lo que has pegado — y pulsa <strong>Save</strong>. El editor guarda primero el token y escribe después el JSON, así que nunca deja un <code>config.json</code> que apunte a un token que nadie consiguió guardar.</p>
+          <p>El repositorio de las plantillas tiene su propia sección, <strong>Template</strong>, y su propio token, <code>${TEMPLATE_REPO_TOKEN}</code>. Si los dos son el mismo repositorio, se puede pegar el mismo token en ambos.</p>
+          <p>Se guarda en un fichero tuyo, fuera de cualquier proyecto, <strong>cifrado para tu usuario de Windows en este equipo</strong>:</p>
+          <pre><code>%LOCALAPPDATA%\PLC-Framework\secrets.json
 </code></pre>
-          <p><strong>La forma fácil es dejar que lo haga el Config. Editor.</strong> Ábrelo desde el menú de TIA en la raíz del proyecto, ve a <strong>Repository</strong>, pega el token en el campo <strong>Token</strong> — está enmascarado, con un ojo para comprobar lo que has pegado — y pulsa <strong>Save</strong>. El editor escribe primero el <code>.env</code> y después el JSON, así que nunca deja un <code>config.json</code> apuntando a una variable que nadie consiguió definir.</p>
-          <p>A mano, el fichero es una sola línea:</p>
-          <pre><code>REPO_TOKEN=github_pat_...
-</code></pre>
-          <p>Ese fichero es <strong>por usuario de Windows</strong>. Otro ingeniero en la misma estación tiene el suyo, y nada de esto viaja con el proyecto, que es precisamente la idea.</p>
+          <p>Otro ingeniero en el mismo puesto tiene el suyo, nada de esto viaja con el proyecto, y el fichero normalmente no sirve copiado a otro equipo: salvo que tu perfil de Windows sea móvil entre los dos, allí se vuelve a introducir el token. No se puede escribir a mano, porque sus valores van cifrados. En un servidor de compilación, una variable de entorno llamada <code>CORE_REPO_TOKEN</code> hace el mismo trabajo.</p>
           <h3 id="es-github-token-when-it-goes-wrong">Cuando algo falla</h3>
           <p>El actualizador del core dice lo que ha pasado en lugar de "falló". Estos son los cuatro que probablemente encuentres:</p>
           <table>
@@ -5408,7 +5352,7 @@ Variables.Expand(&quot;Bearer ${REPO_TOKEN}&quot;, lookup);
           </thead>
           <tbody>
           <tr>
-          <td><em>"GitHub answered 'not found' for <code>owner/repo@branch</code>, which is also what it answers for a private repository read without a token. Set REPO_TOKEN, or check the name."</em></td>
+          <td><em>"GitHub answered 'not found' for <code>owner/repo@branch</code>, which is also what it answers for a private repository read without a token. Enter its token in the Config. Editor, or check the name."</em></td>
           <td>ningún token llegó al framework — o el propietario, el repositorio o la rama están mal escritos. GitHub deliberadamente no distingue los dos casos</td>
           </tr>
           <tr>
@@ -5431,12 +5375,12 @@ Variables.Expand(&quot;Bearer ${REPO_TOKEN}&quot;, lookup);
           </table>
           <p>Dos cosas que conviene saber cuando estés buscando la causa de uno de estos:</p>
           <ul>
-          <li><strong>Un <code>${REPO_TOKEN}</code> sin resolver se lee como "sin token", no como un token vacío.</strong> Si el <code>.env</code> no tiene esa línea, el framework se comporta exactamente igual que con un repositorio público, y por eso un repositorio privado responde entonces <em>not found</em> y no <em>unauthorized</em>.</li>
+          <li><strong>Un <code>${CORE_REPO_TOKEN}</code> sin nada guardado se lee como "sin token", no como un token vacío.</strong> El framework se comporta entonces exactamente igual que con un repositorio público, y por eso un repositorio privado responde <em>not found</em> y no <em>unauthorized</em>. El Config. Editor lo dice mientras editas: <em>"${CORE_REPO_TOKEN} has no token stored. Enter it in the config editor."</em></li>
           <li><strong>El framework solo lee.</strong> Nada de lo que hace con este token puede cambiar el repositorio, así que un token que funciona es un token que se puede dejar puesto sin riesgo hasta que caduque.</li>
           </ul>
           <h3 id="es-github-token-replacing-or-revoking-it">Sustituirlo o revocarlo</h3>
           <p>En la misma página de GitHub — <strong>Settings → Developer settings → Fine-grained tokens</strong>. Un token se puede borrar ahí en cualquier momento y deja de funcionar al instante; el actualizador del core informa entonces del rechazo descrito arriba y el proyecto no se toca por lo demás, ya que el core que ya copió está dentro del proyecto.</p>
-          <p>Para rotar uno, crea primero el token nuevo, pégalo en el Config. Editor, comprueba que el actualizador del core sigue leyendo el core y borra el antiguo después.</p>
+          <p>Para rotar uno, crea primero el token nuevo, pégalo sobre el antiguo en el Config. Editor y pulsa <strong>Save</strong>, comprueba que el actualizador del core sigue leyendo el core y borra el antiguo en GitHub después. Para quitarlo de este equipo, vacía el campo y guarda.</p>
           <hr>
           <p>Fuentes del lado de GitHub de este capítulo, leídas en septiembre de 2026:</p>
           <ul>
@@ -5769,7 +5713,7 @@ v *  (7)
           <p><strong>Una carpeta vacía no puede aparecer en el árbol del proyecto</strong>, y conviene saberlo antes de leerlo como "no existe tal carpeta". <code>project.json</code> registra objetos con sus rutas, no carpetas, así que una carpeta que alguien creó y dejó vacía es invisible aquí. No se pierde nada que la comparación necesite — una carpeta con bloques del core en el lugar equivocado sigue conteniéndolos — pero es un límite del mapa y no del árbol.</p>
           <p>El <code>ListView</code> y el <code>TreeView</code> normales eran los últimos controles sin tema del framework, y la prueba ya estaba en el repo: tres ventanas fijaban cada una <code>BorderThickness="0" Background="Transparent" Foreground="Ink"</code> a mano en cada uno. Una cuarta que lo olvidaba recibía el <strong>blanco</strong> de serie. Ambos son implícitos en <code>Controls.xaml</code> ahora; consulta <em>Aplicar el tema</em> en <a href="#es-architecture">Arquitectura</a>.</p>
           </blockquote>
-          <p>Comprobado contra el core real de 264 nodos y no contra un fixture: cada hallazgo sobre nombres y versiones que el repositorio realmente contiene — <code>_mc_positioning1Axis</code> en v1.1 desactualizado respecto a la v2.0 que nombra su <code>deprecatedBy</code>, <code>_dtlToString</code> en una versión que el core no define con v1.2 y v1.3 ofrecidas a su lado, un nombre que el core no ha oído nunca sin nada a su lado, un UDT sin cabecera juzgado solo por su TITLE, y un bloque desactualizado y dividido a la vez. Las dos direcciones: 247 nodos actuales, cuatro bases conservadas, 243 ausentes — y una base conservada en una versión <em>antigua</em> contada como desactualizada y no como ausente. En un mapa filtrado, lo ausente en silencio y lo demás aún juzgado. Después, la cadena completa desde un <code>config.json</code> que nombra el repositorio real: 264 nodos copiados en <code>.plc-framework\repo\core\</code> — la carpeta entera, como hacía entonces un Load; desde el 2026-09-22 copia solo <code>core.json</code> — releídos de la copia, validando sin errores, un nodo que se resuelve a su propio fichero fuente — y <code>coreSource: null</code>, una carpeta que no está y <code>remote</code>, cada uno respondido con sus propias palabras. Y renderizado de principio a fin en la ventana real.</p>
+          <p>Comprobado contra el core real de 264 nodos y no contra un fixture: cada hallazgo sobre nombres y versiones que el repositorio realmente contiene — <code>_mc_positioning1Axis</code> en v1.1 desactualizado respecto a la v2.0 que nombra su <code>deprecatedBy</code>, <code>_dtlToString</code> en una versión que el core no define con v1.2 y v1.3 ofrecidas a su lado, un nombre que el core no ha oído nunca sin nada a su lado, un UDT sin cabecera juzgado solo por su TITLE, y un bloque desactualizado y dividido a la vez. Las dos direcciones: 247 nodos actuales, cuatro bases conservadas, 243 ausentes — y una base conservada en una versión <em>antigua</em> contada como desactualizada y no como ausente. En un mapa filtrado, lo ausente en silencio y lo demás aún juzgado. Después, la cadena completa desde un <code>config.json</code> que nombra el repositorio real: 264 nodos copiados en <code>.plc-framework\repo\core\</code> — la carpeta entera, como hacía entonces un Load; desde el 2026-09-22 copia solo <code>core.json</code> — releídos de la copia, validando sin errores, un nodo que se resuelve a su propio fichero fuente — y un proyecto que no nombra ningún core, una carpeta que no está y un repositorio remoto, cada uno respondido con sus propias palabras. Y renderizado de principio a fin en la ventana real.</p>
           <p>Los dos paneles se probaron en esa ventana con el mismo core real detrás. El árbol del proyecto: una raíz con el nombre del ámbito, debajo los tres árboles que nombra TIA y, debajo de ellos, las carpetas que llevan las propias rutas del mapa, cada una contada por lo que hay debajo sin importar la profundidad. Una línea que dice <code>nodeLink  v1.1  PlcStruct  its family is in more than one folder</code>, y una limpia que dice <code>up to date</code>. Ambos árboles abiertos hasta las hojas. Filtrar por los desactualizados dejó dos hojas y <strong>quitó las carpetas que ya no contenían ninguna</strong> — mientras la que conservó una hoja se quedó —, no marcar nada no dejó ningún árbol, y volver a poner las casillas lo reconstruyó. A la derecha: una casilla por estado con su recuento, ninguna cuarta casilla en un mapa que no puede producirla, acotar a <code>In the project</code> dejando tres nodos en tres carpetas y el resto aún abierto — y en un mapa <em>filtrado</em>, <code>Absent (0)</code> con <code>Not covered (242)</code> a su lado, y la raíz tomando el nombre de la unidad.</p>
           <h4 id="es-satellites-downloading-from-the-core">Descargar del core</h4>
           <p>Marca bloques en el panel del repositorio y pulsa <strong>Download</strong>. Cada uno se descarga <strong>con todo aquello de lo que depende</strong>, como las fuentes que guarda el core, y va a la carpeta que nombra su familia: <code>Program blocks/core/adt/queue</code>, <code>PLC data types/core/node</code>.</p>
@@ -5859,7 +5803,7 @@ From   E:\exports\adt                                        [...]
           <p>Tres reglas que sigue la ventana, y cada una existe porque lo contrario era peor:</p>
           <ul>
           <li><strong>Los problemas estructurales bloquean <code>Save</code>; los del entorno nunca.</strong> Una configuración preparada aquí para otra estación no es incorrecta porque una unidad no esté mapeada en esta.</li>
-          <li><strong>A un fichero que existe pero no se puede analizar nunca se le ofrecen los botones de plantilla.</strong> Cualquiera de los dos lo sobrescribiría, y un fichero que alguien rompió a mano sigue siendo un fichero que alguien quiere recuperar. En su lugar muestra la línea y la columna del analizador.</li>
+          <li><strong>A un fichero que existe pero no se puede analizar, o es de otra <code>version</code>, nunca se le ofrecen los botones de plantilla.</strong> Cualquiera de los dos lo sobrescribiría, y un fichero que alguien rompió a mano sigue siendo un fichero que alguien quiere recuperar. En su lugar muestra la línea y la columna del analizador, o la versión que ha encontrado.</li>
           <li><strong>Crear desde una plantilla no escribe nada hasta <code>Save</code></strong>, así que echarse atrás no cuesta nada.</li>
           </ul>
           <h4 id="es-satellites-which-template-a-new-configuration-starts-from">De qué plantilla parte una configuración nueva</h4>
@@ -5886,7 +5830,7 @@ From   E:\exports\adt                                        [...]
           <ul>
           <li><strong>Sin alternativa automática.</strong> Si la plantilla elegida no se puede usar, la línea de estado dice por qué y el panel se queda, de modo que la otra está a un clic.</li>
           <li><strong>Una plantilla de usuario que no se puede analizar se comunica, nunca se sustituye.</strong> Sigue siendo una que alguien adaptó.</li>
-          <li><strong>Crear desde la plantilla del sistema deja una copia donde vive la plantilla de usuario, solo cuando no hay ninguna</strong>, y lo dice — así es como llega a haber algo que personalizar. Solo se usa cuando se elige, de modo que puede envejecer sin daño.</li>
+          <li><strong>Crear desde la plantilla del sistema deja una copia donde vive la plantilla de usuario, solo cuando no hay ninguna</strong>, y lo dice — así es como llega a haber algo que personalizar. Solo se usa cuando se elige; una que quede de otra <code>version</code> del esquema se rechaza por su nombre, y se borra a mano para obtener una copia nueva.</li>
           <li><strong>Revert, antes del primer guardado, vuelve a la plantilla de la que partió el documento.</strong></li>
           </ul>
           <h4 id="es-satellites-the-rules-and-what-a-type-implements">Las reglas, y lo que implementa un tipo</h4>
@@ -5906,15 +5850,16 @@ From   E:\exports\adt                                        [...]
           <li><strong>El patrón dice si compila, y un cuadro "Try it" dice si un nombre de muestra coincide.</strong> Una expresión regular que compila puede seguir siendo perfectamente errónea, y de otro modo eso solo se descubre cuando el Add-In ha marcado medio proyecto.</li>
           <li><strong>Un tipo aparece como máximo una vez por sección.</strong> Una segunda fila del mismo tipo no dice nada que no diga la primera, así que un tipo en uso no se ofrece en ningún sitio donde pudiera duplicarse.</li>
           </ul>
-          <h4 id="es-satellites-the-remote-repository-and-the-token">El repositorio remoto, y el token</h4>
-          <p><strong><code>Provider</code> está en lo alto de la sección Remote</strong>, como desplegable y no como cuadro de texto: el conjunto es cerrado, así que se elige y no se puede escribir mal. Hoy tiene un solo valor, <code>github</code>, y va primero porque cada campo que tiene debajo — la URL de la API, el propietario, el repositorio — se lee a través de él.</p>
+          <h4 id="es-satellites-the-two-repositories-and-their-tokens">Los dos repositorios, y sus tokens</h4>
+          <p>La barra lateral muestra <strong>Metadata</strong>, <strong>Core</strong>, <strong>Template</strong>, <strong>Hierarchy</strong> y <strong>Coding style</strong>. <strong>Core</strong> y <strong>Template</strong> son el mismo formulario sobre <code>coreRepo</code> y <code>templateRepo</code>, y cada uno empieza por <strong>Source</strong>, un desplegable con <code>none</code>, <code>local</code> y <code>github</code>.</p>
           <ul>
-          <li><strong>Un fichero sin clave <code>provider</code> muestra <code>github</code></strong>, porque eso es lo que dice por omisión toda configuración escrita antes de que existiera la clave.</li>
-          <li><strong>Un valor que el conjunto no contiene se muestra tal cual</strong>, no en blanco, y <code>Save</code> sigue desactivado con el problema nombrado en la línea de estado. Dejarlo en blanco haría que la siguiente edición en cualquier parte del formulario escribiera una decisión que nadie tomó encima del error de alguien.</li>
-          <li><strong>Solo se escribe en una sección remota que ya existe.</strong> Los demás campos se escriben vacíos y no crean nada; un proveedor siempre tiene un valor, así que escribirlo de forma incondicional plantaría toda una sección remota en una configuración puramente local.</li>
+          <li><strong>Solo se muestran los campos que usa el origen elegido.</strong> Los demás conservan lo que tienen, en el formulario y en el fichero, así que cambiar de origen y volver no pierde nada.</li>
+          <li><strong><code>none</code> quita la sección del fichero</strong> al guardar, y solo cuando alguien lo elige. Una sección sin <code>source</code> se abre sin nada seleccionado y con el problema nombrado, no como <code>none</code>.</li>
+          <li><strong>Un origen que el conjunto no contiene se muestra tal cual</strong>, no en blanco, y <code>Save</code> sigue desactivado con el problema nombrado en la línea de estado. Dejarlo en blanco haría que la siguiente edición en cualquier parte del formulario escribiera una decisión que nadie tomó encima del error de alguien.</li>
+          <li><strong>Elegir un origen rellena lo habitual, solo donde está vacío</strong>: la carpeta y el fichero de dependencias y, para <code>github</code>, la URL de la API, la rama y la referencia del token.</li>
+          <li><strong>Una carpeta que no existe en un repositorio local es un aviso</strong> y nunca bloquea <code>Save</code>.</li>
           </ul>
-          <p><strong>Ambas secciones muestran <em>Core folder</em>, luego <em>Template folder</em>, luego <em>Dependency file</em>.</strong> La primera se llamó <em>Folder</em> hasta 2026-09-30, cuando la carpeta de las plantillas llegó a su lado y un "folder" a secas dejó de decir cuál era. Un fichero que todavía dice <code>folder</code> se abre con ella renombrada a <code>coreFolder</code> en su sitio — la línea de estado dice que hay algo que guardar — y uno que dice ambas no se puede guardar hasta quitar a mano la clave sobrante, ya que cuál se quería decir no le toca adivinarlo al editor. <strong>Template folder es opcional</strong>: si se vacía, su clave desaparece, y en un repositorio local una carpeta que no existe es un aviso que nunca bloquea <code>Save</code>.</p>
-          <p><code>config.json</code> lleva siempre el token como una referencia <code>${VARIABLE}</code> — <code>${REPO_TOKEN}</code> para <code>github</code> — nunca el secreto, que va al <code>.env</code> por usuario. El campo está enmascarado con el mismo ojo de control gemelo que la contraseña del PLC, y el <code>.env</code> se escribe <strong>antes</strong> que el JSON — no tiene sentido dejar un <code>config.json</code> que referencia una variable que nadie consiguió definir.</p>
+          <p>El token está enmascarado con el mismo ojo de control gemelo que la contraseña del PLC, y una línea debajo dice dónde se guarda. Se guarda <strong>antes</strong> de escribir el JSON: no tiene sentido dejar un <code>config.json</code> que se refiere a un token que nadie consiguió guardar. <strong>Un token encontrado en el propio fichero</strong> pasa al campo y se cifra con <code>Save</code>. El log dice que un token se guardó o se quitó, nunca nada de su valor.</p>
           <h4 id="es-satellites-one-editor-per-config-file">Un editor por config.json</h4>
           <p><strong>La protección es el fichero que se edita, lo inicie quien lo inicie.</strong> El satélite resuelve el fichero exactamente como lo hace su ventana (<code>ConfigLocation.Resolve</code>), convierte la ruta en absoluta para que dos formas de escribir el mismo fichero no reciban dos claves y calcula su hash con <code>SingleInstance.PathKey</code>, de modo que un segundo editor sobre el mismo <code>config.json</code> cede el paso, venga de TIA Portal o se haya iniciado a mano, mientras que los editores sobre ficheros distintos conviven. Dos ventanas sobre un mismo fichero se pierden los cambios en silencio, que es el daño que la protección existe para evitar.</p>
           <p>Hasta el 2026-12-16 era un editor por TIA Portal, leído del proceso padre del editor, pero nada comprobaba que ese padre fuera TIA: iniciados a mano, dos editores sobre ficheros distintos se bloqueaban entre sí, y un mismo fichero abierto desde TIA y a mano obtenía dos claves y podía editarse dos veces a la vez.</p>
@@ -5991,7 +5936,7 @@ From   E:\exports\adt                                        [...]
 ├── Config/
 │   ├── ConfigLoader.cs       config.json → Config, and why it could not be read
 │   ├── ConfigPaths.cs        the .plc-framework\ literals both sides must agree on
-│   ├── Config.cs             the DTOs, with Metadata, ProjectConfig, Hierarchy, CodingStyle and the
+│   ├── Config.cs             the DTOs, with Metadata, RepositoryConfig, Hierarchy, CodingStyle and the
 │   │                         rest beside it — permissive on purpose, they enforce nothing
 │   └── Validation/           one validator per concern, plus the two composites
 │       ├── ValidationIssue.cs / ValidationResult.cs / Issues.cs
@@ -6053,7 +5998,9 @@ From   E:\exports\adt                                        [...]
 │   └── SyncPlan.cs           what is in the wrong folder, where it belongs, and how a move went
 ├── Places.cs                 &quot;*&quot; for the general program, spelled once for every reader
 └── Secrets/
-    ├── DotEnv.cs             the per-user .env: read, and written back surgically through SafeFile
+    ├── DotEnv.cs             the per-user .env, for the ${NAME} in a path
+    ├── ProtectedText.cs      text under DPAPI, CurrentUser — for the satellites, never inside TIA
+    ├── SecretStore.cs        the repository tokens, encrypted, in the per-user secrets.json
     └── Variables.cs          ${NAME} references — pure, given a lookup
 </code></pre>
           <blockquote>
@@ -6186,10 +6133,12 @@ From   E:\exports\adt                                        [...]
 │   ├── ConfigDocument.cs     the JSON tree, edited in place and validated through Core
 │   └── ConfigTemplate.cs     the per-user template, with the embedded one behind it
 ├── Editing/                  the rows and trees the window edits, and the status line's words
+├── Controls/
+│   └── RepositoryForm.xaml   one repository section's fields and its token
 ├── App.xaml(.cs)             one instance per config.json
 ├── Section.cs                one entry of the section navigation, with its problem dot
 ├── MainWindow.xaml(.cs)      opening, section navigation, validation, Save and Revert
-├── MainWindow.Repository.cs  Metadata and Repository, with the token
+├── MainWindow.Repository.cs  Metadata, and the two repositories with their tokens
 ├── MainWindow.Rules.cs       the coding style's two rule catalogues
 ├── MainWindow.Applies.cs     an object rule's types and interface sections
 └── MainWindow.Hierarchy.cs   the folder trees and the software units
@@ -6372,7 +6321,7 @@ src/AddIn.VXX/
 
 CreateProjectHierarchyAction.Execute(
     _notifier,
-    result.Config.ProjectConfig?.Hierarchy,
+    result.Config.Hierarchy,
     TiaGroupNode.TargetsFor(deviceItem));
 </code></pre>
           <p>El beneficio es medible: los dos ficheros <code>TiaNotifier.cs</code> difieren en exactamente una línea — la documentada en <a href="#es-openness-notes-known-v20--v21-divergences"><em>Diferencias conocidas entre V20 y V21</em></a> — y todo lo demás o es idéntico o vive una capa más abajo.</p>
@@ -6525,9 +6474,14 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <td>huella SHA-256 del certificado del servidor web de cada CPU por proyecto + PLC; no es un secreto, y se conserva esté o no marcada Remember</td>
           </tr>
           <tr>
-          <td><code>.env</code></td>
+          <td><code>secrets.json</code></td>
           <td><code>Satellite.ConfigEditor</code></td>
-          <td><code>REPO_TOKEN</code>. Está aquí porque el token es personal <strong>y</strong> porque la carpeta de instalación no admite escritura por el ingeniero que lo posee</td>
+          <td>los tokens de los repositorios, <code>CORE_REPO_TOKEN</code> y <code>TEMPLATE_REPO_TOKEN</code>, cada uno bajo DPAPI <code>CurrentUser</code>. Está aquí porque un token es personal <strong>y</strong> porque la carpeta de instalación no admite escritura por el ingeniero que lo posee</td>
+          </tr>
+          <tr>
+          <td><code>.env</code></td>
+          <td>El ingeniero, a mano</td>
+          <td>Variables para las rutas de un repositorio local, como <code>${NOMBRE}</code>. Nunca un token</td>
           </tr>
           <tr>
           <td><code>config.template.json</code></td>
@@ -6609,7 +6563,7 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           </table>
           <p>Los nombres de las carpetas viven en <code>Core.Config.ConfigPaths</code> junto a <code>Folder</code> y <code>File</code>, y <code>ConfigPaths.FolderFor(projectDirectory, name)</code> resuelve uno; lo que va <em>dentro</em> de <code>repo\</code> es <code>Core.Repo.Paths.RepoPaths</code>, porque esa carpeta tiene una estructura propia y no es un lugar donde soltar ficheros. Nada las crea: quien escribe el primer fichero la crea entonces, de modo que un proyecto que nunca ejecutó una acción no acumula carpetas vacías, y git tampoco las registraría.</p>
           <p><strong>Había aquí una carpeta <code>logs\</code>, y se retiró el 2026-09-24 sin haber tenido nunca quien escribiera en ella.</strong> Estuvo en esta tabla durante semanas como la única carpeta en la que nada escribía, algo que este mismo capítulo llamaba "exactamente cuando dos componentes se desincronizan en una cadena". Cuando por fin se construyó el log, se hizo por usuario — <code>%LOCALAPPDATA%\PLC-Framework\logs\</code>, arriba — porque una ejecución solo conoce su proyecto después de haber empezado a escribir, y un log dentro del proyecto no podría contener la parte de una mala ejecución que ocurre antes de que exista uno.</p>
-          <p><strong>Aquí no vive ni un solo secreto, y es deliberado</strong>: esta carpeta está bajo control de versiones, con <code>.version-control\</code> justo al lado. Por eso las credenciales de los PLC viven bajo <code>%LOCALAPPDATA%</code> y por eso <code>config.json</code> lleva el literal <code>${REPO_TOKEN}</code> en lugar del token.</p>
+          <p><strong>Aquí no vive ni un solo secreto, y es deliberado</strong>: esta carpeta está bajo control de versiones, con <code>.version-control\</code> justo al lado. Por eso las credenciales de los PLC viven bajo <code>%LOCALAPPDATA%</code> y por eso <code>config.json</code> lleva el literal <code>${CORE_REPO_TOKEN}</code> en lugar del token.</p>
           <h5 id="es-architecture-the-gitignore-the-editor-leaves-behind">El <code>.gitignore</code> que deja el editor</h5>
           <p>Estar bajo control de versiones tiene doble filo: aquí no puede vivir ningún secreto, y la mayor parte de lo que el framework <em>escribe</em> aquí tampoco debe subirse al commit. Por eso <code>Satellite.ConfigEditor</code> deja un <code>.gitignore</code> en la carpeta, y <strong>ignora todo y readmite lo que debe versionarse</strong> en lugar de listar lo que hay que saltarse:</p>
           <pre><code class="language-gitignore">*
@@ -6635,7 +6589,7 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <p><strong>Una carpeta plana para todos los ejecutables.</strong> Se probó una división entre <code>satellites\</code> y <code>tools\</code> y se revirtió: el límite se difuminó de inmediato, y solo planteaba la pregunta de en qué mitad debía ir un ejecutable nuevo. El nivel <code>tools\</code> que sobrevivió también se fue cuando la raíz pasó a <code>Program Files</code> — una carpeta que solo contiene binarios no necesita una subcarpeta con su nombre, y <code>C:\Program Files\&lt;Product&gt;\app.exe</code> es la forma habitual de una aplicación instalada.</p>
           <blockquote>
           <p><strong>"Satélite" es un rol, no una ubicación.</strong> Nombra una aplicación WPF que el Add-In lanza desde el menú — frente a una utilidad de línea de comandos. Ambos viven en la misma carpeta. La palabra se queda en los nombres de proyecto (<code>Satellite.About</code>) y en las decisiones de arquitectura, porque describe lo que una cosa <em>es</em>; la carpeta solo dice dónde está.</p>
-          <p><strong>El <code>.env</code> se fue de aquí</strong> el 2026-09-09, a <code>%LOCALAPPDATA%\PLC-Framework\.env</code>. Esta sección decía que un <code>.env</code> para toda la estación era lo correcto para una credencial de equipo compartida, "y un token personal pertenecería más bien a un lugar por usuario". Lo único que contenía resultó ser <code>REPO_TOKEN</code>, que es exactamente ese token personal, y la carpeta de instalación no admite escritura por el ingeniero que lo posee. <code>InstallPaths.EnvFile</code> cuelga ahora de <code>UserRoot</code>. Los ejecutables se quedan: un binario instalado sí es de verdad por máquina.</p>
+          <p><strong>El <code>.env</code> se fue de aquí</strong> el 2026-09-09, a <code>%LOCALAPPDATA%\PLC-Framework\.env</code>. Esta sección decía que un <code>.env</code> para toda la estación era lo correcto para una credencial de equipo compartida, "y un token personal pertenecería más bien a un lugar por usuario". Lo único que contenía resultó ser el token del repositorio del core, que es exactamente ese token personal, y la carpeta de instalación no admite escritura por el ingeniero que lo posee. <code>InstallPaths.EnvFile</code> cuelga ahora de <code>UserRoot</code>. Desde el 2026-12-23 el token también ha salido del <code>.env</code>, hacia el <code>secrets.json</code> cifrado que está a su lado. Los ejecutables se quedan: un binario instalado sí es de verdad por máquina.</p>
           </blockquote>
           <p><code>PLC_FRAMEWORK_HOME</code> sobrescribe la raíz, que es como apuntas una ejecución de pruebas — o la VM — a una carpeta de staging sin instalar ni necesitar elevación. <strong><code>step2-deploy-vm.ps1</code> también la respeta</strong>, con las mismas dos reglas que usa <code>InstallPaths.Root</code>; un instalador y un Add-In que discreparan sobre dónde vive el framework producirían un error de "no instalado" en una instalación que parece perfectamente bien.</p>
           <p>No junto al <code>.addin</code>. <code>UserAddIns</code> es <strong>por versión de TIA</strong>, así que V20 y V21 necesitarían cada una su propia copia de un satélite que en realidad es por máquina, y es el directorio de Siemens y no el nuestro. Tampoco derivada de <code>Assembly.Location</code>: TIA carga el Add-In desde el paquete, así que no se puede confiar en esa ruta.</p>

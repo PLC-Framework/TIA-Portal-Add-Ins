@@ -27,17 +27,11 @@ namespace Core.Config.Validation
 
             MetadataValidator.Collect(config.Metadata, "metadata", issues);
 
-            RepositoryValidator.CollectSelected(config, issues);
+            RepositoryValidator.Collect(config.CoreRepo, "coreRepo", issues);
+            RepositoryValidator.Collect(config.TemplateRepo, "templateRepo", issues);
 
-            string projectConfig = "projectConfig";
-            if (issues.RequiredObject(projectConfig, config.ProjectConfig))
-            {
-                HierarchyValidator.Collect(
-                    config.ProjectConfig.Hierarchy, Issues.Field(projectConfig, "hierarchy"), issues);
-
-                CodingStyleValidator.Collect(
-                    config.ProjectConfig.CodingStyle, Issues.Field(projectConfig, "codingStyle"), issues);
-            }
+            HierarchyValidator.Collect(config.Hierarchy, "hierarchy", issues);
+            CodingStyleValidator.Collect(config.CodingStyle, "codingStyle", issues);
 
             return new ValidationResult(issues.All);
         }

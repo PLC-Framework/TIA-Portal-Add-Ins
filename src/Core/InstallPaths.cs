@@ -20,6 +20,7 @@ namespace Core
     ///
     ///     %LOCALAPPDATA%\PLC-Framework\
     ///     +-- .env             secrets, per user
+    ///     +-- secrets.json     repository tokens, encrypted for this user
     ///     +-- ...              whatever an application writes for itself
     ///
     /// One flat folder for the executables, on purpose. "Satellite" stays the name of a

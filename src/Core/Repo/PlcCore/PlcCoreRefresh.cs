@@ -32,7 +32,7 @@ namespace Core.Repo.PlcCore
     /// for it or which token it takes.
     ///
     /// **A project that names no core is a normal state**, not a failure. Only the actions that
-    /// read one need one, which is why `coreSource` may be null at all.
+    /// read one need one, which is why `coreRepo` may be missing at all.
     /// </summary>
     public static class PlcCoreRefresh
     {
@@ -63,7 +63,7 @@ namespace Core.Repo.PlcCore
             string retired = Retire(projectDirectory);
             if (retired != null) notes.Add(retired);
 
-            // A public repository reads without a token, so an unreadable .env is not a refusal -
+            // A public repository reads without a token, so an unreadable one is not a refusal -
             // but it is not nothing either, and a private one's refusal will need it explained.
             if (origin.TokenProblem != null) notes.Add(origin.TokenProblem);
 
@@ -169,7 +169,7 @@ namespace Core.Repo.PlcCore
         /// The same thing from a repository nobody here hosts.
         ///
         /// **Nothing in here names a host**, and that is deliberate. Which API is spoken is
-        /// <c>coreRemoteRepositoryConfig.provider</c>, answered by whoever supplies the port;
+        /// <c>coreRepo.source</c>, answered by whoever supplies the port;
         /// this layer only checks that the framework knows the name and says it back in every
         /// sentence, so a GitLab project is never told about GitHub.
         ///
@@ -180,7 +180,7 @@ namespace Core.Repo.PlcCore
         private static PlcCoreRefreshResult FromRemote(
             string projectDirectory, Origin origin, Action<string> progress, List<string> notes)
         {
-            CoreRemoteRepositoryConfig repository = origin.Remote;
+            RepositoryConfig repository = origin.Remote;
 
             try
             {
@@ -228,11 +228,9 @@ namespace Core.Repo.PlcCore
 
         /// <summary>
         /// A refusal from a remote core, with the one thing it cannot know about added: that the
-        /// token it was not sent was never read, because the `.env` holding it would not open.
-        ///
-        /// **This is the one place phase 4.3 changes a line on screen.** The refusal a private
-        /// repository answers with says to set the token's variable - which, with a locked `.env`,
-        /// is already set, and would send somebody to add a line that is there.
+        /// token it was not sent is stored and could not be read. The refusal a private repository
+        /// answers with says to set the token, which would send somebody to look for one that is
+        /// there.
         /// </summary>
         private static string Explained(string refusal, Origin origin) =>
             origin?.TokenProblem == null ? refusal : refusal + " " + origin.TokenProblem;
@@ -250,11 +248,11 @@ namespace Core.Repo.PlcCore
 
             public LocalSource Local;
 
-            public CoreRemoteRepositoryConfig Remote;
+            public RepositoryConfig Remote;
             public IRemotePlcCore Port;
             public string Token;
 
-            /// <summary>Why the token was not read although the file that holds it is there, or null.</summary>
+            /// <summary>Why the token was not read although it is stored, or null.</summary>
             public string TokenProblem;
 
             public static Origin Refused(string problem, bool namesCore = true) =>
@@ -270,27 +268,26 @@ namespace Core.Repo.PlcCore
 
             if (loaded.Config == null) return Origin.Refused(loaded.Error);
 
-            // Absent and null are the same answer, and it is an answer rather than a fault. Only
-            // null, though: an empty string is a value outside the set, which is how the contract
-            // reads it and what the validator below says - this read it as "no core" until
-            // 2026-09-22, turning a half-typed word into a decision nobody made.
-            if (loaded.Config.Metadata != null && loaded.Config.Metadata.CoreSource == null)
+            RepositoryConfig core = loaded.Config.CoreRepo;
+
+            // An answer rather than a fault. A section that is there and names no source is a
+            // fault, which the validator below says.
+            if (core == null)
                 return Origin.Refused(
-                    "This project names no core: metadata.coreSource is null. " +
+                    "This project names no core: " + ConfigPaths.File + " has no coreRepo. " +
                     "Set it in the Config. Editor to compare against one.", false);
 
             // **This concern's own validator, before anything touches the disk or the wire** -
             // the rule the hierarchy and the coding-style check already keep: hand-editing
             // bypasses the editor, so what the editor would refuse is refused here too, each
             // problem named by its path in the file.
-            ValidationResult check = RepositoryValidator.Validate(loaded.Config);
+            ValidationResult check = RepositoryValidator.Validate(core, "coreRepo");
 
             if (!check.IsValid) return Origin.Refused(Invalid(check));
 
-            if (MetadataValidator.SourceOf(loaded.Config.Metadata) == MetadataValidator.Remote)
-                return Remote(loaded.Config.CoreRemoteRepositoryConfig, remote);
+            if (core.Source != RepositoryValidator.Local) return Remote(core, remote);
 
-            LocalSource repository = LocalSource.Of(loaded.Config.CoreLocalRepositoryConfig, DotEnv.Get);
+            LocalSource repository = LocalSource.Of(core, DotEnv.Get);
 
             // The fields are all there by now; what is left is a path Windows will not take,
             // which only resolving it can find.
@@ -307,21 +304,19 @@ namespace Core.Repo.PlcCore
 
         /// <summary>
         /// A remote section the validator has already passed: present, every required field
-        /// filled, an absolute `apiUrl`, and a provider this framework speaks.
+        /// filled, an absolute `apiUrl`, and a service this framework speaks to.
         ///
-        /// **The provider is still refused before a client ever sees it**, which is the refusal
+        /// **Any other is refused before a client ever sees it**, which is the refusal
         /// that matters - a client for one host handed another host's configuration would read
         /// owner and repository off it and talk to the wrong place, the one failure that would
         /// look like an empty core. It is simply the validator's refusal now rather than a second
         /// copy of it written out here.
         /// </summary>
-        private static Origin Remote(CoreRemoteRepositoryConfig repository, IRemotePlcCore remote)
+        private static Origin Remote(RepositoryConfig repository, IRemotePlcCore remote)
         {
-            string provider = RepositoryValidator.ProviderOf(repository);
-
             if (remote == null)
                 return Origin.Refused(
-                    "This project reads its core from " + provider + ", and this program cannot " +
+                    "This project reads its core from " + repository.Source + ", and this program cannot " +
                     "reach it. Open the core updater, which can.");
 
             string token = Token(repository.Token, out string unread);
@@ -389,22 +384,22 @@ namespace Core.Repo.PlcCore
         }
 
         /// <summary>
-        /// The token behind whatever reference the configuration holds - <c>${REPO_TOKEN}</c>
-        /// today, a provider's own the day there is a second one - or null.
+        /// The token behind whatever reference the configuration holds - <c>${CORE_REPO_TOKEN}</c>
+        /// for the core - or null.
         ///
-        /// **Nothing here knows the variable's name**, which is what lets a second provider
-        /// arrive without touching this: the file names the variable and the `.env` answers it.
+        /// **Nothing here knows the token's name**: the file names it and
+        /// <see cref="SecretStore"/> answers it.
         ///
         /// **`config.json` never holds the secret** - it holds the reference, because that
         /// file lives inside a TIA project and TIA projects are under version control. The
-        /// value is in the per-user `.env`, and a reference nothing answers stays unresolved
+        /// value is encrypted in the per-user store, and a reference nothing answers stays unresolved
         /// rather than becoming an empty string: null here is "no token", which is exactly how
         /// a public repository is read, and the refusal that follows for a private one names
         /// the variable to set.
         /// </summary>
         /// <param name="problem">
-        /// Why nobody answered the reference **when that is the file's fault** - it is there and
-        /// would not open - and null otherwise, including the ordinary case of a line nobody wrote.
+        /// Why nobody answered the reference **when the token is stored** and could not be read,
+        /// and null otherwise, including the ordinary case of a token nobody has entered.
         /// </param>
         private static string Token(string configured, out string problem)
         {
@@ -412,18 +407,18 @@ namespace Core.Repo.PlcCore
 
             if (string.IsNullOrWhiteSpace(configured)) return null;
 
-            string expanded = Variables.Expand(configured.Trim(), DotEnv.Get);
+            string expanded = Variables.Expand(configured.Trim(), SecretStore.Get);
 
-            if (Variables.References(expanded).Count == 0) return expanded;
+            IReadOnlyList<string> unanswered = Variables.References(expanded);
 
-            // Still a reference: nobody answered it. A missing line and a locked file both land
+            if (unanswered.Count == 0) return expanded;
+
+            // Nobody answered it. A token nobody entered and one that would not read both land
             // here, and only the second is worth a sentence of its own - the first is what the
             // refusal for a private repository already says.
-            string unreadable = DotEnv.Unreadable();
+            string unreadable = SecretStore.Problem(unanswered[0]);
 
-            if (unreadable != null)
-                problem = "The .env at " + InstallPaths.EnvFile + " could not be read, so " + configured.Trim() +
-                          " was not answered and no token was sent - " + unreadable;
+            if (unreadable != null) problem = "No token was sent. " + unreadable;
 
             return null;
         }

@@ -45,7 +45,7 @@ namespace Core.Logging
 
         /// <summary>
         /// A value introduced by a word that says what it is. The `${` guard is what keeps a
-        /// `token=${REPO_TOKEN}` readable, also after an opening quote.
+        /// `token=${CORE_REPO_TOKEN}` readable, also after an opening quote.
         ///
         /// **The word may be a quoted JSON key, escaped or not** (audit H23, 2026-12-17): a
         /// closing quote, with an optional backslash before it, is accepted between the word and

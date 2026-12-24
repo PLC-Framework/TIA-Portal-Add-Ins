@@ -1,8 +1,7 @@
 using System;
-using System.Security.Cryptography;
-using System.Text;
 
 using Core;
+using Core.Secrets;
 
 using Newtonsoft.Json.Linq;
 
@@ -29,10 +28,9 @@ namespace Satellite.DataBlockSnapshot.Credentials
     /// </summary>
     public static class CredentialStore
     {
-        // Application entropy, so a protected blob from some other program cannot be
-        // dropped into this file and decrypted by it.
-        private static readonly byte[] Entropy =
-            Encoding.UTF8.GetBytes("PLC-Framework.Satellite.DataBlockSnapshot.credentials.v1");
+        // So a protected blob from some other program cannot be dropped into this file and
+        // decrypted by it. Changing it loses every password already stored.
+        private const string Purpose = "PLC-Framework.Satellite.DataBlockSnapshot.credentials.v1";
 
         // The folder is Core's to decide - three applications write into it - while the
         // file name stays here, because nothing else reads it.
@@ -46,7 +44,10 @@ namespace Satellite.DataBlockSnapshot.Credentials
                 JObject entry = UserEntries.Match(entries, projectDirectory, UserEntries.Key(plc, address));
                 if (entry == null) return null;
 
-                string password = Unprotect(entry["password"]?.Value<string>());
+                string password = ProtectedText.Unprotect(entry["password"]?.Value<string>(), Purpose);
+
+                // Written by another user, or on another machine. Not an error: it just means
+                // there is nothing here for whoever is running now.
                 if (password == null) return null;
 
                 return new Credential(
@@ -84,7 +85,7 @@ namespace Satellite.DataBlockSnapshot.Credentials
                     ["key"] = key,
                     ["address"] = address,
                     ["user"] = user,
-                    ["password"] = Protect(password)
+                    ["password"] = ProtectedText.Protect(password, Purpose)
                 });
 
                 UserEntries.Store(FilePath, entries);
@@ -113,35 +114,6 @@ namespace Satellite.DataBlockSnapshot.Credentials
             catch (Exception exception)
             {
                 return exception.Message;
-            }
-        }
-
-        private static string Protect(string password)
-        {
-            if (password == null) password = string.Empty;
-
-            byte[] cipher = ProtectedData.Protect(
-                Encoding.UTF8.GetBytes(password), Entropy, DataProtectionScope.CurrentUser);
-
-            return Convert.ToBase64String(cipher);
-        }
-
-        private static string Unprotect(string stored)
-        {
-            if (string.IsNullOrEmpty(stored)) return null;
-
-            try
-            {
-                byte[] clear = ProtectedData.Unprotect(
-                    Convert.FromBase64String(stored), Entropy, DataProtectionScope.CurrentUser);
-
-                return Encoding.UTF8.GetString(clear);
-            }
-            catch (Exception)
-            {
-                // Written by another user, or on another machine. Not an error: it just
-                // means there is nothing here for whoever is running now.
-                return null;
             }
         }
     }

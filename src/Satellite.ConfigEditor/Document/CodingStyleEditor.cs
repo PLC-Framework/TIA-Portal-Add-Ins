@@ -18,7 +18,7 @@ namespace Satellite.ConfigEditor.Document
     /// </summary>
     public sealed class CodingStyleEditor
     {
-        public const string Path = "projectConfig.codingStyle";
+        public const string Path = "codingStyle";
 
         /// <summary>
         /// The five lists of type objects, and the closed set of <c>type</c> each accepts.
@@ -50,40 +50,12 @@ namespace Satellite.ConfigEditor.Document
         public CodingStyleEditor(ConfigDocument document)
         {
             _document = document;
-            MigrateLegacyCatalogue();
-        }
-
-        /// <summary>
-        /// Moves the object-rule catalogue off its former key, once, when the document is
-        /// opened.
-        ///
-        /// The rename happens on the JSON tree, so it reaches the file the first time
-        /// somebody saves - which is the whole migration story, and it asks the user to know
-        /// nothing about a key that used to be called something else.
-        ///
-        /// **The property is replaced rather than removed and re-added**, so the catalogue
-        /// keeps its position in the section. Adding a new one would drop it at the end for
-        /// no reason a reader could see, and this file is meant to be read by hand.
-        ///
-        /// A document carrying both keys is left exactly as it is: Core reports that, and
-        /// guessing which of the two the author meant is not a decision to make silently.
-        /// </summary>
-        private void MigrateLegacyCatalogue()
-        {
-            JObject style = _document.ObjectAt(Path);
-            if (style == null) return;
-
-            JProperty legacy = style.Property(LegacyRulesKey);
-            if (legacy == null || style[ObjectRulesKey] != null) return;
-
-            legacy.Replace(new JProperty(ObjectRulesKey, legacy.Value.DeepClone()));
         }
 
         // ------------------------------------------------------------------- rules
 
         public const string ObjectRulesKey = "objectRules";
         public const string InterfaceRulesKey = "interfaceRules";
-        public const string LegacyRulesKey = "rules";
 
         /// <summary>
         /// One of the two catalogues.

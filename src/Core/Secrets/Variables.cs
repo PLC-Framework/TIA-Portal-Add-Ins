@@ -51,8 +51,8 @@ namespace Core.Secrets
         ///
         /// **A reference that does not resolve is left exactly as it was**, rather than
         /// replaced with nothing. An empty string would travel on and fail somewhere far
-        /// away - an HTTP 401 with no explanation - whereas a literal <c>${REPO_TOKEN}</c>
-        /// arriving where a token was expected says precisely what went wrong. Reporting it
+        /// away - a path that points at the wrong folder - whereas a literal <c>${CORE_DIR}</c>
+        /// arriving where a folder was expected says precisely what went wrong. Reporting it
         /// as a problem is the environmental validator's job.
         /// </summary>
         public static string Expand(string text, Func<string, string> lookup)

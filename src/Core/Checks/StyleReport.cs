@@ -101,7 +101,7 @@ namespace Core.Checks
                 reportRows.SelectMany(row => row.Matched.Concat(row.Suggestions)), StringComparer.Ordinal);
 
             List<ReportRule> rules = new List<ReportRule>();
-            AddRules(rules, style?.Catalogue, ReportRule.ObjectCatalogue, mentioned);
+            AddRules(rules, style?.ObjectRules, ReportRule.ObjectCatalogue, mentioned);
             AddRules(rules, style?.InterfaceRules, ReportRule.InterfaceCatalogue, mentioned);
 
             return new StyleReport

@@ -178,10 +178,10 @@ namespace Core.Repo.Remote
         }
 
         /// <summary>The marker for a graph that has just come down.</summary>
-        public static PlcCoreOrigin Of(Config.CoreRemoteRepositoryConfig repository, RemoteCopyResult copied) =>
+        public static PlcCoreOrigin Of(Config.RepositoryConfig repository, RemoteCopyResult copied) =>
             new PlcCoreOrigin
             {
-                Provider = Config.Validation.RepositoryValidator.ProviderOf(repository),
+                Provider = repository?.Source,
                 ApiUrl = repository?.ApiUrl,
                 Owner = repository?.Owner,
                 Repository = repository?.Repository,

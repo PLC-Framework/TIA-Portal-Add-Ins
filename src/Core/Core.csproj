@@ -10,11 +10,13 @@
 
   <!-- References. All framework assemblies TIA Portal's own process already holds: Core is
        loaded inside it, so nothing here may bring a package with it. Compression reads the
-       core's .xlsx enumerations, which Openness refuses to import. -->
+       core's .xlsx enumerations, which Openness refuses to import. Security is DPAPI,
+       for the secrets the satellites store: never called inside TIA. -->
   <ItemGroup>
     <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Security" />
   </ItemGroup>
 
 </Project>

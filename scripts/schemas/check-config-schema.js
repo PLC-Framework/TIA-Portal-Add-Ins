@@ -1,9 +1,9 @@
-// Runs config.schema.json over the real configurations and a corpus of deliberately broken
+// Runs config.schema.json over the system template and a corpus of deliberately broken
 // variants. Two assertions, and the second is the interesting one:
 //
 //   - every variant the schema SHOULD catch is rejected;
 //   - every variant it CANNOT express is accepted - proving the documented limit rather
-//     than trusting the prose. Those four are exactly what Core's validators exist for.
+//     than trusting the prose. Those are exactly what Core's validators exist for.
 //
 // This exists because the contract is now stated three times: the README table, Core's
 // validators, and the schema. Add a type to a closed set in CodingStyleValidator.cs and the
@@ -72,72 +72,90 @@ function drop(doc, dotted) {
     return doc;
 }
 
-// --- the real files, which must be clean -------------------------------------------------
+// --- the system template, which must be clean -------------------------------------------
 let failures = 0;
-const real = {
-    "TestAddins-v20": path.join(repo, ".example/TestAddins-v20/.plc-framework/config.json"),
-    "TestAddins-v21": path.join(repo, ".example/TestAddins-v21/.plc-framework/config.json"),
-    // What every new configuration starts from, so it is held to the schema it ships beside.
-    "system template": path.join(repo, "src/Satellite.ConfigEditor/Resources/config.template.json")
-};
-for (const [project, file] of Object.entries(real)) {
-    const doc = JSON.parse(fs.readFileSync(file, "utf8"));
-    const ok = validate(doc);
-    console.log(`real   ${project.padEnd(16)} ${ok ? "valid" : "INVALID"}`);
-    if (!ok) {
-        failures++;
-        console.log(ajv.errorsText(validate.errors, { separator: "\n         " }));
-    }
+
+// What every new configuration starts from, so it is held to the schema it ships beside.
+const template = JSON.parse(fs.readFileSync(
+    path.join(repo, "src/Satellite.ConfigEditor/Resources/config.template.json"), "utf8"));
+
+const clean = validate(template);
+console.log(`system template ${clean ? "valid" : "INVALID"}`);
+if (!clean) {
+    failures++;
+    console.log(ajv.errorsText(validate.errors, { separator: "\n         " }));
 }
 
-const base = JSON.parse(fs.readFileSync(
-    path.join(repo, ".example/TestAddins-v21/.plc-framework/config.json"), "utf8"));
+// The template carries no repository, so the variants start from it with one of each source.
+const base = Object.assign(clone(template), {
+    coreRepo: {
+        source: "github",
+        apiUrl: "https://api.github.com/",
+        owner: "PLC-Framework",
+        repository: "code",
+        branch: "main",
+        token: "${CORE_REPO_TOKEN}",
+        folder: "plc/s7-1x00/core",
+        dependencyFile: "core.json"
+    },
+    templateRepo: {
+        source: "local",
+        repositoryPath: "C:/path/to/your/repository",
+        folder: "plc/s7-1x00/template",
+        dependencyFile: "template.json"
+    }
+});
 
 // --- variants the schema must reject -----------------------------------------------------
 const mustFail = {
+    "version missing":                  (d) => drop(d, "version"),
+    "version 1":                        (d) => set(d, "version", 1),
+    "version 3":                        (d) => set(d, "version", 3),
+    "version null":                     (d) => set(d, "version", null),
     "metadata missing":                 (d) => drop(d, "metadata"),
-    "coreSource an empty string":       (d) => set(d, "metadata.coreSource", ""),
-    "coreSource wrong case":            (d) => set(d, "metadata.coreSource", "Local"),
-    "coreSource outside the set":       (d) => set(d, "metadata.coreSource", "github"),
-    "version without the v":            (d) => set(d, "metadata.version", "2.0"),
-    "version with one component":       (d) => set(d, "metadata.version", "v2"),
-    "version with three digits":        (d) => set(d, "metadata.version", "v100.0"),
-    "remote selected, section absent":  (d) => drop(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig"),
-    "local selected, section absent":   (d) => drop(set(d, "metadata.coreSource", "local"), "coreLocalRepositoryConfig"),
-    "apiUrl not absolute":              (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.apiUrl", "api.github.com"),
-    "apiUrl wrong scheme":              (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.apiUrl", "ftp://api.github.com/"),
-    "apiUrl over plain http":           (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.apiUrl", "http://api.github.com/"),
-    "branch empty":                     (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.branch", ""),
-    "branch only whitespace":           (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.branch", "   "),
-    "remote dependencyFile missing":    (d) => drop(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.dependencyFile"),
-    "provider outside the set":         (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.provider", "gitlab"),
-    "provider in the wrong case":       (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.provider", "GitHub"),
-    "provider empty":                   (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.provider", ""),
-    "local folder missing":             (d) => drop(d, "coreLocalRepositoryConfig.folder"),
-    "local coreFolder empty":           (d) => set(renamed(d), "coreLocalRepositoryConfig.coreFolder", ""),
-    "remote coreFolder only whitespace": (d) => set(set(renamed(d), "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.coreFolder", "  "),
-    "remote with neither name":         (d) => drop(set(renamed(d), "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.coreFolder"),
-    "local templateFolder not a string":  (d) => set(set(d, "metadata.coreSource", "local"), "coreLocalRepositoryConfig.templateFolder", 3),
-    "remote templateFolder not a string": (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.templateFolder", ["plc/s7-1x00/template"]),
-    "projectConfig missing":            (d) => drop(d, "projectConfig"),
-    "hierarchy missing":                (d) => drop(d, "projectConfig.hierarchy"),
-    "codingStyle missing":              (d) => drop(d, "projectConfig.codingStyle"),
-    "hierarchy.blocks missing":         (d) => drop(d, "projectConfig.hierarchy.blocks"),
-    "hierarchy.blocks not an array":    (d) => set(d, "projectConfig.hierarchy.blocks", {}),
-    "group without a name":             (d) => drop(d, "projectConfig.hierarchy.blocks.0.name"),
-    "group name empty":                 (d) => set(d, "projectConfig.hierarchy.blocks.0.name", ""),
-    "softwareUnits missing a list":     (d) => set(d, "projectConfig.hierarchy.softwareUnits", { blocks: [], tagTables: [] }),
-    "no catalogue at all":              (d) => drop(modern(d), "projectConfig.codingStyle.objectRules"),
-    "codingStyle.rules missing":        (d) => drop(d, "projectConfig.codingStyle.rules"),
-    "rule without an id":               (d) => drop(d, "projectConfig.codingStyle.rules.0.id"),
-    "rule without a regex":             (d) => drop(d, "projectConfig.codingStyle.rules.0.regex"),
-    "block type outside the set":       (d) => set(d, "projectConfig.codingStyle.blocks.0.type", "DB"),
-    "block type wrong case":            (d) => set(d, "projectConfig.codingStyle.blocks.0.type", "ob"),
-    "type from another section":        (d) => set(d, "projectConfig.codingStyle.technologyObjects.0.type", "OB"),
-    "implements empty":                 (d) => set(d, "projectConfig.codingStyle.blocks.0.implements", []),
-    "implements missing":               (d) => drop(d, "projectConfig.codingStyle.blocks.0.implements"),
-    "implements a string, not a list":  (d) => set(d, "projectConfig.codingStyle.blocks.0.implements", "naming"),
-    "implements entry blank":           (d) => set(d, "projectConfig.codingStyle.blocks.0.implements", ["  "]),
+    "metadata.version without the v":   (d) => set(d, "metadata.version", "2.0"),
+    "metadata.version, one component":  (d) => set(d, "metadata.version", "v2"),
+    "metadata.version, three digits":   (d) => set(d, "metadata.version", "v100.0"),
+    "source missing":                   (d) => drop(d, "coreRepo.source"),
+    "source null":                      (d) => set(d, "coreRepo.source", null),
+    "source an empty string":           (d) => set(d, "coreRepo.source", ""),
+    "source wrong case":                (d) => set(d, "coreRepo.source", "GitHub"),
+    "source outside the set":           (d) => set(d, "templateRepo.source", "gitlab"),
+    "source remote, the former name":   (d) => set(d, "coreRepo.source", "remote"),
+    "github: apiUrl not absolute":      (d) => set(d, "coreRepo.apiUrl", "api.github.com"),
+    "github: apiUrl wrong scheme":      (d) => set(d, "coreRepo.apiUrl", "ftp://api.github.com/"),
+    "github: apiUrl over plain http":   (d) => set(d, "coreRepo.apiUrl", "http://api.github.com/"),
+    "github: owner missing":            (d) => drop(d, "coreRepo.owner"),
+    "github: repository null":          (d) => set(d, "coreRepo.repository", null),
+    "github: branch empty":             (d) => set(d, "coreRepo.branch", ""),
+    "github: branch only whitespace":   (d) => set(d, "coreRepo.branch", "   "),
+    "local: repositoryPath missing":    (d) => drop(d, "templateRepo.repositoryPath"),
+    "local: repositoryPath empty":      (d) => set(d, "templateRepo.repositoryPath", ""),
+    "folder missing":                   (d) => drop(d, "coreRepo.folder"),
+    "folder only whitespace":           (d) => set(d, "templateRepo.folder", "  "),
+    "dependencyFile missing":           (d) => drop(d, "templateRepo.dependencyFile"),
+    "dependencyFile empty":             (d) => set(d, "coreRepo.dependencyFile", ""),
+    "hierarchy missing":                (d) => drop(d, "hierarchy"),
+    "codingStyle missing":              (d) => drop(d, "codingStyle"),
+    "hierarchy.blocks missing":         (d) => drop(d, "hierarchy.blocks"),
+    "hierarchy.blocks not an array":    (d) => set(d, "hierarchy.blocks", {}),
+    "group without a name":             (d) => drop(d, "hierarchy.blocks.0.name"),
+    "group name empty":                 (d) => set(d, "hierarchy.blocks.0.name", ""),
+    "softwareUnits missing a list":     (d) => set(d, "hierarchy.softwareUnits", { blocks: [], tagTables: [] }),
+    "no catalogue at all":              (d) => drop(d, "codingStyle.objectRules"),
+    "the catalogue under its former name": (d) => {
+        d.codingStyle.rules = d.codingStyle.objectRules;
+        return drop(d, "codingStyle.objectRules");
+    },
+    "rule without an id":               (d) => drop(d, "codingStyle.objectRules.0.id"),
+    "rule without a regex":             (d) => drop(d, "codingStyle.objectRules.0.regex"),
+    "block type outside the set":       (d) => set(d, "codingStyle.blocks.0.type", "DB"),
+    "block type wrong case":            (d) => set(d, "codingStyle.blocks.0.type", "ob"),
+    "type from another section":        (d) => set(d, "codingStyle.technologyObjects.0.type", "OB"),
+    "implements empty":                 (d) => set(d, "codingStyle.blocks.0.implements", []),
+    "implements missing":               (d) => drop(d, "codingStyle.blocks.0.implements"),
+    "implements a string, not a list":  (d) => set(d, "codingStyle.blocks.0.implements", "naming"),
+    "implements entry blank":           (d) => set(d, "codingStyle.blocks.0.implements", ["  "]),
 
     // The optional interface nested in a type. Its section names are spelled as TIA spells
     // them, like the five closed sets above, so "static" is as wrong as "OB" would be.
@@ -153,62 +171,28 @@ const mustFail = {
     // inside it of its own. Expressible here, unlike most of what this pair of catalogues
     // makes possible, because it is a property that must simply not be there.
     "an interface rule declares an interface": (d) => {
-        const m = modern(d);
-        m.projectConfig.codingStyle.interfaceRules[0].interface =
-            [{ type: "Static", implements: ["a_variable"] }];
-        return m;
+        d.codingStyle.interfaceRules[0].interface =
+            [{ type: "Static", implements: ["variable"] }];
+        return d;
     }
 };
 
-/**
- * The real configurations still carry the catalogue under its former name, `rules`, which
- * the schema deliberately still accepts - that is the whole point of the legacy key. This
- * is the same document in the current shape, so the cases below exercise what a file
- * written today looks like rather than what one written last month does.
- */
-function modern(doc) {
-    const style = doc.projectConfig.codingStyle;
-
-    style.objectRules = style.rules;
-    delete style.rules;
-
-    style.interfaceRules = [
-        { id: "a_variable", regex: "^[a-z]+$" },
-        { id: "a_constant", regex: "^[A-Z]+$" }
-    ];
-
-    return doc;
-}
-
-/**
- * The real configurations carry the core's path under `folder`, its name until 2026-09-30.
- * This moves it to `coreFolder` in both sections, as the editor does on opening.
- */
-function renamed(doc) {
-    for (const section of ["coreLocalRepositoryConfig", "coreRemoteRepositoryConfig"]) {
-        const s = doc[section];
-        if (s && "folder" in s) { s.coreFolder = s.folder; delete s.folder; }
-    }
-    return doc;
-}
-
 /** Puts an interface on the first object rule, which is where an interface now lives. */
 function iface(doc, value) {
-    const d = modern(doc);
-    d.projectConfig.codingStyle.objectRules[0].interface = value;
-    return d;
+    doc.codingStyle.objectRules[0].interface = value;
+    return doc;
 }
 
 // --- variants it cannot express, and Core's validators own --------------------------------
 const mustPass = {
     "implements names a rule that does not exist":
-        (d) => set(d, "projectConfig.codingStyle.blocks.0.implements", ["no_such_rule"]),
+        (d) => set(d, "codingStyle.blocks.0.implements", ["no_such_rule"]),
     "two rules share an id":
-        (d) => set(d, "projectConfig.codingStyle.rules.1.id", d.projectConfig.codingStyle.rules[0].id),
+        (d) => set(d, "codingStyle.objectRules.1.id", d.codingStyle.objectRules[0].id),
     "two sibling folders share a name":
-        (d) => set(d, "projectConfig.hierarchy.blocks.1.name", d.projectConfig.hierarchy.blocks[0].name),
+        (d) => set(d, "hierarchy.blocks.1.name", d.hierarchy.blocks[0].name),
     "a regex that does not compile":
-        (d) => set(d, "projectConfig.codingStyle.rules.0.regex", "["),
+        (d) => set(d, "codingStyle.objectRules.0.regex", "["),
 
     // Same two limits as above, one level down: no cross-references, and uniqueItems
     // compares whole objects rather than the one field that has to be unique.
@@ -221,70 +205,34 @@ const mustPass = {
     // And the shape itself has to be accepted, or every case above would "pass" for the
     // wrong reason.
     "a well-formed interface":
-        (d) => iface(d, [{ type: "Input", implements: ["a_variable"] },
-                         { type: "Constant", implements: ["a_constant"] }]),
+        (d) => iface(d, [{ type: "Input", implements: ["variable"] },
+                         { type: "Constant", implements: ["constant"] }]),
 
     "a tag table's two sections, which are different things":
-        (d) => iface(d, [{ type: "Tag", implements: ["a_variable"] },
-                         { type: "UserConstant", implements: ["a_constant"] }]),
-
-    // The legacy key, and the pair of keys. Core reports the second; the schema must accept
-    // both, or the editor would underline a file that Core is perfectly happy to load.
-    "the catalogue under its former name alone":
-        (d) => d,
-    "both objectRules and rules present":
-        (d) => { const m = modern(d); m.projectConfig.codingStyle.rules = []; return m; },
+        (d) => iface(d, [{ type: "Tag", implements: ["variable"] },
+                         { type: "UserConstant", implements: ["constant"] }]),
 
     "an id used in both catalogues":
-        (d) => { const m = modern(d);
-                 m.projectConfig.codingStyle.interfaceRules[0].id =
-                     m.projectConfig.codingStyle.objectRules[0].id;
-                 return m; },
+        (d) => set(d, "codingStyle.interfaceRules.0.id", d.codingStyle.objectRules[0].id),
 
-    // No repository. Core cannot tell an absent key from a null one, so the schema must not
-    // either, or it would underline a file Core loads without a word.
-    "no repository: coreSource null":
-        (d) => set(d, "metadata.coreSource", null),
-    "no repository: coreSource absent":
-        (d) => drop(d, "metadata.coreSource"),
-    "no repository, and neither section present":
-        (d) => drop(drop(set(d, "metadata.coreSource", null), "coreLocalRepositoryConfig"), "coreRemoteRepositoryConfig"),
+    // No repository is no section. Core cannot tell an absent one from a null, so the schema
+    // must not either, or it would underline a file Core loads without a word.
+    "no repository at all":
+        (d) => drop(drop(d, "coreRepo"), "templateRepo"),
+    "a repository section that is null":
+        (d) => set(d, "coreRepo", null),
 
-    // A section nobody selected is kept and ignored, by Core and here alike. Validating it
-    // here only would report a half-written section Core never reads.
-    "no repository, with a half-written section":
-        (d) => drop(set(d, "metadata.coreSource", null), "coreLocalRepositoryConfig.folder"),
-    "local selected, the remote section half-written":
-        (d) => set(drop(set(d, "metadata.coreSource", "local"), "coreRemoteRepositoryConfig.owner"), "coreRemoteRepositoryConfig.branch", ""),
+    // The fields of the other source are kept and ignored, by Core and here alike.
+    "github, with a repositoryPath left empty":
+        (d) => set(d, "coreRepo.repositoryPath", ""),
+    "local, with the github fields half-written":
+        (d) => set(set(d, "templateRepo.owner", ""), "templateRepo.apiUrl", "api.github.com"),
 
-    // Absent is github, because that is what every configuration written before the key existed
-    // says by omission - and those files must go on working. Core reads it the same way.
-    "remote with no provider key":
-        (d) => drop(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.provider"),
-    "remote naming its provider":
-        (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.provider", "github"),
-
-    // The core's path under its current name, under the one it had until 2026-09-30, and under
-    // both - which Core reports, and the schema cannot, having to accept either.
-    "local and remote under coreFolder":
-        (d) => set(renamed(d), "metadata.coreSource", "local"),
-    "remote under coreFolder":
-        (d) => set(renamed(d), "metadata.coreSource", "remote"),
-    "the core's path under its former name alone":
-        (d) => set(d, "metadata.coreSource", "remote"),
-    "both coreFolder and folder present":
-        (d) => { const m = renamed(set(d, "metadata.coreSource", "local")); m.coreLocalRepositoryConfig.folder = "x"; return m; },
-
-    // Optional on both sides, and empty is how Core reads "no templates" - so an empty string
-    // must pass here too, where every required path carries a pattern that would refuse it.
-    "local with a template folder":
-        (d) => set(set(d, "metadata.coreSource", "local"), "coreLocalRepositoryConfig.templateFolder", "plc/s7-1x00/template"),
-    "remote with a template folder":
-        (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.templateFolder", "plc/s7-1x00/template"),
-    "local with the template folder empty":
-        (d) => set(set(d, "metadata.coreSource", "local"), "coreLocalRepositoryConfig.templateFolder", ""),
-    "remote with the template folder empty":
-        (d) => set(set(d, "metadata.coreSource", "remote"), "coreRemoteRepositoryConfig.templateFolder", "")
+    // No token is a public repository.
+    "github with no token":
+        (d) => drop(d, "coreRepo.token"),
+    "github with an empty token":
+        (d) => set(d, "coreRepo.token", "")
 };
 
 console.log("\n--- must be rejected ---");

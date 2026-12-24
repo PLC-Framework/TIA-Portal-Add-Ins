@@ -3,11 +3,11 @@ using System;
 namespace GitHubApi
 {
     /// <summary>
-    /// Which repository, on which host, as which caller: the four things `config.json`
-    /// carries under <c>coreRemoteRepositoryConfig</c>, plus the token that never goes in it.
+    /// Which repository, on which host, as which caller: the four things a repository section
+    /// of `config.json` carries, plus the token that never goes in it.
     ///
-    /// **The token is handed in rather than read here.** It lives in the per-user `.env` as
-    /// `${REPO_TOKEN}`, and reading a secret is `Core.Secrets`' job - this project knows
+    /// **The token is handed in rather than read here.** The section only names it, and
+    /// reading a secret is `Core.Secrets`' job - this project knows
     /// nothing about where the framework keeps anything. It is also why this type is the
     /// only place the token appears: one field, passed in once.
     ///

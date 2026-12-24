@@ -17,7 +17,7 @@ namespace Core.Repo.Local
     /// import never learn which half brought them. That used to be said of one mirrored folder;
     /// since 2026-09-22 nothing is mirrored, and it is true of those two places instead.
     ///
-    /// **`coreFolder` is the path inside the repository, and it is written with forward slashes**
+    /// **`folder` is the path inside the repository, and it is written with forward slashes**
     /// in a file that Windows will resolve. `plc/s7-1x00/core` is what the real configuration
     /// carries, so the separators are normalised here rather than at four call sites.
     /// </summary>
@@ -54,7 +54,7 @@ namespace Core.Repo.Local
         public bool Resolved => Problem == null;
 
         /// <summary>
-        /// The local repository named by <c>coreLocalRepositoryConfig</c>.
+        /// The local repository named by <c>coreRepo</c>.
         ///
         /// **It does not check that any of it exists.** That is environmental - the same
         /// separation `EnvironmentValidator` already draws - and this runs inside TIA Portal,
@@ -74,26 +74,26 @@ namespace Core.Repo.Local
         /// variable's value - and a null lookup answers nothing, as <see cref="Variables"/>
         /// already treats it. A lookup that throws is the same as one that does not know.
         /// </summary>
-        public static LocalSource Of(CoreLocalRepositoryConfig local, Func<string, string> lookup)
+        public static LocalSource Of(RepositoryConfig local, Func<string, string> lookup)
         {
             if (local == null) return Failed("This project names no local repository.");
 
-            if (string.IsNullOrWhiteSpace(local.Repository))
-                return Failed("coreLocalRepositoryConfig.repository is empty.");
+            if (string.IsNullOrWhiteSpace(local.RepositoryPath))
+                return Failed("coreRepo.repositoryPath is empty.");
 
             if (string.IsNullOrWhiteSpace(local.Folder))
-                return Failed("coreLocalRepositoryConfig." + local.FolderKey + " is empty.");
+                return Failed("coreRepo.folder is empty.");
 
             if (string.IsNullOrWhiteSpace(local.DependencyFile))
-                return Failed("coreLocalRepositoryConfig.dependencyFile is empty.");
+                return Failed("coreRepo.dependencyFile is empty.");
 
-            string repository = Variables.Expand(local.Repository.Trim(), lookup);
+            string repository = Variables.Expand(local.RepositoryPath.Trim(), lookup);
             string coreFolderValue = Variables.Expand(local.Folder.Trim(), lookup);
             string dependencyFile = Variables.Expand(local.DependencyFile.Trim(), lookup);
 
-            string unset = Unset("coreLocalRepositoryConfig.repository", local.Repository, repository)
-                ?? Unset("coreLocalRepositoryConfig." + local.FolderKey, local.Folder, coreFolderValue)
-                ?? Unset("coreLocalRepositoryConfig.dependencyFile", local.DependencyFile, dependencyFile);
+            string unset = Unset("coreRepo.repositoryPath", local.RepositoryPath, repository)
+                ?? Unset("coreRepo.folder", local.Folder, coreFolderValue)
+                ?? Unset("coreRepo.dependencyFile", local.DependencyFile, dependencyFile);
 
             if (unset != null) return Failed(unset);
 

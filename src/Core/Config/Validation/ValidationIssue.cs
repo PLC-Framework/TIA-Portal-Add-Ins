@@ -13,7 +13,7 @@ namespace Core.Config.Validation
 
         /// <summary>
         /// Where the problem is, in the document's own terms:
-        /// <c>projectConfig.codingStyle.rules[3].regex</c>.
+        /// <c>codingStyle.objectRules[3].regex</c>.
         ///
         /// Not a file path. This is what lets the editor put the cursor on the offending
         /// field instead of showing a message about a file, and what lets a report name

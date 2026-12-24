@@ -60,13 +60,6 @@ namespace Core.Config.Validation
         {
             if (!issues.RequiredObject(path, style)) return;
 
-            if (style.ObjectRules != null && style.LegacyRules != null)
-            {
-                issues.Add(Issues.Field(path, "rules"),
-                    "Both 'objectRules' and 'rules' are present. 'rules' is the former name " +
-                    "of the same list and is ignored; remove it.");
-            }
-
             // One set across both catalogues. Ids are keys, and a key that identifies two
             // different rules is the kind of thing a report cannot explain to its reader.
             HashSet<string> taken = new HashSet<string>(StringComparer.Ordinal);
@@ -78,7 +71,7 @@ namespace Core.Config.Validation
                 false, false, taken, null, issues);
 
             HashSet<string> objectIds = Catalogue(
-                style.Catalogue, Issues.Field(path, style.CatalogueKey),
+                style.ObjectRules, Issues.Field(path, "objectRules"),
                 true, true, taken, interfaceIds, issues);
 
             Objects(style.Blocks, Issues.Field(path, "blocks"), BlockTypes, objectIds, issues);
@@ -92,9 +85,8 @@ namespace Core.Config.Validation
         /// Validates one catalogue and returns the ids it contributes.
         /// </summary>
         /// <param name="required">
-        /// Object rules are required; interface rules are not, so that a configuration
-        /// written before the catalogue was split stays valid rather than being reported as
-        /// broken on a machine that only opened it.
+        /// Object rules are required; interface rules are not, because a project may name its
+        /// objects and say nothing of what is inside them.
         /// </param>
         /// <param name="interfacesAllowed">
         /// Only an object rule may declare an interface. A rule that names a variable has

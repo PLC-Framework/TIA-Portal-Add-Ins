@@ -50,7 +50,7 @@ namespace Core.Checks
             // it throws its Regex away because caching belongs to whoever actually matches
             // names against it. Several thousand objects against a dozen patterns is exactly
             // the shape that wants one compile each.
-            _objectRules = Compile(style?.Catalogue, timeout);
+            _objectRules = Compile(style?.ObjectRules, timeout);
             _interfaceRules = Compile(style?.InterfaceRules, timeout);
         }
 
@@ -238,7 +238,7 @@ namespace Core.Checks
             Dictionary<string, List<string>> expected =
                 new Dictionary<string, List<string>>(StringComparer.Ordinal);
 
-            List<Rule> catalogue = _style?.Catalogue;
+            List<Rule> catalogue = _style?.ObjectRules;
             if (catalogue == null) return expected;
 
             foreach (string id in matchedRuleIds)

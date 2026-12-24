@@ -22,7 +22,7 @@ namespace Satellite.CoreUpdater.Remote
     /// </summary>
     public sealed class GitHubPlcCore : IRemotePlcCore
     {
-        public IRemoteFiles Open(CoreRemoteRepositoryConfig repository, string token)
+        public IRemoteFiles Open(RepositoryConfig repository, string token)
         {
             if (repository == null) throw new ArgumentNullException(nameof(repository));
 

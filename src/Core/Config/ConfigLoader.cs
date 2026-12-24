@@ -10,9 +10,16 @@ namespace Core.Config
     /// Loading and validating are deliberately separate. This reports only why the file
     /// could not be turned into a Config at all; whether its contents make sense is the
     /// validator's job, and it needs a Config to work on.
+    ///
+    /// **The schema version is asked here and not there**: read under the wrong schema, a file
+    /// loses whole sections without a word, and one with no <c>coreRepo</c> would pass for a
+    /// project that uses no core.
     /// </summary>
     public static class ConfigLoader
     {
+        /// <summary>The one schema this framework reads: the file's root <c>version</c>.</summary>
+        public const int SchemaVersion = 2;
+
         /// <summary>
         /// Where the configuration lives for a TIA project directory. The convention is
         /// owned here because Core defines the file format.
@@ -81,9 +88,11 @@ namespace Core.Config
                 {
                     Config config = new DataContractJsonSerializer(typeof(Config)).ReadObject(payload) as Config;
 
-                    return config == null
-                        ? ConfigLoadResult.Failed(Describe(source, "is not a configuration file."))
-                        : ConfigLoadResult.Loaded(config);
+                    if (config == null)
+                        return ConfigLoadResult.Failed(Describe(source, "is not a configuration file."));
+
+                    string problem = VersionProblem(config.Version, source);
+                    return problem == null ? ConfigLoadResult.Loaded(config) : ConfigLoadResult.Failed(problem);
                 }
             }
             catch (Exception ex)
@@ -94,6 +103,26 @@ namespace Core.Config
                 // user hand-edited must not take the host process down.
                 return ConfigLoadResult.Failed(Describe(source, $"could not be parsed: {ex.Message}"));
             }
+        }
+
+        /// <summary>
+        /// Why a file of this version cannot be used, or null when it can. Shared with the
+        /// editor, which reads the file as a tree and has to refuse it in the same words.
+        /// </summary>
+        /// <param name="version">The value as it was read. Null when the file does not say.</param>
+        /// <param name="source">Only used to name the file.</param>
+        public static string VersionProblem(object version, string source)
+        {
+            // One reader hands a whole number over as an int and the other as a long.
+            long? number = version as int? ?? version as long?;
+            if (number == SchemaVersion) return null;
+
+            string said = version == null ? "has none."
+                : number == null ? "says something that is not a whole number."
+                : "says " + number + ".";
+
+            return Describe(source, "cannot be used: this framework needs \"version\": " + SchemaVersion +
+                                    " at the root of the file, and it " + said);
         }
 
         private static byte[] ReadAll(Stream stream)

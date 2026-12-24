@@ -10,7 +10,7 @@ using Core.Logging;
 namespace AddIn.Shared.Actions
 {
     /// <summary>
-    /// Creates the group hierarchy declared under projectConfig.hierarchy inside a PLC.
+    /// Creates the group hierarchy declared in config.json inside a PLC.
     ///
     /// Existing groups are kept, so running it twice is harmless: it only fills in what
     /// is missing. Nothing here touches Siemens; the four IGroupNode roots come from the
@@ -48,7 +48,7 @@ namespace AddIn.Shared.Actions
 
             if (hierarchy == null)
             {
-                notifier.Warning(Title, $"'{ConfigPaths.File}' has no 'projectConfig.hierarchy' section.");
+                notifier.Warning(Title, $"'{ConfigPaths.File}' has no 'hierarchy' section.");
                 return;
             }
 
@@ -65,7 +65,7 @@ namespace AddIn.Shared.Actions
             //
             // Only this concern's validator, and the path prefix the whole document would give,
             // so each issue points into the file as written rather than at a section in the air.
-            ValidationResult validation = HierarchyValidator.Validate(hierarchy, "projectConfig.hierarchy");
+            ValidationResult validation = HierarchyValidator.Validate(hierarchy, "hierarchy");
             if (!validation.IsValid)
             {
                 foreach (ValidationIssue issue in validation.Issues) said.Warn(ConfigPaths.File + " - " + issue);
@@ -93,7 +93,7 @@ namespace AddIn.Shared.Actions
 
             if (groups + unitGroups == 0 && missing.Count == 0)
             {
-                notifier.Warning(Title, $"'{ConfigPaths.File}' declares no groups under 'projectConfig.hierarchy'.");
+                notifier.Warning(Title, $"'{ConfigPaths.File}' declares no groups under 'hierarchy'.");
                 return;
             }
 

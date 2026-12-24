@@ -9,9 +9,7 @@ using System.Windows.Controls;
 
 using Core;
 using Core.Config;
-using Core.Config.Validation;
 using Core.Logging;
-using Core.Secrets;
 
 using Newtonsoft.Json.Linq;
 
@@ -29,26 +27,6 @@ namespace Satellite.ConfigEditor
 {
     public partial class MainWindow : Window
     {
-        /// <summary>
-        /// The one secret this editor owns. config.json always carries the literal
-        /// <c>${REPO_TOKEN}</c>; the value lives in the per-user .env, because the
-        /// project folder is under version control.
-        /// </summary>
-        private const string TokenVariable = "REPO_TOKEN";
-
-        /// <summary>
-        /// The drop-down's word for a null coreSource. Shown, never written: the file gets a
-        /// JSON null, which is what Core and the schema both read as "no repository".
-        /// </summary>
-        private const string NoCoreSource = "none";
-
-        /// <summary>
-        /// The core's path inside either repository, and the name it had until 2026-09-30 -
-        /// renamed on opening, so the editor only ever writes the first.
-        /// </summary>
-        private const string CoreFolderKey = "coreFolder";
-        private const string LegacyFolderKey = "folder";
-
         private readonly ObservableCollection<Section> _sections = new ObservableCollection<Section>();
 
         private ConfigDocument _document;
@@ -60,13 +38,10 @@ namespace Satellite.ConfigEditor
         /// </summary>
         private bool _loading;
 
-        private string _savedToken;
-        private bool _tokenChanged;
-
         /// <summary>
-        /// Where this window records what it opened and what it wrote. **The token is never
-        /// handed to it** - only that the .env was written - which keeps the secret out of the
-        /// file rather than trusting the masking to catch it.
+        /// Where this window records what it opened and what it wrote. **A token is never
+        /// handed to it** - only that one was stored - which keeps the secret out of the file
+        /// rather than trusting the masking to catch it.
         /// </summary>
         private readonly Log _log;
 
@@ -112,20 +87,12 @@ namespace Satellite.ConfigEditor
             Title = "Config editor " + Product.Version;
 
             _sections.Add(new Section("Metadata", "metadata"));
-            _sections.Add(new Section("Repository", "coreRemoteRepositoryConfig", "coreLocalRepositoryConfig"));
-            _sections.Add(new Section("Hierarchy", "projectConfig.hierarchy"));
-            _sections.Add(new Section("Coding style", "projectConfig.codingStyle"));
+            _sections.Add(new Section("Core", CoreSection));
+            _sections.Add(new Section("Template", TemplateSection));
+            _sections.Add(new Section("Hierarchy", HierarchyEditor.Path));
+            _sections.Add(new Section("Coding style", CodingStyleEditor.Path));
 
             Nav.ItemsSource = _sections;
-
-            CoreSourceBox.Items.Add(MetadataValidator.Local);
-            CoreSourceBox.Items.Add(MetadataValidator.Remote);
-            CoreSourceBox.Items.Add(NoCoreSource);
-
-            // One item today, and a drop-down all the same: the set is closed, so it is chosen
-            // rather than typed - which is what makes a second provider a line here instead of
-            // a class of typo to validate against.
-            ProviderBox.Items.Add(RepositoryValidator.GitHub);
 
             // The tab's Checked fired before the areas it switches existed, so the hint beside
             // the tabs is set once more now that they do.
@@ -171,11 +138,11 @@ namespace Satellite.ConfigEditor
 
             if (_document == null)
             {
-                _log.Warn("opened " + path + " - it does not parse: " + error);
+                _log.Warn("opened " + path + " - it could not be used: " + error);
 
-                // A file that exists but cannot be parsed is NOT offered a template: that
-                // button would overwrite whatever is in there, and a file somebody broke by
-                // hand is still a file somebody wants back.
+                // A file that exists but cannot be used - broken, or of another version - is
+                // NOT offered a template: that button would overwrite whatever is in there, and
+                // a file somebody broke by hand is still a file somebody wants back.
                 ShowBroken(error, path);
                 return;
             }
@@ -288,36 +255,14 @@ namespace Satellite.ConfigEditor
 
         private void Fill()
         {
-            // The core's path was "folder" until the templates arrived beside it. Renamed on the
-            // tree, so a file migrates the first time somebody saves it and nobody has to know
-            // the key ever had another name - the way `rules` became `objectRules`.
-            _document.RenameKey("coreLocalRepositoryConfig", LegacyFolderKey, CoreFolderKey);
-            _document.RenameKey("coreRemoteRepositoryConfig", LegacyFolderKey, CoreFolderKey);
-
             _loading = true;
             try
             {
-                SelectCoreSource(_document.Get("metadata.coreSource"));
                 VersionBox.Text = _document.Get("metadata.version") ?? string.Empty;
                 AuthorBox.Text = _document.Get("metadata.author") ?? string.Empty;
                 DescriptionBox.Text = _document.Get("metadata.description") ?? string.Empty;
 
-                LocalRepositoryBox.Text = _document.Get("coreLocalRepositoryConfig.repository") ?? string.Empty;
-                LocalCoreFolderBox.Text = _document.Get("coreLocalRepositoryConfig.coreFolder") ?? string.Empty;
-                LocalTemplateBox.Text = _document.Get("coreLocalRepositoryConfig.templateFolder") ?? string.Empty;
-                LocalDependencyBox.Text = _document.Get("coreLocalRepositoryConfig.dependencyFile") ?? string.Empty;
-
-                SelectProvider(_document.Get("coreRemoteRepositoryConfig.provider"));
-
-                ApiUrlBox.Text = _document.Get("coreRemoteRepositoryConfig.apiUrl") ?? string.Empty;
-                OwnerBox.Text = _document.Get("coreRemoteRepositoryConfig.owner") ?? string.Empty;
-                RemoteRepositoryBox.Text = _document.Get("coreRemoteRepositoryConfig.repository") ?? string.Empty;
-                BranchBox.Text = _document.Get("coreRemoteRepositoryConfig.branch") ?? string.Empty;
-                RemoteCoreFolderBox.Text = _document.Get("coreRemoteRepositoryConfig.coreFolder") ?? string.Empty;
-                RemoteTemplateBox.Text = _document.Get("coreRemoteRepositoryConfig.templateFolder") ?? string.Empty;
-                RemoteDependencyBox.Text = _document.Get("coreRemoteRepositoryConfig.dependencyFile") ?? string.Empty;
-
-                LoadToken();
+                ShowRepositories();
             }
             finally
             {
@@ -326,12 +271,8 @@ namespace Satellite.ConfigEditor
 
             FillCodingStyle();
             FillHierarchy();
-            Emphasise();
             Revalidate();
         }
-
-        private string CurrentToken() =>
-            TokenReveal.IsChecked == true ? TokenPlain.Text : TokenBox.Password;
 
         // ----------------------------------------------------------------- validation
 
@@ -346,9 +287,9 @@ namespace Satellite.ConfigEditor
                 section.HasIssues = structural.Issues.Any(issue => section.Owns(issue.Path));
 
             SaveButton.IsEnabled = structural.IsValid;
-            RevertButton.IsEnabled = _document.IsDirty || _tokenChanged;
+            RevertButton.IsEnabled = HasUnsaved;
 
-            StatusLine.Text = EditorStatus.Summarise(structural, environmental, _document.IsDirty || _tokenChanged);
+            StatusLine.Text = EditorStatus.Summarise(structural, environmental, HasUnsaved);
         }
 
         // ----------------------------------------------------------------- commands
@@ -366,34 +307,18 @@ namespace Satellite.ConfigEditor
                 return;
             }
 
-            // The secret first. If the .env cannot be written there is no point leaving a
-            // config.json behind that references a variable nobody set.
-            if (_tokenChanged)
-            {
-                string problem = DotEnv.Set(TokenVariable, CurrentToken());
-
-                if (problem != null)
-                {
-                    // What went wrong with the file, never what was being written into it.
-                    _log.Warn(TokenVariable + " not written to the .env - " + problem);
-                    StatusLine.Text = problem;
-                    return;
-                }
-
-                // That it changed, and nothing about what it became.
-                _log.Info(TokenVariable + " written to the .env");
-
-                _savedToken = CurrentToken();
-                _tokenChanged = false;
-            }
+            // The tokens first. If one cannot be stored there is no point leaving a config.json
+            // behind that refers to it.
+            if (!StoreToken(CoreForm) || !StoreToken(TemplateForm)) return;
 
             string error = _document.Save(out string note);
 
             if (error != null) _log.Warn("save failed - " + _document.Path + " - " + error);
             else _log.Info("saved " + _document.Path + (note == null ? string.Empty : " - " + note));
 
-            StatusLine.Text = error ?? ("Saved to " + _document.Path + (note == null ? string.Empty : "  " + note));
+            // Before the answer, because it writes the status line too.
             Revalidate();
+            StatusLine.Text = error ?? ("Saved to " + _document.Path + (note == null ? string.Empty : "  " + note));
         }
 
         private void OnRevert(object sender, RoutedEventArgs e)
@@ -417,7 +342,7 @@ namespace Satellite.ConfigEditor
 
         private void OnClosing(object sender, CancelEventArgs e)
         {
-            if (_document == null || (!_document.IsDirty && !_tokenChanged)) return;
+            if (_document == null || !HasUnsaved) return;
 
             MessageBoxResult answer = MessageBox.Show(
                 this,
@@ -451,7 +376,8 @@ namespace Satellite.ConfigEditor
             }
 
             if (section.Name == "Metadata") OnlyVisible(MetadataPanel);
-            else if (section.Name == "Repository") OnlyVisible(RepositoryPanel);
+            else if (section.Name == "Core") OnlyVisible(CorePanel);
+            else if (section.Name == "Template") OnlyVisible(TemplatePanel);
             else if (section.Name == "Hierarchy") OnlyVisible(HierarchyPanel);
             else OnlyVisible(CodingStylePanel);
         }
@@ -459,7 +385,7 @@ namespace Satellite.ConfigEditor
         private void OnlyVisible(UIElement panel)
         {
             foreach (UIElement candidate in new UIElement[]
-                     { MetadataPanel, RepositoryPanel, HierarchyPanel, CodingStylePanel,
+                     { MetadataPanel, CorePanel, TemplatePanel, HierarchyPanel, CodingStylePanel,
                        LaterPanel, MissingPanel })
             {
                 candidate.Visibility = ReferenceEquals(candidate, panel)
