@@ -17,6 +17,8 @@ namespace Satellite.ConfigEditor.Editing
     {
         private readonly Action _changed;
         private bool _isDuplicate;
+        private bool _isExpanded = true;
+        private bool _isSelected;
 
         public GroupNode(JObject entry, GroupNode parent, Action changed)
         {
@@ -25,7 +27,6 @@ namespace Satellite.ConfigEditor.Editing
             _changed = changed;
 
             Children = new ObservableCollection<GroupNode>();
-            IsExpanded = true;
 
             JArray groups = entry["groups"] as JArray;
             if (groups == null) return;
@@ -42,7 +43,30 @@ namespace Satellite.ConfigEditor.Editing
         public ObservableCollection<GroupNode> Children { get; }
 
         /// <summary>Expanded by default: a collapsed tree hides the thing being edited.</summary>
-        public bool IsExpanded { get; set; }
+        public bool IsExpanded
+        {
+            get => _isExpanded;
+            set
+            {
+                if (_isExpanded == value) return;
+
+                _isExpanded = value;
+                Notify(nameof(IsExpanded));
+            }
+        }
+
+        /// <summary>The row lit in the tree. Set to select a folder just added.</summary>
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set
+            {
+                if (_isSelected == value) return;
+
+                _isSelected = value;
+                Notify(nameof(IsSelected));
+            }
+        }
 
         public string Name
         {

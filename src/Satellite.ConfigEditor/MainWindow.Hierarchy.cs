@@ -210,7 +210,12 @@ namespace Satellite.ConfigEditor
         {
             if (node == null) return;
 
-            ShowGroup(node);
+            // Selected in the tree, which shows its detail: the buttons act on the selected row,
+            // so the two must never speak of different folders. The row exists only after a layout
+            // pass, and a new one lands at the end of its list, which may be out of sight.
+            node.IsSelected = true;
+            GroupsTree.UpdateLayout();
+            RowOf(node)?.BringIntoView();
 
             // Straight into the name box with it selected: a folder called "New group" is
             // never what anybody wanted, so the next keystroke should replace it.
@@ -220,13 +225,21 @@ namespace Satellite.ConfigEditor
             Revalidate();
         }
 
+        private TreeViewItem RowOf(GroupNode node)
+        {
+            ItemsControl owner = node.Parent == null ? (ItemsControl)GroupsTree : RowOf(node.Parent);
+            return owner?.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
+        }
+
         private void OnRemoveGroup(object sender, RoutedEventArgs e)
         {
             GroupNode node = GroupsTree.SelectedItem as GroupNode;
             if (node == null || _tree == null) return;
 
             _tree.Remove(node);
-            ShowGroup(null);
+
+            // The tree lights another row by itself when the selected one goes.
+            ShowGroup(GroupsTree.SelectedItem as GroupNode);
             Revalidate();
         }
     }
