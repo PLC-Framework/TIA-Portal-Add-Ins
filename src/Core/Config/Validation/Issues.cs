@@ -68,11 +68,11 @@ namespace Core.Config.Validation
             Add(path, "Must be one of: " + string.Join(", ", allowed) + ".");
         }
 
-        /// <summary>Appends a member: <c>metadata</c> + <c>coreSource</c>.</summary>
+        /// <summary>Appends a member: <c>coreRepo</c> + <c>source</c>.</summary>
         public static string Field(string path, string name) =>
             string.IsNullOrEmpty(path) ? name : path + "." + name;
 
-        /// <summary>Appends a subscript: <c>rules</c> + 3 → <c>rules[3]</c>.</summary>
+        /// <summary>Appends a subscript: <c>objectRules</c> + 3 → <c>objectRules[3]</c>.</summary>
         public static string At(string path, int index) => path + "[" + index + "]";
     }
 }
