@@ -651,11 +651,12 @@
                                               SelectedItemChanged="OnGroupSelected">
                                         <!-- BasedOn the implicit style from Controls.xaml,
                                              which carries the template; only the binding to
-                                             the model's own expanded state is local. -->
+                                             the model's own state is local. -->
                                         <TreeView.ItemContainerStyle>
                                             <Style TargetType="TreeViewItem"
                                                    BasedOn="{StaticResource {x:Type TreeViewItem}}">
                                                 <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                                                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
                                             </Style>
                                         </TreeView.ItemContainerStyle>
                                         <TreeView.ItemTemplate>
