@@ -1,0 +1,114 @@
+<UserControl x:Class="Satellite.ConfigEditor.Controls.RepositoryForm"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Merged here rather than taken from the window, for the reason AttachPanel gives: a
+         StaticResource in a UserControl's own XAML cannot see a window's dictionaries. -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/PLC-Framework.UI.Shared;component/Resources/Controls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0" Text="Source" Style="{StaticResource FieldLabel}" />
+            <ComboBox  Grid.Column="1" x:Name="SourceBox" HorizontalAlignment="Left" Width="200"
+                       ToolTip="Where the repository is. None means the project does not use one, and saving takes the section out of the file."
+                       SelectionChanged="OnSourceChanged" />
+        </Grid>
+
+        <Grid x:Name="LocalFields">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0" Text="Path" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
+            <TextBox   Grid.Column="1" x:Name="RepositoryPathBox" Margin="0,10,0,0"
+                       ToolTip="The repository's root folder on this computer."
+                       TextChanged="OnFieldChanged" />
+            <Button    Grid.Column="2" Content="..." Width="32" Margin="8,10,0,0"
+                       Style="{StaticResource Quiet}" Click="OnBrowse" />
+        </Grid>
+
+        <Grid x:Name="RemoteFields">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="API URL" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
+            <TextBox   Grid.Row="0" Grid.Column="1" x:Name="ApiUrlBox" Margin="0,10,0,0" TextChanged="OnFieldChanged" />
+
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Owner" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
+            <TextBox   Grid.Row="1" Grid.Column="1" x:Name="OwnerBox" Margin="0,10,0,0" TextChanged="OnFieldChanged" />
+
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Repository" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
+            <TextBox   Grid.Row="2" Grid.Column="1" x:Name="RepositoryBox" Margin="0,10,0,0" TextChanged="OnFieldChanged" />
+
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Branch" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
+            <TextBox   Grid.Row="3" Grid.Column="1" x:Name="BranchBox" Margin="0,10,0,0"
+                       HorizontalAlignment="Left" Width="200" TextChanged="OnFieldChanged" />
+        </Grid>
+
+        <Grid x:Name="CommonFields">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Folder" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
+            <TextBox   Grid.Row="0" Grid.Column="1" x:Name="FolderBox" Margin="0,10,0,0"
+                       ToolTip="Path inside the repository, with forward slashes."
+                       TextChanged="OnFieldChanged" />
+
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Dependency file" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
+            <TextBox   Grid.Row="1" Grid.Column="1" x:Name="DependencyFileBox" Margin="0,10,0,0"
+                       ToolTip="The index file inside that folder."
+                       TextChanged="OnFieldChanged" />
+        </Grid>
+
+        <Grid x:Name="TokenFields">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Token" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
+            <Grid      Grid.Row="0" Grid.Column="1" Margin="0,10,0,0">
+                <PasswordBox  x:Name="TokenBox" Padding="6,4,26,4" PasswordChanged="OnTokenChanged" />
+                <TextBox      x:Name="TokenPlain" Padding="6,4,26,4" Visibility="Collapsed" TextChanged="OnTokenChanged" />
+                <ToggleButton x:Name="TokenReveal" Style="{StaticResource Reveal}"
+                              HorizontalAlignment="Right" Margin="0,1,2,1"
+                              ToolTip="Show or hide the token"
+                              Checked="OnTokenRevealChanged" Unchecked="OnTokenRevealChanged" />
+            </Grid>
+
+            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="TokenNote" Margin="0,6,0,0"
+                       TextWrapping="Wrap" Foreground="{StaticResource InkMuted}" />
+        </Grid>
+    </StackPanel>
+</UserControl>
