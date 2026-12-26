@@ -13,10 +13,12 @@
   <Project Path="src/Satellite.CodingStyleReport/Satellite.CodingStyleReport.csproj" Id="5f79d405-0361-47b9-8fbb-be4c14ce64a2" />
   <Project Path="src/Satellite.ConfigEditor/Satellite.ConfigEditor.csproj" Id="7b00b3da-bdaa-47d6-bf26-f41003173e28" />
   <Project Path="src/Satellite.CoreUpdater.V20/Satellite.CoreUpdater.V20.csproj" />
+  <Project Path="src/Satellite.CoreUpdater.V21.1/Satellite.CoreUpdater.V21.1.csproj" Id="b3c05b7e-39c8-45d7-b550-55edac407df0" />
   <Project Path="src/Satellite.CoreUpdater.V21/Satellite.CoreUpdater.V21.csproj" />
   <Project Path="src/Satellite.CoreUpdater/Satellite.CoreUpdater.csproj" Id="83b02bb0-0e0c-4350-b9e8-9309e39a9811" />
   <Project Path="src/Satellite.DataBlockSnapshot/Satellite.DataBlockSnapshot.csproj" Id="49aadeee-f757-4f43-b2b0-4326fdcffe22" />
   <Project Path="src/Satellite.ImportObjects.V20/Satellite.ImportObjects.V20.csproj" Id="08fb96a0-f0ee-4c15-b2c9-d3a04ff40176" />
+  <Project Path="src/Satellite.ImportObjects.V21.1/Satellite.ImportObjects.V21.1.csproj" Id="487203b3-2861-4c0d-a809-c5e525264182" />
   <Project Path="src/Satellite.ImportObjects.V21/Satellite.ImportObjects.V21.csproj" Id="87e2890e-616b-4160-b5e0-ca3ec66e8ac4" />
   <Project Path="src/Satellite.ImportObjects/Satellite.ImportObjects.csproj" Id="dd6e12b8-66be-48de-be4f-983f68b8880b" />
   <Project Path="src/BlockTemplate/BlockTemplate.csproj" />

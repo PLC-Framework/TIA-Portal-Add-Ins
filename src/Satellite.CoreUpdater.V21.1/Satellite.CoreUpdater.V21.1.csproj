@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- x64, unlike the other satellites, and for the mirror image of the Add-In's reason:
+         this process loads TIA Portal's own 64-bit Openness assemblies into itself. AnyCPU
+         would start as 32-bit under WOW64 on a 32-bit host and fail to bind to them. -->
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>Satellite.CoreUpdater</RootNamespace>
+    <AssemblyName>PLC-Framework.Satellite.CoreUpdater.V21.1</AssemblyName>
+    <ApplicationIcon>..\..\assets\Brand\favicon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <SiemensPublicApi Condition="'$(SiemensPublicApi)' == ''">$(MSBuildThisFileDirectory)..\..\..\.lib\Siemens\PublicAPI</SiemensPublicApi>
+    <TiaApi>$(SiemensPublicApi)\V21.1\net48</TiaApi>
+  </PropertyGroup>
+
+  <!-- An Openness *client*, not an Add-In: it references the object model and none of the
+       AddIn assemblies. -->
+  <ItemGroup>
+    <Reference Include="Siemens.Engineering.Base">
+      <HintPath>$(TiaApi)\Siemens.Engineering.Base.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <!-- PlcSoftware, the blocks, the types and the tag tables. -->
+    <Reference Include="Siemens.Engineering.Step7">
+      <HintPath>$(TiaApi)\Siemens.Engineering.Step7.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- Shared sources: the same Siemens code serves every TIA version, but the Siemens assemblies
+       have different names or versions in each, so one binary cannot serve them all.
+       The files are compiled into each version project; what differs is a
+       `TiaSession.Version.cs`: here the one in Satellite.CoreUpdater.Siemens.TitleProperty, for
+       a TIA whose blocks and types have a typed `Title`. -->
+  <ItemGroup>
+    <Compile Include="..\Satellite.CoreUpdater.Siemens\**\*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Satellite.CoreUpdater.Siemens.TitleProperty\**\*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Satellite.CoreUpdater\Satellite.CoreUpdater.csproj" />
+    <ProjectReference Include="..\Openness.V21.1\Openness.V21.1.csproj" />
+  </ItemGroup>
+
+</Project>
