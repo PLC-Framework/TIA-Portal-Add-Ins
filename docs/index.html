@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>18</td><td>2026-12-26</td><td>TIA Portal V21.1 has a package of its own, with the same functions as V21: the Add-In, which writes to <code>add-in-v21.1.log</code>, the core updater and import objects.</td></tr>
               <tr><td>17</td><td>2026-12-26</td><td>The core updater and import objects load only the Openness assemblies of the TIA Portal they were built for: with V21 missing from the registry and V21.1 installed, the V21 ones could load V21.1's.</td></tr>
               <tr><td>16</td><td>2026-12-26</td><td>No version project compiles another one's files any more: the Openness clients share <code>src/Openness.Siemens/</code>, the executables of the core updater and of import objects share their <code>Main</code>, and code that only some versions can use has a folder named after the API it uses; nothing changes in TIA Portal.</td></tr>
               <tr><td>15</td><td>2026-12-24</td><td>Version 2 of <code>config.json</code>, mandatory and with no conversion from the first: <code>coreRepo</code> and <code>templateRepo</code> are separate sections, each with its <code>source</code>, and <code>hierarchy</code> and <code>codingStyle</code> are at the root. The repository tokens are kept encrypted in <code>secrets.json</code>, one per repository, and are no longer read from the <code>.env</code>.</td></tr>
@@ -1342,8 +1343,9 @@ From   E:\exports\adt                                        [...]
     ├── BlockTemplate/        (net48, AnyCPU) — the template engine: reads, renders and checks a block template ← EXISTS
     ├── AddIn.V20/            (net48, x64) — references PublicAPI\V20.addIn (V17–V20) ← EXISTS
     ├── AddIn.V21/            (net48, x64) — references PublicAPI\V21\net48           ← EXISTS
-    ├── AddIn.Siemens/        (sources only, no project) — compiled into AddIn.V20 and AddIn.V21 ← EXISTS
-    ├── AddIn.Siemens.MessageBoxService/ (sources only, no project) — the notifier, compiled into AddIn.V21 ← EXISTS
+    ├── AddIn.V21.1/          (net48, x64) — references PublicAPI\V21.1\net48         ← EXISTS
+    ├── AddIn.Siemens/        (sources only, no project) — compiled into AddIn.V20, V21 and V21.1 ← EXISTS
+    ├── AddIn.Siemens.MessageBoxService/ (sources only, no project) — the notifier, compiled into AddIn.V21 and V21.1 ← EXISTS
     ├── Satellite.About/      (net48, WPF) — the About window                         ← EXISTS
     ├── Satellite.DataBlockSnapshot/  (net48, WPF) — captures a DB to .xlsx           ← EXISTS
     ├── Satellite.ConfigEditor/       (net48, WPF) — edits config.json                ← EXISTS
@@ -1643,7 +1645,7 @@ src/Openness.VXX/
           <p><code>App.xaml</code> carries <strong>no <code>StartupUri</code></strong>. The window is created in <code>OnStartup</code> instead, after the single-instance check — leaving <code>StartupUri</code> in place makes WPF create a <em>second</em> window once <code>OnStartup</code> returns, which looks exactly like a broken guard and is not.</p>
           </blockquote>
           <p>Both version projects have the same shape, and the code they share lives in one source folder that each of them compiles:</p>
-          <pre><code>src/AddIn.Siemens/            sources only, no project: compiled into both version projects
+          <pre><code>src/AddIn.Siemens/            sources only, no project: compiled into every version project
 ├── AddInProvider.cs          ProjectTreeAddInProvider — entry point
 ├── AddInController.cs        ContextMenuAddIn — menu wiring
 └── Adapters/
@@ -1654,7 +1656,7 @@ src/Openness.VXX/
     ├── TiaCheckedObjects.cs  the walk the coding-style check reads
     └── TiaExportObjects.cs   the walk the export writes
 
-src/AddIn.Siemens.MessageBoxService/  sources only, no project: compiled into AddIn.V21
+src/AddIn.Siemens.MessageBoxService/  sources only, no project: compiled into AddIn.V21 and V21.1
 └── Adapters/
     └── TiaNotifier.cs        ITiaNotifier over a message box obtained as a service
 
@@ -1674,6 +1676,7 @@ src/AddIn.VXX/
           <th><code>AddIn.Shared</code></th>
           <th><code>AddIn.V20</code></th>
           <th><code>AddIn.V21</code></th>
+          <th><code>AddIn.V21.1</code></th>
           </tr>
           </thead>
           <tbody>
@@ -1683,6 +1686,7 @@ src/AddIn.VXX/
           <td><code>AddIn.Shared</code></td>
           <td><code>AddIn.V20</code></td>
           <td><code>AddIn.V21</code></td>
+          <td><code>AddIn.V21.1</code></td>
           </tr>
           <tr>
           <td><code>AssemblyName</code></td>
@@ -1690,6 +1694,7 @@ src/AddIn.VXX/
           <td><code>PLC-Framework.AddIn.Shared</code></td>
           <td><code>PLC-Framework.V20</code></td>
           <td><code>PLC-Framework.V21</code></td>
+          <td><code>PLC-Framework.V21.1</code></td>
           </tr>
           <tr>
           <td><code>RootNamespace</code></td>
@@ -1697,18 +1702,19 @@ src/AddIn.VXX/
           <td><code>AddIn.Shared</code></td>
           <td><code>AddIn</code></td>
           <td><code>AddIn</code></td>
+          <td><code>AddIn</code></td>
           </tr>
           </tbody>
           </table>
           <p><code>AddIn.Siemens</code> is a source folder, not a project: it has no assembly and no <code>RootNamespace</code> of its own, and its files keep the namespaces of the version projects that compile them (<code>AddIn</code>, <code>AddIn.Adapters</code>). <code>Satellite.CoreUpdater.Siemens</code> is the same kind of folder for the core updater's <code>Main</code> and TIA Portal session, and its files keep the namespaces <code>Satellite.CoreUpdater</code> and <code>Satellite.CoreUpdater.Tia</code>. <code>Satellite.ImportObjects.Siemens</code> holds only the <code>Main</code> of import objects, in <code>Satellite.ImportObjects</code>. <code>Openness.Siemens</code> is the one for the Openness client, and its files keep the namespace <code>Openness</code>. Code that only some versions can use goes in a folder named after the part of the API it uses, never after the versions: <code>AddIn.Siemens.MessageBoxService</code> for a message box obtained as a service, <code>Satellite.CoreUpdater.Siemens.TitleProperty</code> for a <code>Title</code> read as a property. Each version project compiles the ones its TIA Portal supports.</p>
           <p>PascalCase throughout, TIA version suffixes included. Hyphens are legal in an <code>AssemblyName</code> and illegal in a C# namespace, which is why only the assembly carries the <code>PLC-Framework.</code> prefix.</p>
-          <p>The namespace tells you the layer: <strong><code>AddIn.Shared.*</code> is version-agnostic, <code>AddIn.*</code> is version-specific</strong>. Both version projects sharing the <code>AddIn</code> namespace causes no collision — they are separate assemblies that nothing references together, and TIA loads one or the other.</p>
+          <p>The namespace tells you the layer: <strong><code>AddIn.Shared.*</code> is version-agnostic, <code>AddIn.*</code> is version-specific</strong>. The version projects sharing the <code>AddIn</code> namespace causes no collision — they are separate assemblies that nothing references together, and each TIA loads its own.</p>
           <blockquote>
           <p><strong>Do not create a namespace called <code>AddIn.Core</code>.</strong> Inside <code>namespace AddIn</code>, the identifier <code>Core</code> would then resolve to <code>AddIn.Core</code> before the global <code>Core</code> namespace, so <code>Core.SomeType</code> stops compiling and the failure reads as a missing type.</p>
           </blockquote>
           <h3 id="en-architecture-architecture-three-layers">Architecture: three layers</h3>
           <p>A type's layer is decided by <strong>what it depends on</strong>, not by who calls it today.</p>
-          <pre><code>Core  ←  AddIn.Shared  ←  AddIn.V20 / AddIn.V21  ←  TIA Portal
+          <pre><code>Core  ←  AddIn.Shared  ←  AddIn.V20 / V21 / V21.1  ←  TIA Portal
  │            │                    │
  │            │                    └── Adapters/  implement the ports against one TIA version
  │            └── use cases (Actions/), the ports they need, and the embedded assets\
@@ -1771,7 +1777,7 @@ src/AddIn.VXX/
           <tr>
           <td><code>Satellite.&lt;Name&gt;.VXX</code></td>
           <td>the above <strong>plus Openness</strong>, as a <em>client</em></td>
-          <td><code>+ Siemens.Engineering</code> (V20) / <code>.Base</code> (V21)</td>
+          <td><code>+ Siemens.Engineering</code> (V20) / <code>.Base</code> (V21, V21.1)</td>
           </tr>
           <tr>
           <td><code>Openness.Shared</code></td>
@@ -1796,9 +1802,9 @@ CreateProjectHierarchyAction.Execute(
     result.Config.Hierarchy,
     TiaGroupNode.TargetsFor(deviceItem));
 </code></pre>
-          <p>The payoff is measurable: the two <code>TiaNotifier.cs</code> files differ in exactly one line — the one documented under <a href="#en-openness-notes-known-v20--v21-divergences"><em>Known V20 / V21 divergences</em></a> — and everything else either is identical or lives one layer down.</p>
+          <p>The payoff is measurable: the two <code>TiaNotifier.cs</code> files, V20's and the one of V21 and V21.1, differ in exactly one line — the one documented under <a href="#en-openness-notes-known-v20--v21-divergences"><em>Known V20 / V21 divergences</em></a> — and everything else either is identical or lives one layer down.</p>
           <p>Adapters are <code>internal sealed</code>: TIA only instantiates <code>AddInProvider</code> and <code>AddInController</code> by reflection, so only those two need to be <code>public</code>. Types crossing an assembly boundary (<code>Icons</code>, the ports, the actions) are <code>public</code> because they must be.</p>
-          <p>The <code>AssemblyName</code> <strong>must match</strong> the <code>&lt;Assembly&gt;</code> element in <code>Config.xml</code> (<code>PLC-Framework.V20.dll</code> / <code>PLC-Framework.V21.dll</code>). What TIA displays in the menu does not depend on it: that comes from the <code>string</code> passed to the <code>ContextMenuAddIn</code> constructor and from <code>&lt;Product&gt;&lt;Name&gt;</code> in <code>Config.xml</code>.</p>
+          <p>The <code>AssemblyName</code> <strong>must match</strong> the <code>&lt;Assembly&gt;</code> element in <code>Config.xml</code> (<code>PLC-Framework.V20.dll</code>, <code>PLC-Framework.V21.dll</code> or <code>PLC-Framework.V21.1.dll</code>). What TIA displays in the menu does not depend on it: that comes from the <code>string</code> passed to the <code>ContextMenuAddIn</code> constructor and from <code>&lt;Product&gt;&lt;Name&gt;</code> in <code>Config.xml</code>.</p>
           <h3 id="en-architecture-assets-and-icons">Assets and icons</h3>
           <p>Binary assets live once, at the repo root, grouped <strong>by feature</strong> rather than by extension, so a feature can keep its <code>.ico</code>, <code>.svg</code> and anything else together:</p>
           <pre><code>assets/
@@ -1832,7 +1838,7 @@ CreateProjectHierarchyAction.Execute(
           </thead>
           <tbody>
           <tr>
-          <td><code>AddIn.V20</code> / <code>AddIn.V21</code></td>
+          <td><code>AddIn.V20</code> / <code>AddIn.V21</code> / <code>AddIn.V21.1</code></td>
           <td><code>new Icon(stream)</code> → <code>System.Drawing.Icon</code>, what the TIA menu API takes</td>
           </tr>
           <tr>
@@ -1983,6 +1989,10 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <tr>
           <td><code>PLC-Framework.V21.addin</code></td>
           <td>the same, with <code>PLC-Framework.V21.dll</code></td>
+          </tr>
+          <tr>
+          <td><code>PLC-Framework.V21.1.addin</code></td>
+          <td>the same, with <code>PLC-Framework.V21.1.dll</code></td>
           </tr>
           </tbody>
           </table>
@@ -2308,6 +2318,10 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <tr>
           <td><code>AddIn.V21</code></td>
           <td><code>.lib\Siemens\PublicAPI\V21\Siemens.Engineering.AddIn.Publisher.exe</code> — loose in <code>V21\</code>, <strong>not</strong> inside <code>V21\net48\</code></td>
+          </tr>
+          <tr>
+          <td><code>AddIn.V21.1</code></td>
+          <td><code>.lib\Siemens\PublicAPI\V21.1\Siemens.Engineering.AddIn.Publisher.exe</code> — loose in <code>V21.1\</code> too. It refuses a <code>Config.xml</code> in V21's namespace: it has to be <code>…/AddIn/Publisher/V21.1</code></td>
           </tr>
           </tbody>
           </table>
@@ -3082,7 +3096,7 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           </tbody>
           </table>
           <p><code>AddIn.V20</code> references: <code>Siemens.Engineering.AddIn</code> · <code>.AddIn.Permissions</code> · <code>.AddIn.Utilities</code> · <code>Siemens.Engineering.Hmi</code></p>
-          <p><code>AddIn.V21</code> references: <code>Siemens.Engineering.AddIn.Base</code> · <code>Siemens.Engineering.Base</code> · <code>.AddIn.Permissions</code> · <code>.AddIn.Utilities</code></p>
+          <p><code>AddIn.V21</code> and <code>AddIn.V21.1</code> reference: <code>Siemens.Engineering.AddIn.Base</code> · <code>Siemens.Engineering.Base</code> · <code>Siemens.Engineering.Step7</code> · <code>.AddIn.Permissions</code> · <code>.AddIn.Utilities</code></p>
           <h5 id="en-development-v20-do-not-add-siemensengineeringdll">V20: do not add <code>Siemens.Engineering.dll</code></h5>
           <p>Since <code>Siemens.Engineering.AddIn.dll</code> already carries the whole object model, referencing <strong>both</strong> assemblies breaks the build: they define distinct, incompatible copies of <code>Siemens.Engineering.IEngineeringObject</code>, which becomes ambiguous, forcing <code>extern alias TiaAddIn;</code> plus <code>using AddInEngineering = TiaAddIn::Siemens.Engineering;</code> with every menu generic typed over <code>AddInEngineering.IEngineeringObject</code>.</p>
           <p><strong>All of that is avoidable</strong>: do not add <code>Siemens.Engineering.dll</code> until a specific type actually fails to compile.</p>
@@ -4612,6 +4626,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>18</td><td>2026-12-26</td><td>TIA Portal V21.1 tiene su propio paquete, con las mismas funciones que V21: el Add-In, que escribe en <code>add-in-v21.1.log</code>, el actualizador del core e importar objetos.</td></tr>
               <tr><td>17</td><td>2026-12-26</td><td>El actualizador del core e importar objetos cargan solo los ensamblados de Openness del TIA Portal para el que se compilaron: con V21 fuera del registro y V21.1 instalado, los de V21 podían cargar los de V21.1.</td></tr>
               <tr><td>16</td><td>2026-12-26</td><td>Ningún proyecto de versión compila ya los ficheros de otro: los clientes de Openness comparten <code>src/Openness.Siemens/</code>, los ejecutables del actualizador del core y de importar objetos comparten su <code>Main</code>, y el código que solo pueden usar algunas versiones tiene una carpeta que se llama por la API que usa; nada cambia en TIA Portal.</td></tr>
               <tr><td>15</td><td>2026-12-24</td><td>Versión 2 de <code>config.json</code>, obligatoria y sin conversión desde la primera: <code>coreRepo</code> y <code>templateRepo</code> son secciones separadas, cada una con su <code>source</code>, y <code>hierarchy</code> y <code>codingStyle</code> están en la raíz. Los tokens de los repositorios se guardan cifrados en <code>secrets.json</code>, uno por repositorio, y ya no se leen del <code>.env</code>.</td></tr>
@@ -5906,8 +5921,9 @@ From   E:\exports\adt                                        [...]
     ├── BlockTemplate/        (net48, AnyCPU) — the template engine: reads, renders and checks a block template ← EXISTS
     ├── AddIn.V20/            (net48, x64) — references PublicAPI\V20.addIn (V17–V20) ← EXISTS
     ├── AddIn.V21/            (net48, x64) — references PublicAPI\V21\net48           ← EXISTS
-    ├── AddIn.Siemens/        (sources only, no project) — compiled into AddIn.V20 and AddIn.V21 ← EXISTS
-    ├── AddIn.Siemens.MessageBoxService/ (sources only, no project) — the notifier, compiled into AddIn.V21 ← EXISTS
+    ├── AddIn.V21.1/          (net48, x64) — references PublicAPI\V21.1\net48         ← EXISTS
+    ├── AddIn.Siemens/        (sources only, no project) — compiled into AddIn.V20, V21 and V21.1 ← EXISTS
+    ├── AddIn.Siemens.MessageBoxService/ (sources only, no project) — the notifier, compiled into AddIn.V21 and V21.1 ← EXISTS
     ├── Satellite.About/      (net48, WPF) — the About window                         ← EXISTS
     ├── Satellite.DataBlockSnapshot/  (net48, WPF) — captures a DB to .xlsx           ← EXISTS
     ├── Satellite.ConfigEditor/       (net48, WPF) — edits config.json                ← EXISTS
@@ -6207,7 +6223,7 @@ src/Openness.VXX/
           <p><code>App.xaml</code> <strong>no lleva <code>StartupUri</code></strong>. La ventana se crea en <code>OnStartup</code>, después de la comprobación de instancia única — si se deja <code>StartupUri</code>, WPF crea una <em>segunda</em> ventana cuando <code>OnStartup</code> termina, lo que parece exactamente una protección rota y no lo es.</p>
           </blockquote>
           <p>Los dos proyectos de versión tienen la misma forma, y el código que comparten vive en una carpeta de fuentes que cada uno compila:</p>
-          <pre><code>src/AddIn.Siemens/            sources only, no project: compiled into both version projects
+          <pre><code>src/AddIn.Siemens/            sources only, no project: compiled into every version project
 ├── AddInProvider.cs          ProjectTreeAddInProvider — entry point
 ├── AddInController.cs        ContextMenuAddIn — menu wiring
 └── Adapters/
@@ -6218,7 +6234,7 @@ src/Openness.VXX/
     ├── TiaCheckedObjects.cs  the walk the coding-style check reads
     └── TiaExportObjects.cs   the walk the export writes
 
-src/AddIn.Siemens.MessageBoxService/  sources only, no project: compiled into AddIn.V21
+src/AddIn.Siemens.MessageBoxService/  sources only, no project: compiled into AddIn.V21 and V21.1
 └── Adapters/
     └── TiaNotifier.cs        ITiaNotifier over a message box obtained as a service
 
@@ -6238,6 +6254,7 @@ src/AddIn.VXX/
           <th><code>AddIn.Shared</code></th>
           <th><code>AddIn.V20</code></th>
           <th><code>AddIn.V21</code></th>
+          <th><code>AddIn.V21.1</code></th>
           </tr>
           </thead>
           <tbody>
@@ -6247,6 +6264,7 @@ src/AddIn.VXX/
           <td><code>AddIn.Shared</code></td>
           <td><code>AddIn.V20</code></td>
           <td><code>AddIn.V21</code></td>
+          <td><code>AddIn.V21.1</code></td>
           </tr>
           <tr>
           <td><code>AssemblyName</code></td>
@@ -6254,6 +6272,7 @@ src/AddIn.VXX/
           <td><code>PLC-Framework.AddIn.Shared</code></td>
           <td><code>PLC-Framework.V20</code></td>
           <td><code>PLC-Framework.V21</code></td>
+          <td><code>PLC-Framework.V21.1</code></td>
           </tr>
           <tr>
           <td><code>RootNamespace</code></td>
@@ -6261,18 +6280,19 @@ src/AddIn.VXX/
           <td><code>AddIn.Shared</code></td>
           <td><code>AddIn</code></td>
           <td><code>AddIn</code></td>
+          <td><code>AddIn</code></td>
           </tr>
           </tbody>
           </table>
           <p><code>AddIn.Siemens</code> es una carpeta de fuentes, no un proyecto: no tiene ensamblado ni <code>RootNamespace</code> propios, y sus ficheros conservan los espacios de nombres de los proyectos de versión que los compilan (<code>AddIn</code>, <code>AddIn.Adapters</code>). <code>Satellite.CoreUpdater.Siemens</code> es la misma clase de carpeta para el <code>Main</code> y la sesión de TIA Portal del actualizador del core, y sus ficheros conservan los espacios de nombres <code>Satellite.CoreUpdater</code> y <code>Satellite.CoreUpdater.Tia</code>. <code>Satellite.ImportObjects.Siemens</code> contiene solo el <code>Main</code> de importar objetos, en <code>Satellite.ImportObjects</code>. <code>Openness.Siemens</code> es la del cliente de Openness, y sus ficheros conservan el espacio de nombres <code>Openness</code>. El código que solo pueden usar algunas versiones va en una carpeta que se llama por la parte de la API que usa, nunca por las versiones: <code>AddIn.Siemens.MessageBoxService</code> para un cuadro de mensajes que se obtiene como servicio, <code>Satellite.CoreUpdater.Siemens.TitleProperty</code> para un <code>Title</code> que se lee como propiedad. Cada proyecto de versión compila las que admite su TIA Portal.</p>
           <p>PascalCase en todo, sufijos de versión de TIA incluidos. Los guiones son válidos en un <code>AssemblyName</code> e inválidos en un espacio de nombres de C#, y por eso solo el ensamblado lleva el prefijo <code>PLC-Framework.</code>.</p>
-          <p>El espacio de nombres te dice la capa: <strong><code>AddIn.Shared.*</code> es independiente de la versión, <code>AddIn.*</code> es específico de una versión</strong>. Que los dos proyectos de versión compartan el espacio de nombres <code>AddIn</code> no provoca colisión — son ensamblados distintos que nada referencia a la vez, y TIA carga uno u otro.</p>
+          <p>El espacio de nombres te dice la capa: <strong><code>AddIn.Shared.*</code> es independiente de la versión, <code>AddIn.*</code> es específico de una versión</strong>. Que los proyectos de versión compartan el espacio de nombres <code>AddIn</code> no provoca colisión — son ensamblados distintos que nada referencia a la vez, y cada TIA carga el suyo.</p>
           <blockquote>
           <p><strong>No crees un espacio de nombres llamado <code>AddIn.Core</code>.</strong> Dentro de <code>namespace AddIn</code>, el identificador <code>Core</code> se resolvería entonces a <code>AddIn.Core</code> antes que al espacio de nombres global <code>Core</code>, así que <code>Core.SomeType</code> dejaría de compilar y el fallo se leería como un tipo que falta.</p>
           </blockquote>
           <h3 id="es-architecture-architecture-three-layers">Arquitectura: tres capas</h3>
           <p>La capa de un tipo la decide <strong>de qué depende</strong>, no quién lo llama hoy.</p>
-          <pre><code>Core  ←  AddIn.Shared  ←  AddIn.V20 / AddIn.V21  ←  TIA Portal
+          <pre><code>Core  ←  AddIn.Shared  ←  AddIn.V20 / V21 / V21.1  ←  TIA Portal
  │            │                    │
  │            │                    └── Adapters/  implement the ports against one TIA version
  │            └── use cases (Actions/), the ports they need, and the embedded assets\
@@ -6335,7 +6355,7 @@ src/AddIn.VXX/
           <tr>
           <td><code>Satellite.&lt;Name&gt;.VXX</code></td>
           <td>lo anterior <strong>más Openness</strong>, como <em>cliente</em></td>
-          <td><code>+ Siemens.Engineering</code> (V20) / <code>.Base</code> (V21)</td>
+          <td><code>+ Siemens.Engineering</code> (V20) / <code>.Base</code> (V21, V21.1)</td>
           </tr>
           <tr>
           <td><code>Openness.Shared</code></td>
@@ -6360,9 +6380,9 @@ CreateProjectHierarchyAction.Execute(
     result.Config.Hierarchy,
     TiaGroupNode.TargetsFor(deviceItem));
 </code></pre>
-          <p>El beneficio es medible: los dos ficheros <code>TiaNotifier.cs</code> difieren en exactamente una línea — la documentada en <a href="#es-openness-notes-known-v20--v21-divergences"><em>Diferencias conocidas entre V20 y V21</em></a> — y todo lo demás o es idéntico o vive una capa más abajo.</p>
+          <p>El beneficio es medible: los dos ficheros <code>TiaNotifier.cs</code>, el de V20 y el de V21 y V21.1, difieren en exactamente una línea — la documentada en <a href="#es-openness-notes-known-v20--v21-divergences"><em>Diferencias conocidas entre V20 y V21</em></a> — y todo lo demás o es idéntico o vive una capa más abajo.</p>
           <p>Los adaptadores son <code>internal sealed</code>: TIA solo instancia <code>AddInProvider</code> y <code>AddInController</code> por reflexión, así que solo esos dos tienen que ser <code>public</code>. Los tipos que cruzan un límite de ensamblado (<code>Icons</code>, los puertos, las acciones) son <code>public</code> porque tienen que serlo.</p>
-          <p>El <code>AssemblyName</code> <strong>debe coincidir</strong> con el elemento <code>&lt;Assembly&gt;</code> de <code>Config.xml</code> (<code>PLC-Framework.V20.dll</code> / <code>PLC-Framework.V21.dll</code>). Lo que TIA muestra en el menú no depende de él: viene del <code>string</code> que se pasa al constructor de <code>ContextMenuAddIn</code> y de <code>&lt;Product&gt;&lt;Name&gt;</code> en <code>Config.xml</code>.</p>
+          <p>El <code>AssemblyName</code> <strong>debe coincidir</strong> con el elemento <code>&lt;Assembly&gt;</code> de <code>Config.xml</code> (<code>PLC-Framework.V20.dll</code>, <code>PLC-Framework.V21.dll</code> or <code>PLC-Framework.V21.1.dll</code>). Lo que TIA muestra en el menú no depende de él: viene del <code>string</code> que se pasa al constructor de <code>ContextMenuAddIn</code> y de <code>&lt;Product&gt;&lt;Name&gt;</code> en <code>Config.xml</code>.</p>
           <h3 id="es-architecture-assets-and-icons">Recursos e iconos</h3>
           <p>Los recursos binarios viven una sola vez, en la raíz del repo, agrupados <strong>por funcionalidad</strong> y no por extensión, de modo que una funcionalidad puede mantener juntos su <code>.ico</code>, su <code>.svg</code> y cualquier otra cosa:</p>
           <pre><code>assets/
@@ -6396,7 +6416,7 @@ CreateProjectHierarchyAction.Execute(
           </thead>
           <tbody>
           <tr>
-          <td><code>AddIn.V20</code> / <code>AddIn.V21</code></td>
+          <td><code>AddIn.V20</code> / <code>AddIn.V21</code> / <code>AddIn.V21.1</code></td>
           <td><code>new Icon(stream)</code> → <code>System.Drawing.Icon</code>, lo que toma la API de menús de TIA</td>
           </tr>
           <tr>
@@ -6547,6 +6567,10 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <tr>
           <td><code>PLC-Framework.V21.addin</code></td>
           <td>lo mismo, con <code>PLC-Framework.V21.dll</code></td>
+          </tr>
+          <tr>
+          <td><code>PLC-Framework.V21.1.addin</code></td>
+          <td>lo mismo, con <code>PLC-Framework.V21.1.dll</code></td>
           </tr>
           </tbody>
           </table>
@@ -6872,6 +6896,10 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <tr>
           <td><code>AddIn.V21</code></td>
           <td><code>.lib\Siemens\PublicAPI\V21\Siemens.Engineering.AddIn.Publisher.exe</code> — suelto en <code>V21\</code>, <strong>no</strong> dentro de <code>V21\net48\</code></td>
+          </tr>
+          <tr>
+          <td><code>AddIn.V21.1</code></td>
+          <td><code>.lib\Siemens\PublicAPI\V21.1\Siemens.Engineering.AddIn.Publisher.exe</code> — también suelto en <code>V21.1\</code>. Rechaza un <code>Config.xml</code> con el espacio de nombres de V21: tiene que ser <code>…/AddIn/Publisher/V21.1</code></td>
           </tr>
           </tbody>
           </table>
@@ -7646,7 +7674,7 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           </tbody>
           </table>
           <p>Referencias de <code>AddIn.V20</code>: <code>Siemens.Engineering.AddIn</code> · <code>.AddIn.Permissions</code> · <code>.AddIn.Utilities</code> · <code>Siemens.Engineering.Hmi</code></p>
-          <p>Referencias de <code>AddIn.V21</code>: <code>Siemens.Engineering.AddIn.Base</code> · <code>Siemens.Engineering.Base</code> · <code>.AddIn.Permissions</code> · <code>.AddIn.Utilities</code></p>
+          <p>Referencias de <code>AddIn.V21</code> y <code>AddIn.V21.1</code>: <code>Siemens.Engineering.AddIn.Base</code> · <code>Siemens.Engineering.Base</code> · <code>Siemens.Engineering.Step7</code> · <code>.AddIn.Permissions</code> · <code>.AddIn.Utilities</code></p>
           <h5 id="es-development-v20-do-not-add-siemensengineeringdll">V20: no añadas <code>Siemens.Engineering.dll</code></h5>
           <p>Como <code>Siemens.Engineering.AddIn.dll</code> ya lleva todo el modelo de objetos, referenciar <strong>los dos</strong> ensamblados rompe la compilación: definen copias distintas e incompatibles de <code>Siemens.Engineering.IEngineeringObject</code>, que se vuelve ambiguo y obliga a usar <code>extern alias TiaAddIn;</code> más <code>using AddInEngineering = TiaAddIn::Siemens.Engineering;</code>, con cada genérico de menú tipado sobre <code>AddInEngineering.IEngineeringObject</code>.</p>
           <p><strong>Todo eso se puede evitar</strong>: no añadas <code>Siemens.Engineering.dll</code> hasta que un tipo concreto deje de compilar.</p>

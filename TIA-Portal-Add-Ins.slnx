@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="src/AddIn.Shared/AddIn.Shared.csproj" Id="93fd4ae3-80df-4575-bd3e-1386ec7f19c0" />
   <Project Path="src/AddIn.V20/AddIn.V20.csproj" />
+  <Project Path="src/AddIn.V21.1/AddIn.V21.1.csproj" Id="c55ea4b6-5959-44e3-973e-8953591bcd6a" />
   <Project Path="src/AddIn.V21/AddIn.V21.csproj" Id="2df26466-bf86-49f0-9739-22f866dbaeaa" />
   <Project Path="src/Core/Core.csproj" Id="79efcd26-b240-41de-95b8-4a553c1e2358" />
   <Project Path="src/GitHubApi/GitHubApi.csproj" Id="095664cb-8cf8-46ec-8e82-8dc5887a3f7a" />
