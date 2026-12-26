@@ -14,6 +14,12 @@
     <ApplicationIcon>..\..\assets\Brand\favicon.ico</ApplicationIcon>
   </PropertyGroup>
 
+  <!-- Shared source: the same entry point for every TIA version. It is compiled into each version
+       project because it names a session built against that version's Siemens assemblies. -->
+  <ItemGroup>
+    <Compile Include="..\Satellite.ImportObjects.Siemens\**\*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Satellite.ImportObjects\Satellite.ImportObjects.csproj" />
     <ProjectReference Include="..\Openness.V21\Openness.V21.csproj" />
