@@ -6,9 +6,10 @@ using Siemens.Engineering.SW.Types;
 namespace Satellite.CoreUpdater.Tia
 {
     /// <summary>
-    /// The V21-only part of the session: V21 has `Title` as a typed property on blocks and types,
-    /// so a title is read directly and nothing is exported. The rest is in
-    /// `src/Satellite.CoreUpdater.Siemens/Tia/TiaSession*.cs`, which both executables compile.
+    /// The part of the session for a TIA Portal with `Title` as a typed property on blocks and
+    /// types, as V21 has: a title is read directly and nothing is exported. Every executable
+    /// whose API works this way compiles this folder. The rest is in
+    /// `src/Satellite.CoreUpdater.Siemens/Tia/TiaSession*.cs`, which all of them compile.
     /// </summary>
     internal sealed partial class TiaSession
     {
@@ -22,7 +23,7 @@ namespace Satellite.CoreUpdater.Tia
         /// <summary>
         /// **V21 has `Title` as a typed property; V20 does not have it at all.** That is a real
         /// divergence between the two object models, found by compiling the session against
-        /// both, and it is why reading a title is each version's own part.
+        /// both, and it is why reading a title is not in the common part.
         /// </summary>
         private string TitleOf(PlcBlock block, ProjectMap map) => Title(() => block.Title, block.Name, map);
 

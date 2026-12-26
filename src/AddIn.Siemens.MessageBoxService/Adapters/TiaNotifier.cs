@@ -6,7 +6,8 @@ using AddIn.Shared.Adapters;
 namespace AddIn.Adapters
 {
     /// <summary>
-    /// ITiaNotifier implemented against the TIA Portal V21 message box.
+    /// ITiaNotifier for a TIA Portal that hands out its message box as a service, as V21 does.
+    /// Every version project whose API works this way compiles this folder.
     ///
     /// The V20 adapter is identical except for how the message box is obtained:
     /// V21 dropped TiaPortal.GetMessageBox() in favour of the generic service

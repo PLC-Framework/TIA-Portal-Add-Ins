@@ -28,9 +28,11 @@ namespace Satellite.CoreUpdater.Tia
     /// lives in `Siemens.Engineering` (token `d29ec89bac048f84`) and `Siemens.Engineering.Base`
     /// (token `29bfe5fdf4ba5d3b`), so one binary cannot serve both.
     ///
-    /// What differs between the versions lives in each project's `TiaSession.Version.cs`: how a
-    /// title is read (V20 exports every object, V21 reads a typed property), how often the
-    /// progress text changes, and V20's scratch folder for those exports.
+    /// What differs between the versions lives in a `TiaSession.Version.cs`, of which each
+    /// executable compiles one: V20's own, which exports every object to read its title and
+    /// needs a scratch folder for it, or the one in
+    /// `src/Satellite.CoreUpdater.Siemens.TitleProperty/`, which reads a typed property. It also
+    /// says how often the progress text changes.
     ///
     /// The rest is split by responsibility into `TiaSession.Map.cs`, `.Import.cs`,
     /// `.ConstantTables.cs`, `.ExternalSource.cs`, `.Sync.cs` and `.Find.cs` in this folder;
