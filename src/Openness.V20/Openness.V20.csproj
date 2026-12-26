@@ -31,6 +31,14 @@
     </Reference>
   </ItemGroup>
 
+  <!-- Shared sources: the surface they touch is the same in every TIA version, but the Siemens
+       assemblies have different names or versions in each, so one binary cannot serve them all.
+       A file that has to differ one day leaves src\Openness.Siemens and is written in the version
+       projects instead. -->
+  <ItemGroup>
+    <Compile Include="..\Openness.Siemens\**\*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Openness.Shared\Openness.Shared.csproj" />
   </ItemGroup>

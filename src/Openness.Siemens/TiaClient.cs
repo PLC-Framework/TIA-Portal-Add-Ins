@@ -17,12 +17,10 @@ namespace Openness
     /// session starts from. A satellite's own session derives from this and adds what it then
     /// does.
     ///
-    /// **One source for both TIA versions.** The surface it touches is the same in V17-V20 and
+    /// **One source for every TIA version.** The surface it touches is the same in V17-V20 and
     /// V21, read off both assemblies, but it lives in `Siemens.Engineering` (token
-    /// `d29ec89bac048f84`) and `Siemens.Engineering.Base` (token `29bfe5fdf4ba5d3b`), so it is
-    /// compiled twice: `Openness.V21` links this project's files rather than keeping a copy -
-    /// the mechanism the decision record names for identical code with Siemens dependencies,
-    /// and the first place it is used.
+    /// `d29ec89bac048f84`) and `Siemens.Engineering.Base` (token `29bfe5fdf4ba5d3b`), so each
+    /// `Openness.V*` project compiles this folder, which has no project of its own.
     ///
     /// **Choosing the instance is not decided here**: <see cref="TiaWanted.Pick"/> does it, over
     /// the list this reads, so the rule is tested with no TIA Portal anywhere near it.
