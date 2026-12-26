@@ -1356,7 +1356,8 @@ From   E:\exports\adt                                        [...]
     ├── Openness.Shared/              (net48, AnyCPU) — the Openness client, NO Siemens  ← EXISTS
     ├── Openness.V20/                 (net48, x64) — the same client's Siemens half, V17–V20  ← EXISTS
     ├── Openness.V21/                 (net48, x64) — the same client's Siemens half, V21      ← EXISTS
-    ├── Openness.Siemens/             (sources only, no project) — compiled into Openness.V20 and V21 ← EXISTS
+    ├── Openness.V21.1/               (net48, x64) — the same client's Siemens half, V21.1    ← EXISTS
+    ├── Openness.Siemens/             (sources only, no project) — compiled into Openness.V20, V21 and V21.1 ← EXISTS
     ├── Satellite.ImportObjects/      (net48, WPF, LIBRARY) — imports files into a folder  ← EXISTS
     ├── Satellite.ImportObjects.V20/  (net48, x64) — the same app, Openness V17–V20  ← EXISTS
     ├── Satellite.ImportObjects.V21/  (net48, x64) — the same app, Openness V21      ← EXISTS
@@ -1553,7 +1554,7 @@ From   E:\exports\adt                                        [...]
           <blockquote>
           <p><strong>Copied out of <code>Satellite.CoreUpdater</code>, which now uses it</strong> and no longer keeps its own worker, project lookup, attachment or process chain (its two executables now use <code>Openness.V20</code> / <code>Openness.V21</code> and this resolver too). What differs from the copies it came from is what makes it shareable: the worker is generic over the session and hands answers back through a delegate instead of a WPF <code>Dispatcher</code>, the resolver takes the TIA version as an argument instead of carrying it in two near-identical files, and choosing the TIA Portal moved out of the Siemens half into <code>TiaWanted.Pick</code>, where it is tested with no TIA Portal at all.</p>
           </blockquote>
-          <pre><code>src/Openness.Siemens/         sources only, no project: compiled into both version projects
+          <pre><code>src/Openness.Siemens/         sources only, no project: compiled into every version project
 ├── TiaClient.cs              the attach every satellite's session starts from, and the project's PLCs
 └── ImportSession.cs          IImportSession: the place found again, what exists, and three doors in
 
@@ -1562,7 +1563,7 @@ src/Openness.VXX/
 └── TiaRelease.cs             which TIA Portal this build is for, as the registry and as the windows spell it
 </code></pre>
           <blockquote>
-          <p><strong>The version projects have one source of their own</strong>, <code>TiaRelease.cs</code>: two constants with the version, which the executables read to look for the assemblies and to say which TIA Portal they are for. For the rest, each one compiles <code>src/Openness.Siemens/</code> against its own assemblies: <code>Siemens.Engineering</code> in V20, <code>Siemens.Engineering.Base</code> and <code>Step7</code> in V21. The surface is the same in both versions, the assemblies are not. No version project compiles another one's files, so a file that has to differ one day leaves the shared folder and is written in the version projects instead.</p>
+          <p><strong>The version projects have one source of their own</strong>, <code>TiaRelease.cs</code>: two constants with the version, which the executables read to look for the assemblies and to say which TIA Portal they are for. For the rest, each one compiles <code>src/Openness.Siemens/</code> against its own assemblies: <code>Siemens.Engineering</code> in V20, <code>Siemens.Engineering.Base</code> and <code>Step7</code> in V21 and V21.1. The surface is the same in the three versions, the assemblies are not. No version project compiles another one's files, so a file that has to differ one day leaves the shared folder and is written in the version projects instead.</p>
           </blockquote>
           <pre><code>src/UI.Shared/
 ├── UI.Shared.csproj          SDK-style net48, UseWPF, references Core
@@ -5917,7 +5918,8 @@ From   E:\exports\adt                                        [...]
     ├── Openness.Shared/              (net48, AnyCPU) — the Openness client, NO Siemens  ← EXISTS
     ├── Openness.V20/                 (net48, x64) — the same client's Siemens half, V17–V20  ← EXISTS
     ├── Openness.V21/                 (net48, x64) — the same client's Siemens half, V21      ← EXISTS
-    ├── Openness.Siemens/             (sources only, no project) — compiled into Openness.V20 and V21 ← EXISTS
+    ├── Openness.V21.1/               (net48, x64) — the same client's Siemens half, V21.1    ← EXISTS
+    ├── Openness.Siemens/             (sources only, no project) — compiled into Openness.V20, V21 and V21.1 ← EXISTS
     ├── Satellite.ImportObjects/      (net48, WPF, LIBRARY) — imports files into a folder  ← EXISTS
     ├── Satellite.ImportObjects.V20/  (net48, x64) — the same app, Openness V17–V20  ← EXISTS
     ├── Satellite.ImportObjects.V21/  (net48, x64) — the same app, Openness V21      ← EXISTS
@@ -6114,7 +6116,7 @@ From   E:\exports\adt                                        [...]
           <blockquote>
           <p><strong>Copiado de <code>Satellite.CoreUpdater</code>, que ya lo usa</strong> y no conserva su propio worker, búsqueda de proyecto, resultado de la conexión ni cadena de procesos (sus dos ejecutables ya usan <code>Openness.V20</code> / <code>Openness.V21</code> y este mismo resolvedor). Lo que lo distingue de las copias de las que salió es lo que lo hace compartible: el worker es genérico sobre la sesión y devuelve las respuestas mediante un delegado en lugar de un <code>Dispatcher</code> de WPF, el resolvedor recibe la versión de TIA como argumento en lugar de llevarla en dos ficheros casi idénticos, y la elección del TIA Portal salió de la mitad de Siemens a <code>TiaWanted.Pick</code>, donde se prueba sin ningún TIA Portal.</p>
           </blockquote>
-          <pre><code>src/Openness.Siemens/         sources only, no project: compiled into both version projects
+          <pre><code>src/Openness.Siemens/         sources only, no project: compiled into every version project
 ├── TiaClient.cs              the attach every satellite's session starts from, and the project's PLCs
 └── ImportSession.cs          IImportSession: the place found again, what exists, and three doors in
 
@@ -6123,7 +6125,7 @@ src/Openness.VXX/
 └── TiaRelease.cs             which TIA Portal this build is for, as the registry and as the windows spell it
 </code></pre>
           <blockquote>
-          <p><strong>Los proyectos de versión tienen una sola fuente propia</strong>, <code>TiaRelease.cs</code>: dos constantes con la versión, que los ejecutables leen para buscar los ensamblados y para decir a qué TIA Portal corresponden. Por lo demás, cada uno compila <code>src/Openness.Siemens/</code> contra sus ensamblados: <code>Siemens.Engineering</code> en V20, <code>Siemens.Engineering.Base</code> y <code>Step7</code> en V21. La superficie es la misma en ambas versiones, los ensamblados no. Ningún proyecto de versión compila los ficheros de otro, así que un fichero que un día tenga que diferir sale de la carpeta común y se escribe en los proyectos de versión.</p>
+          <p><strong>Los proyectos de versión tienen una sola fuente propia</strong>, <code>TiaRelease.cs</code>: dos constantes con la versión, que los ejecutables leen para buscar los ensamblados y para decir a qué TIA Portal corresponden. Por lo demás, cada uno compila <code>src/Openness.Siemens/</code> contra sus ensamblados: <code>Siemens.Engineering</code> en V20, <code>Siemens.Engineering.Base</code> y <code>Step7</code> en V21 y V21.1. La superficie es la misma en las tres versiones, los ensamblados no. Ningún proyecto de versión compila los ficheros de otro, así que un fichero que un día tenga que diferir sale de la carpeta común y se escribe en los proyectos de versión.</p>
           </blockquote>
           <pre><code>src/UI.Shared/
 ├── UI.Shared.csproj          SDK-style net48, UseWPF, references Core
