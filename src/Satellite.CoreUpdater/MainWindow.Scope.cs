@@ -184,13 +184,12 @@ namespace Satellite.CoreUpdater
         private void Scope(string caption)
         {
             Empty(ProjectTree);
-            Empty(RepositoryTree);
+            Repository(null);
 
             _compared = null;
             _shown = null;
 
             SyncButton.IsEnabled = false;
-            DownloadButton.IsEnabled = false;
 
             RepositorySays(string.Empty);
             ProjectSays(caption);
@@ -275,7 +274,7 @@ namespace Satellite.CoreUpdater
             // different moments: leaving the trees up would show a comparison of the scope
             // before this one, with nothing saying so.
             Empty(ProjectTree);
-            Empty(RepositoryTree);
+            Repository(null);
 
             RepositorySays(string.Empty);
             Problems(null);
