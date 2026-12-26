@@ -33,7 +33,7 @@ Uninstalling, and what to do when the Add-In does not show up: [Getting started]
 
 ## What to expect
 
-This is **early**. It is used daily on one engineer's projects and has been exercised against two real CPUs and TIA Portal V20 and V21, but you are among the first people outside that. The hierarchy and the naming rules come from **your** `config.json`: without one you get the editor and a template to start from, not a result, so try it on a scratch project first. There is no migration yet between versions of the configuration format. Feedback is the point of publishing it: open an issue with what you did, what happened, and the version from the About window.
+This is **early**. It is used daily on one engineer's projects and has been exercised against two real CPUs and TIA Portal V20, V21 and V21.1, but you are among the first people outside that. The hierarchy and the naming rules come from **your** `config.json`: without one you get the editor and a template to start from, not a result, so try it on a scratch project first. There is no migration yet between versions of the configuration format. Feedback is the point of publishing it: open an issue with what you did, what happened, and the version from the About window.
 
 ## Building
 

@@ -33,7 +33,7 @@ Cómo desinstalarlo y qué hacer cuando el Add-In no aparece: [Primeros pasos](d
 
 ## Qué esperar
 
-Está en una **fase temprana**. Se usa a diario en los proyectos de un ingeniero y se ha probado con dos CPU reales y con TIA Portal V20 y V21, pero eres de las primeras personas fuera de eso. La jerarquía y las reglas de nombres salen de **tu** `config.json`: sin él obtienes el editor y una plantilla para empezar, no un resultado, así que pruébalo primero en un proyecto de pruebas. Todavía no hay migración entre versiones del formato de configuración. Se publica precisamente para recibir opiniones: abre una incidencia con lo que hiciste, lo que pasó y la versión que muestra la ventana *About*.
+Está en una **fase temprana**. Se usa a diario en los proyectos de un ingeniero y se ha probado con dos CPU reales y con TIA Portal V20, V21 y V21.1, pero eres de las primeras personas fuera de eso. La jerarquía y las reglas de nombres salen de **tu** `config.json`: sin él obtienes el editor y una plantilla para empezar, no un resultado, así que pruébalo primero en un proyecto de pruebas. Todavía no hay migración entre versiones del formato de configuración. Se publica precisamente para recibir opiniones: abre una incidencia con lo que hiciste, lo que pasó y la versión que muestra la ventana *About*.
 
 ## Compilación
 
