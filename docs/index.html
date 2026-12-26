@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>21</td><td>2026-12-26</td><td>Release 2.0.0: TIA Portal V21.1, and version 2 of <code>config.json</code>. A project configured with 1.x has to be moved to version 2 by hand, and the repository tokens entered again.</td></tr>
               <tr><td>20</td><td>2026-12-26</td><td>The requirements and the installation guide cover TIA Portal V21.1, and <a href="#en-development-adding-a-tia-portal-version"><em>Adding a TIA Portal version</em></a> says what a new one needs.</td></tr>
               <tr><td>19</td><td>2026-12-26</td><td>The installer and the uninstaller handle the TIA Portal V21.1 package: installed per user, and removed without touching the V21 one.</td></tr>
               <tr><td>18</td><td>2026-12-26</td><td>TIA Portal V21.1 has a package of its own, with the same functions as V21: the Add-In, which writes to <code>add-in-v21.1.log</code>, the core updater and import objects.</td></tr>
@@ -3118,7 +3119,7 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           <li>Choose the shared sources it compiles. A folder that ends in <code>.Siemens</code> serves every version; one with an API's name after it, such as <code>AddIn.Siemens.MessageBoxService</code>, serves only a TIA that has that API. <strong>A version project never compiles another one's files</strong>: what only the new version does stays in its project.</li>
           <li>Give the Add-In a log name in <code>Core/Logging/LogPaths.cs</code>.</li>
           <li>Install it: <code>Targets</code> in <code>scripts\paths.ps1</code>, <code>$satellites</code> and <code>$versions</code> in <code>step1-stage-host.ps1</code>, and in <code>uninstall.ps1</code> a switch, added in three places: the parameters, <code>$asked</code> and the filter that fills <code>$chosen</code>. Without the last two it opens the menu or removes nothing.</li>
-          <li>Name it in the README files, on this page and in the issue forms.</li>
+          <li>Name it in the README files, on this page, in the issue forms and in the comment of <code>Directory.Build.props</code>: its <code>Config.xml</code> is one more file to change when the release number goes up.</li>
           </ol>
           <p>It compiles without that TIA. Whether the menu appears, and whether each satellite attaches to its own TIA Portal with two versions open, only a machine that has it can say.</p>
           <h4 id="en-development-deploying-to-the-vm">Deploying to the VM</h4>
@@ -4644,6 +4645,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>21</td><td>2026-12-26</td><td>Versión 2.0.0: TIA Portal V21.1 y la versión 2 de <code>config.json</code>. Un proyecto configurado con la 1.x se pasa a la versión 2 a mano, y hay que volver a introducir los tokens de los repositorios.</td></tr>
               <tr><td>20</td><td>2026-12-26</td><td>Los requisitos y la guía de instalación incluyen TIA Portal V21.1, y <a href="#es-development-adding-a-tia-portal-version"><em>Añadir una versión de TIA Portal</em></a> dice qué necesita una nueva.</td></tr>
               <tr><td>19</td><td>2026-12-26</td><td>El instalador y el desinstalador admiten el paquete de TIA Portal V21.1: se instala por usuario y se quita sin tocar el de V21.</td></tr>
               <tr><td>18</td><td>2026-12-26</td><td>TIA Portal V21.1 tiene su propio paquete, con las mismas funciones que V21: el Add-In, que escribe en <code>add-in-v21.1.log</code>, el actualizador del core e importar objetos.</td></tr>
@@ -7714,7 +7716,7 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           <li>Elige las fuentes comunes que compila. Una carpeta que acaba en <code>.Siemens</code> sirve a todas las versiones; una que lleva detrás el nombre de una API, como <code>AddIn.Siemens.MessageBoxService</code>, sirve solo a un TIA que tenga esa API. <strong>Un proyecto de versión nunca compila los ficheros de otro</strong>: lo que solo hace la versión nueva se queda en su proyecto.</li>
           <li>Da al Add-In un nombre de log en <code>Core/Logging/LogPaths.cs</code>.</li>
           <li>Instálalo: <code>Targets</code> en <code>scripts\paths.ps1</code>, <code>$satellites</code> y <code>$versions</code> en <code>step1-stage-host.ps1</code>, y en <code>uninstall.ps1</code> un parámetro nuevo, añadido en tres sitios: los parámetros, <code>$asked</code> y el filtro que llena <code>$chosen</code>. Sin los dos últimos, abre el menú o no quita nada.</li>
-          <li>Nómbrala en los README, en esta página y en los formularios de incidencias.</li>
+          <li>Nómbrala en los README, en esta página, en los formularios de incidencias y en el comentario de <code>Directory.Build.props</code>: su <code>Config.xml</code> es un fichero más que cambiar cuando sube el número de versión.</li>
           </ol>
           <p>Se compila sin ese TIA. Si aparece el menú, y si cada satélite se conecta a su propio TIA Portal con dos versiones abiertas, solo lo puede decir una máquina que lo tenga.</p>
           <h4 id="es-development-deploying-to-the-vm">Desplegar en la VM</h4>
