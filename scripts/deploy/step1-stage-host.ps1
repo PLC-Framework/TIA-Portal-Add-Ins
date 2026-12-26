@@ -37,15 +37,16 @@ function Copy-Tree($from, $to, $extra)
     if ($code -ge 8) { throw "robocopy failed with $code copying $from" }
 }
 
-# The core updater and the object import are two executables each, one per TIA version, because
-# they are Openness clients and Openness is a different assembly with a different public key
-# token in V20 and V21. Their shared libraries - the window, Openness.Shared and the version's
-# Openness.V2x - travel inside each build output, so they are not listed here.
+# The core updater and the object import are one executable per TIA version, because they are
+# Openness clients and each version has Openness assemblies of its own. Their shared libraries -
+# the window, Openness.Shared and the version's Openness.V* - travel inside each build output,
+# so they are not listed here.
 $satellites = @("Satellite.About", "Satellite.DataBlockSnapshot", "Satellite.ConfigEditor", "Satellite.CodingStyleReport",
-                "Satellite.CoreUpdater.V20", "Satellite.CoreUpdater.V21",
-                "Satellite.ImportObjects.V20", "Satellite.ImportObjects.V21")
-$versions   = @(@{ Project = "AddIn.V20"; Package = "PLC-Framework.V20.addin" },
-                @{ Project = "AddIn.V21"; Package = "PLC-Framework.V21.addin" })
+                "Satellite.CoreUpdater.V20", "Satellite.CoreUpdater.V21", "Satellite.CoreUpdater.V21.1",
+                "Satellite.ImportObjects.V20", "Satellite.ImportObjects.V21", "Satellite.ImportObjects.V21.1")
+$versions   = @(@{ Project = "AddIn.V20";   Package = "PLC-Framework.V20.addin" },
+                @{ Project = "AddIn.V21";   Package = "PLC-Framework.V21.addin" },
+                @{ Project = "AddIn.V21.1"; Package = "PLC-Framework.V21.1.addin" })
 
 if (-not $SkipBuild) {
     Write-Host "building..." -ForegroundColor Cyan

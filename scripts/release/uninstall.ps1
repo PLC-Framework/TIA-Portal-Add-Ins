@@ -16,6 +16,7 @@ param(
     [switch]$UserData,
     [switch]$V20,
     [switch]$V21,
+    [switch]$V21_1,   # TIA V21.1: a parameter name cannot hold a dot
     [switch]$All,
 
     # Only for the machine-wide Add-In folder, when TIA is not under %ProgramFiles%.
@@ -91,7 +92,7 @@ if ($found.Count -eq 0) {
 
 # ------------------------------------------------------------------------------ the choice
 
-$asked = $ProgramFiles -or $UserData -or $V20 -or $V21 -or $All
+$asked = $ProgramFiles -or $UserData -or $V20 -or $V21 -or $V21_1 -or $All
 
 if ($asked) {
     $chosen = @($found | Where-Object {
@@ -99,7 +100,8 @@ if ($asked) {
         ($ProgramFiles -and $_.Key -eq "ProgramFiles") -or
         ($UserData     -and $_.Key -eq "UserData")     -or
         ($V20          -and $_.Key -eq "V20")          -or
-        ($V21          -and $_.Key -eq "V21")
+        ($V21          -and $_.Key -eq "V21")          -or
+        ($V21_1        -and $_.Key -eq "V21.1")
     })
 }
 else {

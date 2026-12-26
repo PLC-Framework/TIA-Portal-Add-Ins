@@ -14,7 +14,7 @@ param(
     # Only the satellites, when TIA is open and holding the packages.
     [switch]$ToolsOnly,
 
-    # Forces BOTH versions into the same folder, overriding the per-version default in
+    # Forces EVERY version into the same scope, overriding the per-version default in
     # $targets below:
     #
     #     Machine   C:\Program Files\Siemens\Automation\Portal V2x\AddIns      needs elevation
@@ -173,17 +173,10 @@ if (-not $AddInsOnly) {
 if (-not $ToolsOnly) {
     Write-Host "`npackages" -ForegroundColor Cyan
 
-    # The scope belongs to the TIA VERSION, not to the run, so a single switch for both
-    # could only ever describe one of them:
-    #
-    #   V20   <ProgramFiles>\Siemens\Automation\Portal V20\AddIns       machine-wide
-    #   V21   %AppData%\Siemens\Automation\Portal V21\UserAddIns        per user
-    #
-    # Stated by the maintainer as how TIA installs, not measured across machines - so if an
-    # Add-In fails to appear on a station, this table is the first thing to doubt. It fails
-    # loudly rather than quietly: a missing parent folder is reported per version, with the
-    # full path it looked in, and a package found in the OTHER folder is reported too.
-    # -Scope overrides the pair for a station set up differently.
+    # The scope belongs to the TIA VERSION, not to the run: the table is Targets, in paths.ps1.
+    # It fails loudly rather than quietly: a missing parent folder is reported per version,
+    # with the full path it looked in, and a package found in the OTHER folder is reported too.
+    # -Scope overrides the whole table for a station set up differently.
     $targets = Targets
 
     foreach ($t in $targets) {
