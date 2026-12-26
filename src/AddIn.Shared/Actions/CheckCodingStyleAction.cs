@@ -117,11 +117,24 @@ namespace AddIn.Shared.Actions
             // And TIA says it is busy while it works, with what it is on and a way to stop.
             // Without it the window is the only thing moving, while TIA itself sits there
             // ignoring clicks with nothing to say for itself.
-            Func<string> report = () => busy == null
-                ? Report(notifier, said, style, projectDirectory, project, scope, startedUtc, walk, null)
-                : busy.While(
-                    Title + ": " + (string.IsNullOrWhiteSpace(project) ? "the project" : project),
-                    progress => Report(notifier, said, style, projectDirectory, project, scope, startedUtc, walk, progress));
+            Func<string> report = () =>
+            {
+                if (busy == null)
+                    return Report(notifier, said, style, projectDirectory, project, scope, startedUtc, walk, null);
+
+                HeldNotifier held = new HeldNotifier();
+
+                try
+                {
+                    return busy.While(
+                        Title + ": " + (string.IsNullOrWhiteSpace(project) ? "the project" : project),
+                        progress => Report(held, said, style, projectDirectory, project, scope, startedUtc, walk, progress));
+                }
+                finally
+                {
+                    held.ReleaseTo(notifier);
+                }
+            };
 
             string error = launcher.Start(path, CheckingNotice.Arguments(project, scope), report);
             SatelliteLaunch.ReportFailure(notifier, Title, ExecutableName, error);

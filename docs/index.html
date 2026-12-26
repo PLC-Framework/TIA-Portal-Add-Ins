@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>22</td><td>2026-12-26</td><td>The export and the coding-style check show their messages after releasing TIA Portal's exclusive access.</td></tr>
               <tr><td>21</td><td>2026-12-26</td><td>Release 2.0.0: TIA Portal V21.1, and version 2 of <code>config.json</code>. A project configured with 1.x has to be moved to version 2 by hand, and the repository tokens entered again.</td></tr>
               <tr><td>20</td><td>2026-12-26</td><td>The requirements and the installation guide cover TIA Portal V21.1, and <a href="#en-development-adding-a-tia-portal-version"><em>Adding a TIA Portal version</em></a> says what a new one needs.</td></tr>
               <tr><td>19</td><td>2026-12-26</td><td>The installer and the uninstaller handle the TIA Portal V21.1 package: installed per user, and removed without touching the V21 one.</td></tr>
@@ -2621,6 +2622,7 @@ Simatic ML file: Data at the root level is invalid. Line 1, position 1.
           <p>Three things the adapter does with it, each because the alternative is worse:</p>
           <ul>
           <li><strong>A busy state that cannot be opened does not stop the check.</strong> TIA may already hold exclusive access, or refuse it in a session with no user interface; the work then runs with a progress that says nothing, which beats refusing what the operator asked for.</li>
+          <li><strong>No message box while exclusive access is held.</strong> TIA V21 stopped answering once after the closing message of an export, which was shown before the access was released; that this is the cause is likely, not proven. The export and the coding-style check hand their work a <code>HeldNotifier</code>, which keeps the messages and shows them when <code>ITiaBusy.While</code> has returned.</li>
           <li><strong>Cancellation is asked on every object, the text set every twenty-fifth.</strong> <code>IsCancellationRequested</code> is a property read; <code>Text</code> is a call into the host, and a name replaced thirty times a second is not read by anybody.</li>
           <li><strong>Cancelling sends no report at all.</strong> The window is already open and waiting, and closing its input with nothing is what tells it the check did not finish. A report of the objects reached before Cancel was pressed would be a report with a silent hole in it.</li>
           </ul>
@@ -4645,6 +4647,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>22</td><td>2026-12-26</td><td>La exportación y la comprobación de estilo muestran sus mensajes después de soltar el acceso exclusivo de TIA Portal.</td></tr>
               <tr><td>21</td><td>2026-12-26</td><td>Versión 2.0.0: TIA Portal V21.1 y la versión 2 de <code>config.json</code>. Un proyecto configurado con la 1.x se pasa a la versión 2 a mano, y hay que volver a introducir los tokens de los repositorios.</td></tr>
               <tr><td>20</td><td>2026-12-26</td><td>Los requisitos y la guía de instalación incluyen TIA Portal V21.1, y <a href="#es-development-adding-a-tia-portal-version"><em>Añadir una versión de TIA Portal</em></a> dice qué necesita una nueva.</td></tr>
               <tr><td>19</td><td>2026-12-26</td><td>El instalador y el desinstalador admiten el paquete de TIA Portal V21.1: se instala por usuario y se quita sin tocar el de V21.</td></tr>
@@ -7218,6 +7221,7 @@ Simatic ML file: Data at the root level is invalid. Line 1, position 1.
           <p>Tres cosas que hace el adaptador con él, cada una porque la alternativa es peor:</p>
           <ul>
           <li><strong>Un estado de ocupado que no se puede abrir no detiene la comprobación.</strong> TIA puede tener ya el acceso exclusivo, o negarlo en una sesión sin interfaz de usuario; el trabajo se ejecuta entonces con un progreso que no dice nada, lo cual es mejor que negarse a lo que pidió el operador.</li>
+          <li><strong>Ningún aviso mientras se tiene el acceso exclusivo.</strong> TIA V21 dejó de responder una vez tras el mensaje final de una exportación, que se mostraba antes de soltar el acceso; que esa sea la causa es probable, no está demostrado. La exportación y la comprobación de estilo le dan a su trabajo un <code>HeldNotifier</code>, que guarda los mensajes y los muestra cuando <code>ITiaBusy.While</code> ha terminado.</li>
           <li><strong>La cancelación se consulta en cada objeto, y el texto se fija cada veinticinco.</strong> <code>IsCancellationRequested</code> es la lectura de una propiedad; <code>Text</code> es una llamada al host, y un nombre que se sustituye treinta veces por segundo no lo lee nadie.</li>
           <li><strong>Cancelar no envía ningún informe.</strong> La ventana ya está abierta y esperando, y cerrarle la entrada sin nada es lo que le dice que la comprobación no terminó. Un informe de los objetos alcanzados antes de pulsar Cancel sería un informe con un agujero silencioso.</li>
           </ul>

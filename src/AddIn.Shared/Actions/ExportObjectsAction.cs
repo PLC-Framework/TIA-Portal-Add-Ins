@@ -83,11 +83,20 @@ namespace AddIn.Shared.Actions
                 return;
             }
 
-            busy.While(Title + ": " + scope, progress =>
+            HeldNotifier held = new HeldNotifier();
+
+            try
             {
-                Run(notifier, said, projectDirectory, exports, scope, walk, progress);
-                return null;
-            });
+                busy.While(Title + ": " + scope, progress =>
+                {
+                    Run(held, said, projectDirectory, exports, scope, walk, progress);
+                    return null;
+                });
+            }
+            finally
+            {
+                held.ReleaseTo(notifier);
+            }
         }
 
         private static void Run(
