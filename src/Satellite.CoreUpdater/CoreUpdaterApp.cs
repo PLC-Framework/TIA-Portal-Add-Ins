@@ -12,9 +12,9 @@ using Satellite.CoreUpdater.Tia;
 namespace Satellite.CoreUpdater
 {
     /// <summary>
-    /// The application, shared by the V20 and V21 executables.
+    /// The application, shared by the executables of every TIA version.
     ///
-    /// **No `App.xaml`**, and that is what makes one application serve two executables: an
+    /// **No `App.xaml`**, and that is what makes one application serve them all: an
     /// `ApplicationDefinition` generates a `Main`, which would have to live in one assembly.
     ///
     /// **The brand dictionaries are merged by the window, not here.** They were merged into
@@ -76,8 +76,8 @@ namespace Satellite.CoreUpdater
         /// trip to the VM. Optional: a caller with nothing to say passes null.
         /// </param>
         /// <param name="tiaVersion">
-        /// <c>V20</c> or <c>V21</c>, shown beside the title. The two executables are otherwise
-        /// identical on screen, and an operator with both TIA versions installed has no other
+        /// Such as <c>V20</c> or <c>V21.1</c>, shown beside the title. The executables are otherwise
+        /// identical on screen, and an operator with several TIA versions installed has no other
         /// way to tell which one is in front of them.
         /// </param>
         public static int Run(

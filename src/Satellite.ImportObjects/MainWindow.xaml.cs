@@ -94,7 +94,7 @@ namespace Satellite.ImportObjects
             _log = log ?? Log.Nothing();
         }
 
-        /// <summary>V20 or V21 beside the title: the two executables are otherwise identical.</summary>
+        /// <summary>The TIA version beside the title: the executables are otherwise identical.</summary>
         public void Badge(string tiaVersion)
         {
             Header.Badge = tiaVersion;

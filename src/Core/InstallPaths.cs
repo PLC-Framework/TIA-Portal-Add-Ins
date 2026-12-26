@@ -7,7 +7,7 @@ namespace Core
     /// The framework's installation folder, shared by the Add-Ins and everything they run.
     ///
     /// It is **per machine**, not per user: one install serves every engineer who logs
-    /// into the station, and both the V20 and V21 Add-Ins resolve the very same path.
+    /// into the station, and the Add-In of every TIA version resolves the very same path.
     ///
     /// Deliberately NOT derived from the running assembly's location. TIA Portal loads an
     /// Add-In out of its .addin package, so Assembly.Location is not something to rely on;

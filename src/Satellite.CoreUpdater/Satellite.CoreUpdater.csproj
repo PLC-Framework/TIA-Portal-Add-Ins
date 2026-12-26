@@ -4,9 +4,9 @@
 
   <!-- A library, and that is the whole shape of this satellite. The window and everything it
        does are version-agnostic; only attaching to TIA Portal is not, because Openness is
-       `Siemens.Engineering` in V17-V20 and `Siemens.Engineering.Base` in V21 - different
-       assembly names with different public key tokens, so one binary cannot serve both. The
-       two executables beside this are thin, and this is where the work lives.
+       `Siemens.Engineering` in V17-V20 and `Siemens.Engineering.Base` from V21 on, with
+       another version in each release, so one binary cannot serve them all. The executables
+       beside this, one per TIA version, are thin, and this is where the work lives.
 
        No ApplicationIcon either: a library has no Win32 resource to put one in. The
        executables carry it. -->

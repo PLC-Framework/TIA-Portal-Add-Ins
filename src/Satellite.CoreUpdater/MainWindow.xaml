@@ -9,7 +9,7 @@
         WindowStartupLocation="Manual">
 
     <!-- Merged on the window rather than on an application, because this project has none:
-         no `App.xaml` is what lets one library serve the V20 and V21 executables, and an
+         no `App.xaml` is what lets one library serve the executable of every TIA version, and an
          `ApplicationDefinition` would generate a `Main` that has to live in one assembly.
 
          `UI.Shared/Controls/BrandHeader.xaml` already does exactly this for the same reason,
@@ -49,8 +49,8 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- The badge carries V20 or V21: this window is built once per TIA version and is
-             otherwise identical in both, so which one is running is not something the
+        <!-- The badge carries the TIA version: this window is built once for each and is
+             otherwise identical in all of them, so which one is running is not something the
              operator could tell from looking. -->
         <ui:BrandHeader x:Name="Header" Grid.Row="0" Title="Core updater" />
 

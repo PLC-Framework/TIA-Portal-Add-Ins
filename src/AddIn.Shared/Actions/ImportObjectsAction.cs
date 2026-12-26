@@ -17,9 +17,9 @@ namespace AddIn.Shared.Actions
     /// writes it on the command line, which the satellite reads back with the same type. No
     /// payload and no handoff - the core updater's shape.
     ///
-    /// **Two executables, one per TIA version**, for the core updater's reason: Openness is a
-    /// different assembly with a different public key token in V20 and V21. The version project
-    /// names its own, which is the one place that knows.
+    /// **One executable per TIA version**, for the core updater's reason: the Openness assemblies
+    /// have another name or another version in each. The version project names its own, which is
+    /// the one place that knows.
     /// </summary>
     public static class ImportObjectsAction
     {
@@ -34,11 +34,11 @@ namespace AddIn.Shared.Actions
         /// <summary>What the operator is told the satellite is called.</summary>
         private const string Satellite = "The import window";
 
-        /// <summary>The executable for one TIA version - <c>V20</c> or <c>V21</c>.</summary>
+        /// <summary>The executable for one TIA version, as <c>V20</c> or <c>V21.1</c>.</summary>
         public static string ExecutableFor(string tiaVersion) =>
             "PLC-Framework.Satellite.ImportObjects." + tiaVersion;
 
-        /// <param name="tiaVersion"><c>V20</c> or <c>V21</c>, supplied by the version project.</param>
+        /// <param name="tiaVersion">Such as <c>V20</c> or <c>V21.1</c>, supplied by the version project.</param>
         /// <param name="selected">
         /// How many folders the click was on. **One, or nothing is launched**: the destination is
         /// the folder clicked, and with several selected TIA does not say which one that was.

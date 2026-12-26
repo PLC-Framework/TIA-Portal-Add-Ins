@@ -19,7 +19,7 @@ namespace Satellite.CoreUpdater
         /// <summary>
         /// **`STAThread` because this is a WPF application whose `Main` is written by hand.**
         /// An `App.xaml` would have generated one with the attribute already on it; there is
-        /// no `App.xaml` here precisely so that one application can serve two executables.
+        /// no `App.xaml` here precisely so that one application can serve every executable.
         /// </summary>
         [STAThread]
         public static int Main(string[] arguments)

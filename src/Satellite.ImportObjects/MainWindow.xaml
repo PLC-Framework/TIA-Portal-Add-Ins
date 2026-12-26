@@ -9,8 +9,8 @@
         WindowStartupLocation="Manual">
 
     <!-- Merged on the window rather than on an application, for the core updater's reason: no
-         App.xaml is what lets one library serve the V20 and V21 executables, and it is also what
-         lets the XAML designer resolve these. The URI carries the assembly name, and
+         App.xaml is what lets one library serve the executable of every TIA version, and it is also
+         what lets the XAML designer resolve these. The URI carries the assembly name, and
          Controls.xaml pulls Theme.xaml in itself. -->
     <Window.Resources>
         <ResourceDictionary>
@@ -37,7 +37,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- The badge carries V20 or V21: one binary per TIA version, otherwise identical. -->
+        <!-- The badge carries the TIA version: one binary for each, otherwise identical. -->
         <ui:BrandHeader x:Name="Header" Grid.Row="0" Title="Import objects" />
 
         <Grid Grid.Row="1" Margin="0,18,0,0">

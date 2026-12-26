@@ -37,8 +37,8 @@
     </Reference>
   </ItemGroup>
 
-  <!-- Shared sources: the same Siemens code serves V20 and V21, but the Siemens assemblies have
-       different names and public key tokens in each version, so one binary cannot serve both.
+  <!-- Shared sources: the same Siemens code serves every TIA version, but the Siemens assemblies
+       have different names or versions in each, so one binary cannot serve them all.
        The files are compiled into each version project; what differs is a
        `TiaSession.Version.cs`: here the one in Satellite.CoreUpdater.Siemens.TitleProperty, for
        a TIA whose blocks and types have a typed `Title`. -->

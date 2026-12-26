@@ -19,7 +19,7 @@ namespace Core.Repo
     /// what is about to be written is what was agreed.
     ///
     /// **Pure, and in `Core` rather than the satellite**, so the battery exercises every rule
-    /// with no TIA anywhere near it and both TiaSession copies (V20 and V21) share one answer.
+    /// with no TIA anywhere near it and the TiaSession of every TIA version shares one answer.
     /// Each function returns null when all is well, or the reason as one sentence for the import
     /// report. Names are compared exactly: a name differing only in case is refused too, which
     /// fails closed.

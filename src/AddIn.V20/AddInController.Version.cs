@@ -20,9 +20,9 @@ namespace AddIn
         private const string TiaVersion = "V20";
 
         /// <summary>
-        /// The log every click of this Add-In writes to - one per TIA version, because the two
-        /// Add-Ins are two packages TIA loads apart, where the core updater's two executables
-        /// are one application built twice and share a file.
+        /// The log every click of this Add-In writes to - one per TIA version, because the
+        /// Add-Ins are packages TIA loads apart, where the core updater's executables are one
+        /// application built once per version and share a file.
         /// </summary>
         private const string LogName = LogPaths.AddInV20;
     }

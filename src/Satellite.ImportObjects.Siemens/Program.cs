@@ -16,7 +16,7 @@ namespace Satellite.ImportObjects
     {
         /// <summary>
         /// **`STAThread` because this is a WPF application whose `Main` is written by hand.** There
-        /// is no `App.xaml`, precisely so that one application can serve two executables.
+        /// is no `App.xaml`, precisely so that one application can serve every executable.
         /// </summary>
         [STAThread]
         public static int Main(string[] arguments)

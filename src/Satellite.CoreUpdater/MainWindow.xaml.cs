@@ -227,8 +227,8 @@ namespace Satellite.CoreUpdater
         /// second launch opens, says it is attaching, and then gives way — a moment, against a
         /// guard that could be holding the wrong project.
         ///
-        /// **Not per TIA version.** The V20 and V21 executables are different programs, but a
-        /// folder is a folder: both would write the same `repo\`. Bringing the other window
+        /// **Not per TIA version.** Each version's executable is a different program, but a
+        /// folder is a folder: they would all write the same `repo\`. Bringing the other window
         /// forward only finds one of the same executable, which is the only kind that could
         /// realistically be open on a folder TIA itself will open in one version at a time.
         ///

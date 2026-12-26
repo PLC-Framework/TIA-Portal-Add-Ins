@@ -26,7 +26,7 @@ using AddIn.Adapters;
 namespace AddIn
 {
     /// <summary>
-    /// The menu wiring of the Add-In, the same for both TIA versions. What differs per version,
+    /// The menu wiring of the Add-In, the same for every TIA version. What differs per version,
     /// <c>TiaVersion</c> and <c>LogName</c>, is in each version project's
     /// <c>AddInController.Version.cs</c>.
     /// </summary>
@@ -117,7 +117,7 @@ namespace AddIn
             // And on the PLC, which is the entry that names one: the operator right-clicked
             // the controller, so the window opens on it rather than on whichever comes first.
             // This one hands nothing over - the window attaches to TIA Portal itself - so all
-            // the Add-In supplies is which of the two executables its TIA version needs.
+            // the Add-In supplies is which executable its TIA version needs.
             AddAction<DeviceItem>(
                 root,
                 CoreUpdaterAction.Title,
