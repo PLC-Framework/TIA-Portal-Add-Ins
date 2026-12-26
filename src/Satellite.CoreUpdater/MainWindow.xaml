@@ -179,15 +179,18 @@
                         <!-- Moving blocks inside somebody's project, so it says what it
                              would move and waits to be told before it moves anything. -->
                         <Button x:Name="SyncButton" Content="Sync folders with core"
-                                Style="{StaticResource Quiet}" MinWidth="152"
+                                Style="{StaticResource Quiet}" MinWidth="184"
                                 IsEnabled="False" Click="SyncClicked" />
 
                         <!-- The arrow is the direction: out of the core, into the project.
                              It stays off until something is ticked, and what it would touch
-                             is worked out and shown before a single source is written. -->
+                             is worked out and shown before a single source is written.
+
+                             Both are wide enough for the number of ticked nodes this one gains,
+                             or the first tick would push the two trees apart. -->
                         <Button x:Name="DownloadButton" Content="&lt;&lt; Download &amp; Import"
                                 Margin="0,8,0,0"
-                                Style="{StaticResource Primary}" MinWidth="152"
+                                Style="{StaticResource Primary}" MinWidth="184"
                                 IsEnabled="False" Click="DownloadClicked" />
                     </StackPanel>
 

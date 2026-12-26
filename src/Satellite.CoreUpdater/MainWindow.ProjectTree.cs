@@ -138,9 +138,9 @@ namespace Satellite.CoreUpdater
         /// with their paths, not folders, so an empty folder somebody created is invisible to
         /// this window. Worth knowing before it is read as "there is no such folder".
         /// </summary>
-        private static TreeViewItem Under(TreeViewItem root, string folder)
+        private static ItemsControl Under(ItemsControl root, string folder)
         {
-            TreeViewItem parent = root;
+            ItemsControl parent = root;
 
             if (string.IsNullOrEmpty(folder)) return parent;
 
@@ -150,7 +150,7 @@ namespace Satellite.CoreUpdater
             return parent;
         }
 
-        private static TreeViewItem Child(TreeViewItem parent, string name)
+        private static TreeViewItem Child(ItemsControl parent, string name)
         {
             foreach (object one in parent.Items)
             {
