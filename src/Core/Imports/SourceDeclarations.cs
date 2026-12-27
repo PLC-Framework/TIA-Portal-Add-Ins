@@ -28,13 +28,17 @@ namespace Core.Imports
     /// </summary>
     internal static class SourceDeclarations
     {
-        // A keyword at the start of a line, then the name - quoted as TIA writes it, or bare
-        // as a hand-written source may. FUNCTION_BLOCK comes before FUNCTION, which would
-        // otherwise never be reached: an underscore is not a separator. The name may be on a
-        // later line (audit H09, 2026-12-17): TIA reads it there too, so a declaration split
-        // that way must not go uncounted.
+        // A keyword at the start of a line, or right after the END_ of the declaration before it,
+        // then the name - quoted as TIA writes it, or bare as a hand-written source may. TIA
+        // generates both of two blocks on one line (N03, measured 2026-12-27), so the second
+        // must not go uncounted; a keyword anywhere else on a line is taken for a word in a title.
+        // FUNCTION_BLOCK comes before FUNCTION, which would otherwise never be reached: an
+        // underscore is not a separator. The name may be on a later line (audit H09,
+        // 2026-12-17): TIA reads it there too, so a declaration split that way must not go
+        // uncounted.
         private static readonly Regex Declaration = new Regex(
-            @"^[ \t]*(?<keyword>FUNCTION_BLOCK|FUNCTION|ORGANIZATION_BLOCK|DATA_BLOCK|TYPE)\s+(?:""(?<quoted>[^""\r\n]+)""|(?<bare>[A-Za-z_][A-Za-z0-9_]*))",
+            @"(?:^[ \t]*|\bEND_(?:FUNCTION_BLOCK|FUNCTION|ORGANIZATION_BLOCK|DATA_BLOCK|TYPE)\b[\s;]*)" +
+            @"(?<keyword>FUNCTION_BLOCK|FUNCTION|ORGANIZATION_BLOCK|DATA_BLOCK|TYPE)\s+(?:""(?<quoted>[^""\r\n]+)""|(?<bare>[^\W\d]\w*))",
             RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         /// <summary>Every declaration in the text, in its order. Empty when there is none.</summary>
@@ -46,9 +50,11 @@ namespace Core.Imports
             foreach (Match match in Declaration.Matches(Uncommented(text)))
             {
                 string name = match.Groups["quoted"].Success ? match.Groups["quoted"].Value : match.Groups["bare"].Value;
-                if (name.Trim().Length == 0) continue;
+                // Blanks alone: a name read as ANSI may end in a no-break space that is part of it.
+                name = name.Trim(' ', '\t');
+                if (name.Length == 0) continue;
 
-                found.Add(new DeclaredObject(name.Trim(), KindOf(match.Groups["keyword"].Value)));
+                found.Add(new DeclaredObject(name, KindOf(match.Groups["keyword"].Value)));
             }
 
             return found;
@@ -107,7 +113,15 @@ namespace Core.Imports
                     kept.Append(' ');
                     i++;
 
-                    while (i < text.Length && text[i] != '\'' && text[i] != '\n') { kept.Append(Blank(text[i])); i++; }
+                    while (i < text.Length && text[i] != '\'' && text[i] != '\n')
+                    {
+                        // $ escapes what follows it: $' does not close the string, and $$ does
+                        // not escape the quote after it.
+                        if (text[i] == '$' && i + 1 < text.Length && text[i + 1] != '\n') { kept.Append(' '); i++; }
+
+                        kept.Append(Blank(text[i]));
+                        i++;
+                    }
 
                     if (i < text.Length && text[i] == '\'') { kept.Append(' '); i++; }
                 }

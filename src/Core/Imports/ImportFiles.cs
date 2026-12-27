@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 
 namespace Core.Imports
 {
@@ -134,7 +135,9 @@ namespace Core.Imports
         /// <summary>
         /// What a text declares, read exactly as a file of that format would be - for a file that
         /// is not on disk yet, such as one a template has just rendered and is about to be
-        /// checked against what the template promised. **Never throws**: what cannot be read, or
+        /// checked against what the template promised. **A source has to be saved with a
+        /// byte-order mark for this to hold**: without one, TIA and <see cref="Read"/> take it as
+        /// ANSI. **Never throws**: what cannot be read, or
         /// declares nothing, comes back empty with the reason, in the words <see cref="Read"/>
         /// gives for a file.
         /// </summary>
@@ -161,12 +164,16 @@ namespace Core.Imports
                         return SimaticMlObjects.Read(stream, out problem);
                 }
 
-                // Read the way StreamReader decides: a byte-order mark if there is one, UTF-8 if
-                // not. The names are what is wanted, and TIA writes them in ASCII; a comment in
-                // another code page costs nothing here.
+                // The names have to be the ones TIA will create, so a file is read as TIA reads
+                // it: by its byte-order mark, and a source with none in the ANSI code page, even
+                // when it is valid UTF-8 (N03, measured in V20 and V21.1 on 2026-12-27). Read
+                // otherwise, an accent makes another name, and TIA replaces a block nobody was
+                // asked about. A .s7dcl has a mark when TIA writes it; one without is read as
+                // UTF-8 here, and how TIA reads it was not measured.
+                Encoding unmarked = format == ImportFormat.Source ? Encoding.Default : Encoding.UTF8;
                 string text;
                 using (StreamReader reader = new StreamReader(
-                           new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), true))
+                           new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), unmarked, true))
                     text = reader.ReadToEnd();
 
                 return SourceDeclared(text, out problem);
