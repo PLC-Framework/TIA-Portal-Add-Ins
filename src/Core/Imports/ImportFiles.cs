@@ -187,7 +187,16 @@ namespace Core.Imports
 
         private static IReadOnlyList<DeclaredObject> SourceDeclared(string text, out string problem)
         {
-            IReadOnlyList<DeclaredObject> declared = SourceDeclarations.Read(text);
+            IReadOnlyList<DeclaredObject> declared = SourceDeclarations.Read(text, out string numbered);
+
+            // The others are not listed either: a source goes in whole, and a list with one
+            // missing would be taken for all it overwrites.
+            if (numbered != null)
+            {
+                problem = "It declares " + numbered + " by its number, so what it would overwrite cannot be told.";
+                return new DeclaredObject[0];
+            }
+
             problem = declared.Count == 0 ? "It declares no block, data type or data block." : null;
             return declared;
         }

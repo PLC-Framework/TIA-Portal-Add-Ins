@@ -39,19 +39,38 @@ namespace Core.Imports
         // one is not taken for the end of a declaration.
         private static readonly Regex Declaration = new Regex(
             @"(?:^[ \t]*|\bEND_(?:FUNCTION_BLOCK|FUNCTION|ORGANIZATION_BLOCK|DATA_BLOCK|TYPE)\b[\s;]*)" +
-            @"(?<keyword>FUNCTION_BLOCK|FUNCTION|ORGANIZATION_BLOCK|DATA_BLOCK|TYPE)\s+(?:""(?<quoted>[^""\r\n]+)""|(?<bare>[^\W\d]\w*))" +
+            @"(?<keyword>FUNCTION_BLOCK|FUNCTION|ORGANIZATION_BLOCK|DATA_BLOCK|TYPE)\s+(?:""(?<quoted>[^""\r\n]+)""|(?<numbered>%?(?:FC|FB|OB|DB|UDT)\s*\d+\b)|(?<bare>[^\W\d]\w*))" +
             @"|""[^""\r\n]*""",
             RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+        // TIA takes the rest of the line after TITLE = as text, a comment's opening included
+        // (measured in V20 and V21.1, 2026-12-27). Not a #variable, a member, or a parameter
+        // called title, whose signs are := and =>.
+        private static readonly Regex Title = new Regex(
+            @"\G(?<![\w#."":])TITLE[ \t]*=(?!>)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
         /// <summary>Every declaration in the text, in its order. Empty when there is none.</summary>
-        internal static IReadOnlyList<DeclaredObject> Read(string text)
+        /// <param name="numbered">
+        /// The first declaration that gives a number and no name, as in <c>FUNCTION FC 212</c>, or
+        /// null. It is not among the ones returned: TIA names the block itself, <c>FC212</c>, and
+        /// which one in the project it replaces is not something the source says.
+        /// </param>
+        internal static IReadOnlyList<DeclaredObject> Read(string text, out string numbered)
         {
+            numbered = null;
+
             List<DeclaredObject> found = new List<DeclaredObject>();
             if (string.IsNullOrEmpty(text)) return found;
 
             foreach (Match match in Declaration.Matches(Uncommented(text)))
             {
                 if (!match.Groups["keyword"].Success) continue;
+
+                if (match.Groups["numbered"].Success)
+                {
+                    numbered = numbered ?? match.Groups["numbered"].Value;
+                    continue;
+                }
 
                 string name = match.Groups["quoted"].Success ? match.Groups["quoted"].Value : match.Groups["bare"].Value;
                 if (string.IsNullOrWhiteSpace(name)) continue;
@@ -112,6 +131,14 @@ namespace Core.Imports
                     }
 
                     if (i < text.Length) { kept.Append("  "); i += 2; }
+                }
+                else if ((c == 'T' || c == 't') && Title.IsMatch(text, i))
+                {
+                    while (i < text.Length && text[i] != '\n') { kept.Append(text[i]); i++; }
+
+                    // Closed here, so a title ending in a keyword does not find its name in the
+                    // next line.
+                    kept.Append(';');
                 }
                 else if (c == '\'')
                 {
