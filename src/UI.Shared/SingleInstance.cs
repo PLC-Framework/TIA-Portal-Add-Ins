@@ -23,6 +23,9 @@ namespace UI.Shared
         /// <summary>
         /// True when this is the first instance. False when another one is already running,
         /// in which case its window has been brought to the front.
+        ///
+        /// **One claim per process, the last one granted**: a window that moves on to another
+        /// document lets go of the one it had, and one that is refused keeps it.
         /// </summary>
         public static bool Claim(string appId)
         {
@@ -32,10 +35,23 @@ namespace UI.Shared
             // Session-scoped on purpose: the install folder is per-machine, but two users
             // on the same station must each get their own window.
             bool createdNew;
-            Mutex mutex = new Mutex(false, "Local\\" + Product.Title + "." + appId, out createdNew);
+            Mutex mutex;
+
+            try
+            {
+                mutex = new Mutex(false, "Local\\" + Product.Title + "." + appId, out createdNew);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // It exists and this process may not open it: the other instance runs elevated,
+                // as it does when TIA Portal was started as administrator.
+                ActivateRunningInstance();
+                return false;
+            }
 
             if (createdNew)
             {
+                _mutex?.Dispose();
                 _mutex = mutex;
                 return true;
             }
@@ -91,7 +107,8 @@ namespace UI.Shared
                         IntPtr window = SafeMainWindowHandle(other);
                         if (window == IntPtr.Zero) continue;
 
-                        ShowWindow(window, SW_RESTORE);   // no-op unless minimised
+                        // Only when minimised: on a maximised window it would undo that.
+                        if (IsIconic(window)) ShowWindow(window, SW_RESTORE);
                         SetForegroundWindow(window);
                         return;
                     }
@@ -106,6 +123,9 @@ namespace UI.Shared
             catch (InvalidOperationException) { return IntPtr.Zero; }
             catch (Exception) { return IntPtr.Zero; }
         }
+
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hWnd);
 
         [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
