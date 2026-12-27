@@ -87,6 +87,9 @@ if (-not (Test-Path $deploy)) {
 # in the repo, install in the release - so a hardcoded one would be wrong in the other.
 $launcher = Launcher $PSCommandPath
 
+# Packages that did not get to their folder. Said one by one, and in the exit code at the end.
+$failures = 0
+
 # Answers the question actually being asked - can this process write there - instead of
 # "is it elevated", which is only a proxy for it. A TIA installed outside Program Files is
 # writable without elevation, and refusing that run would be wrong. It creates the folder
@@ -99,7 +102,7 @@ function CanWrite($folder)
     {
         New-Item -ItemType Directory -Force $folder -ErrorAction Stop | Out-Null
         New-Item -ItemType File $probe -ErrorAction Stop | Out-Null
-        Remove-Item $probe -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
 
         return $true
     }
@@ -107,9 +110,9 @@ function CanWrite($folder)
 }
 
 function Age($path) {
-    if (-not (Test-Path $path)) { return "missing" }
+    if (-not (Test-Path -LiteralPath $path)) { return "missing" }
 
-    $when = (Get-Item $path).LastWriteTime
+    $when = (Get-Item -LiteralPath $path).LastWriteTime
     $mins = [int]((Get-Date) - $when).TotalMinutes
 
     # Age rather than a bare timestamp: "4 min ago" answers the question being asked,
@@ -132,6 +135,13 @@ if (-not $AddInsOnly) {
 
     Write-Host "satellites -> $install" -ForegroundColor Cyan
 
+    # Before CanWrite, which creates the folder and writes in it.
+    $problem = FolderProblem $install
+    if ($problem) {
+        RefuseFolder $install $problem "Nothing was installed: installing deletes whatever is not part of this version."
+        exit 1
+    }
+
     # Same question as for the machine-wide Add-In folder, asked the same way: whether this
     # process can write there, not whether it is elevated. Program Files needs elevation on
     # a normal station, but PLC_FRAMEWORK_HOME can point this at a staging folder that does
@@ -151,21 +161,68 @@ if (-not $AddInsOnly) {
     }
 
     # /PURGE so a renamed or removed executable does not linger. Safe only because this
-    # folder is entirely ours and holds nothing but the build output - anything else put
-    # there by hand is deleted on the next run, which is the price of not leaving a stale
-    # satellite behind after a project is renamed.
+    # folder is entirely ours, which FolderProblem has just asked, and holds nothing but the
+    # build output - anything else put there by hand is deleted on the next run, which is the
+    # price of not leaving a stale satellite behind after a project is renamed.
+    #
+    # /R and /W because the default is a million retries, 30 seconds apart: with one of our
+    # windows open the script stood still and said nothing.
+    #
+    # The applications go first, on their own: FolderProblem knows the folder by them, and one
+    # that is open stops the run before the libraries are touched.
     #
     # robocopy reports success with a NON-ZERO exit code - 1 copied, 2 extras, 3 both - and
     # only 8 and above are failures. Left alone, the script would end up reporting failure
     # to its caller while printing success on screen.
-    & robocopy (Join-Path $deploy "bin") $install /E /PURGE /NJH /NJS /NDL /NP | Out-Null
+    Write-Host "   A file in use is tried for a few seconds." -ForegroundColor DarkGray
 
+    $bin = Join-Path $deploy "bin"
+    $quiet = "/R:2", "/W:2", "/NJH", "/NJS", "/NDL", "/NP"
+
+    $said = @(& robocopy $bin $install "PLC-Framework.*.exe" $quiet)
     $code = $LASTEXITCODE
+
+    if ($code -lt 8) {
+        $said = @(& robocopy $bin $install /E /PURGE $quiet)
+        $code = $LASTEXITCODE
+    }
+
     $global:LASTEXITCODE = 0
 
-    if ($code -ge 8) { throw "Copying the satellites failed (robocopy $code)." }
+    if ($code -ge 8) {
+        Write-Host "`n   NOT INSTALLED: not every file could be copied (robocopy $code)." -ForegroundColor Red
 
-    foreach ($exe in Get-ChildItem $install -Filter "*.exe") {
+        # robocopy's own words, without the time: "ERROR 32 (0x00000020) Copying File ...", once
+        # per file however many times it tried. The code in brackets is what no language changes.
+        $errors = @($said | Where-Object { $_ -match "\(0x[0-9A-F]{8}\)" } |
+            ForEach-Object { $_ -replace "^\S+ \S+ ", "" } | Select-Object -Unique)
+        foreach ($line in $errors) { Write-Host "      $line" -ForegroundColor Red }
+
+        # A process of an elevated session does not say its path: named all the same.
+        $open = @(Get-Process -Name "PLC-Framework.*" -ErrorAction SilentlyContinue |
+            Where-Object { -not $_.Path -or $_.Path.StartsWith($install + "\", "OrdinalIgnoreCase") } |
+            ForEach-Object { $_.ProcessName } | Select-Object -Unique)
+
+        if ($open.Count -gt 0) {
+            Write-Host "`n   These are open. Close them and run this again:" -ForegroundColor Red
+            foreach ($name in $open) { Write-Host "      $name" -ForegroundColor Red }
+        }
+        elseif ($errors -match "\(0x00000020\)") {
+            Write-Host "`n   Another program is using them. Close it and run this again." -ForegroundColor Red
+        }
+        else {
+            Write-Host "`n   Solve that and run this again." -ForegroundColor Red
+        }
+
+        # 16 is robocopy stopping before it copied anything.
+        if ($code -lt 16) {
+            Write-Host "   Until then the folder may mix files of two versions." -ForegroundColor Red
+        }
+
+        exit 1
+    }
+
+    foreach ($exe in Get-ChildItem -LiteralPath $install -Filter "*.exe") {
         Write-Host ("   {0,-46} {1}" -f $exe.Name, (Age $exe.FullName))
     }
 }
@@ -246,18 +303,20 @@ if (-not $ToolsOnly) {
             continue
         }
 
-        New-Item -ItemType Directory -Force $folder | Out-Null
-
         try
         {
+            New-Item -ItemType Directory -Force $folder | Out-Null
             Copy-Item $source $folder -Force
             Write-Host ("      {0,-43} {1}" -f $t.Package, (Age (Join-Path $folder $t.Package)))
         }
         catch
         {
-            # TIA holds the package open while it is running, so this is the expected
-            # failure rather than a surprise. Say what to do about it.
-            Write-Host ("      {0,-43} LOCKED - close TIA {1} and run again" -f $t.Package, $t.Portal) -ForegroundColor Red
+            # TIA holds the package open while it is running, so that is the usual reason - but
+            # not the only one, so what Windows said goes first.
+            $failures++
+            Write-Host ("      {0,-43} NOT INSTALLED" -f $t.Package) -ForegroundColor Red
+            Write-Host ("      {0}" -f $_.Exception.Message) -ForegroundColor Red
+            Write-Host ("      If TIA {0} is open, close it and run this again." -f $t.Portal) -ForegroundColor Red
             continue
         }
 
@@ -270,6 +329,11 @@ if (-not $ToolsOnly) {
             Write-Host ("      {0,-43} ALSO INSTALLED, so TIA loads it twice:" -f "") -ForegroundColor Yellow
             Write-Host ("      {0,-43} {1}" -f "", (Join-Path $other $t.Package)) -ForegroundColor Yellow
         }
+    }
+
+    if ($failures -gt 0) {
+        Write-Host ("`n{0} package(s) could not be installed: see above." -f $failures) -ForegroundColor Red
+        exit 1
     }
 
     Write-Host "`nRestart TIA Portal to pick up a changed .addin." -ForegroundColor DarkGray

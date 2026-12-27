@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>34</td><td>2026-12-27</td><td>The installer says what it could not copy and fails instead of waiting, and neither it nor the uninstaller touches a folder that is not the framework's.</td></tr>
               <tr><td>33</td><td>2026-12-27</td><td>The one-editor-per-file guard of the Config. Editor also covers a project chosen in its window.</td></tr>
               <tr><td>32</td><td>2026-12-27</td><td>The Config. Editor says which value of <code>config.json</code> is of the wrong kind instead of closing.</td></tr>
               <tr><td>31</td><td>2026-12-27</td><td>In a local repository, a <code>${VARIABLE}</code> cannot be used with a network server named in <code>config.json</code>.</td></tr>
@@ -121,6 +122,7 @@
           <h3 id="en-getting-started-installing">Installing</h3>
           <p>Unpack the release archive anywhere, then <strong>right-click <code>install.cmd</code> and pick "Run as administrator"</strong>.</p>
           <p>It asks nothing. It copies the applications, puts each <code>.addin</code> in the folder its TIA version reads, and <strong>prints every destination before it writes</strong> — so "it is installed" is something you can read rather than assume. A TIA version you do not have is reported and skipped, not treated as a failure.</p>
+          <p><strong>Close every PLC-Framework window and TIA Portal first.</strong> A file in use cannot be replaced: the installer tries for a few seconds with each one, then says which it was and what to close. Close it and run it again.</p>
           <p>Administrator is needed because the V20 package goes inside TIA's own installation. The script checks whether it can actually <em>write</em> there rather than whether you are elevated, so a TIA installed somewhere unusual still works, and it asks for elevation by name instead of failing with an <code>Access denied</code> that reads like something else.</p>
           <p><strong>To undo it, run <code>uninstall.cmd</code></strong> — that one does ask, because deleting is where you want a say. It lists only what it finds and keeps your per-user data unless you tick it.</p>
           <p>The rest of this section is what the installer does, for anyone who would rather do it by hand or needs to check its work.</p>
@@ -190,6 +192,7 @@
    [5] the Add-In for TIA V21.1  ...\Portal V21.1\UserAddIns\...
 </code></pre>
           <p><strong>It looks in both Add-In folders for each version</strong>, not only the one the installer uses, because a package put in the other one by hand would otherwise stay loaded after an uninstall that reported success.</p>
+          <p><strong>It does not delete a folder that does not look like the framework's</strong>: one with files in it and no <code>PLC-Framework.*.exe</code>. That happens when the <code>PLC_FRAMEWORK_HOME</code> variable points somewhere else, and the uninstaller says so.</p>
           <p><strong>[2] is marked not recommended for a reason</strong>: it holds your saved PLC credentials, your repository tokens, your <code>.env</code>, and your customised template. Nothing reinstalls those. Whatever you leave, it says so afterwards rather than leaving you to wonder.</p>
           <p><strong><code>.plc-framework\</code> inside each TIA project is never touched</strong>, by any option. That is the project's configuration and it belongs to the project.</p>
           <p>By hand, it is: delete the <code>.addin</code> from whichever Add-In folder it is in, and delete <code>C:\Program Files\PLC-Framework\</code>.</p>
@@ -3204,9 +3207,14 @@ V21.1  -&gt;  %AppData%\Siemens\Automation\Portal V21.1\UserAddIns\       needs 
           </ul>
           <p>Exercised here without TIA installed, by redirecting <code>%AppData%</code> and pointing <code>-InstallRoot</code> at a simulated installation shaped like the VM — V20 machine-wide, V21 and V21.1 per-user. Every package landed in their own folder with the leaf created, and separately: the write refusal listing only the versions present, the duplicate warning firing for one version and not the other, the <code>-Scope User</code> override, and the not-installed report.</p>
           <p><strong>It prints the destination folder and the age of everything it installs — "2 min ago" — and that is the point.</strong> The failure worth preventing is testing a stale build and spending an afternoon debugging something already fixed, and that failure never announces itself. "It is deployed" has to be something you can read, and once <code>-Scope</code> and <code>-InstallRoot</code> can move the target, <em>where</em> it was deployed must be readable too rather than reconstructed from the switches afterwards. Both are printed before anything is attempted, so a package that was not staged still shows the folder it would have gone to.</p>
-          <p>Two things it reports rather than fails on, because both are ordinary: a TIA version that is not installed, and a package locked by a running TIA. The second says which TIA to close.</p>
+          <p>A TIA version that is not installed is reported and is not a failure. Anything that could not be copied is one, and the script ends with code 1:</p>
+          <ul>
+          <li><strong>A file of the satellites in use</strong>: <code>robocopy</code> tries twice more, two seconds apart (<code>/R:2 /W:2</code>; its own default is a million times, every 30 seconds, which looked like a hung script). Then the script names the files and the windows to close, and stops before the packages. The executables are copied first, so an open window usually stops the run before any library changes; until it is run again the folder may still mix two versions.</li>
+          <li><strong>A package that does not reach its folder</strong>: usually one held by a running TIA, but not always, so it prints what Windows said and then which TIA to close. The other packages are still installed.</li>
+          <li><strong>A folder that is not the framework's</strong>: installing empties the folder of whatever is not in this version, and uninstalling deletes it. So both first ask <code>FolderProblem</code>, in <code>paths.ps1</code>: the folder does not exist, is empty or holds a <code>PLC-Framework.*.exe</code>. If not, nothing in it is touched. The executables are the first thing copied and the last deleted, so a run cut short leaves a folder the next one still recognises. It guards against a <code>PLC_FRAMEWORK_HOME</code> pointing somewhere else by mistake, not against files of your own kept beside the applications: those are deleted.</li>
+          </ul>
           <blockquote>
-          <p><strong><code>robocopy</code> reports success with a non-zero exit code</strong> — 1 means files were copied, 2 that extras were found, 3 both; only 8 and above are failures. A script that does not normalise that prints success on screen and returns failure to its caller. Both scripts reset <code>$LASTEXITCODE</code> and <code>exit 0</code>.</p>
+          <p><strong><code>robocopy</code> reports success with a non-zero exit code</strong> — 1 means files were copied, 2 that extras were found, 3 both; only 8 and above are failures. A script that does not normalise that prints success on screen and returns failure to its caller. Both scripts reset <code>$LASTEXITCODE</code> and end with <code>exit 0</code> when nothing failed.</p>
           <p>Both scripts are <strong>ASCII only</strong>, deliberately. PowerShell 5.1 reads a UTF-8 file with no BOM as ANSI, so a single accented character becomes a parse error.</p>
           </blockquote>
           <h4 id="en-development-how-scripts-is-laid-out">How <code>scripts\</code> is laid out</h4>
@@ -4668,6 +4676,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>34</td><td>2026-12-27</td><td>El instalador dice lo que no ha podido copiar y falla en vez de esperar, y ni él ni el desinstalador tocan una carpeta que no es del framework.</td></tr>
               <tr><td>33</td><td>2026-12-27</td><td>La protección de un editor por fichero del Config. Editor cubre también el proyecto que se elige en su ventana.</td></tr>
               <tr><td>32</td><td>2026-12-27</td><td>El Config. Editor dice qué valor de <code>config.json</code> es de un tipo equivocado en vez de cerrarse.</td></tr>
               <tr><td>31</td><td>2026-12-27</td><td>En un repositorio local, una <code>${VARIABLE}</code> no se puede usar con un servidor de red nombrado en <code>config.json</code>.</td></tr>
@@ -4741,6 +4750,7 @@ END_FUNCTION
           <h3 id="es-getting-started-installing">Instalación</h3>
           <p>Descomprime el archivo de la versión donde quieras y luego <strong>haz clic con el botón derecho en <code>install.cmd</code> y elige "Ejecutar como administrador" ("Run as administrator")</strong>.</p>
           <p>No pregunta nada. Copia las aplicaciones, deja cada <code>.addin</code> en la carpeta que lee su versión de TIA y <strong>muestra cada destino antes de escribir</strong>, de modo que "está instalado" es algo que puedes leer en lugar de suponer. Una versión de TIA que no tengas se indica y se omite, no se trata como un fallo.</p>
+          <p><strong>Cierra antes todas las ventanas de PLC-Framework y TIA Portal.</strong> Un fichero en uso no se puede reemplazar: el instalador lo intenta unos segundos con cada uno y luego dice cuál es y qué hay que cerrar. Ciérralo y vuelve a ejecutarlo.</p>
           <p>Hace falta ser administrador porque el paquete V20 va dentro de la instalación del propio TIA. El script comprueba si realmente puede <em>escribir</em> ahí, en lugar de comprobar si estás elevado, así que un TIA instalado en un sitio poco habitual sigue funcionando, y pide la elevación por su nombre en vez de fallar con un <code>Access denied</code> que parece otra cosa.</p>
           <p><strong>Para deshacerlo, ejecuta <code>uninstall.cmd</code></strong>: ese sí pregunta, porque borrar es donde conviene que tengas voz. Lista solo lo que encuentra y conserva tus datos de usuario salvo que lo marques.</p>
           <p>El resto de esta sección es lo que hace el instalador, para quien prefiera hacerlo a mano o necesite comprobar su trabajo.</p>
@@ -4810,6 +4820,7 @@ END_FUNCTION
    [5] the Add-In for TIA V21.1  ...\Portal V21.1\UserAddIns\...
 </code></pre>
           <p><strong>Busca en las dos carpetas de Add-Ins de cada versión</strong>, no solo en la que usa el instalador, porque un paquete puesto a mano en la otra seguiría cargado tras una desinstalación que dijo haber tenido éxito.</p>
+          <p><strong>No borra una carpeta que no parece del framework</strong>: una con ficheros y sin ningún <code>PLC-Framework.*.exe</code>. Ocurre cuando la variable <code>PLC_FRAMEWORK_HOME</code> apunta a otro sitio, y el desinstalador lo dice.</p>
           <p><strong>[2] está marcado como no recomendado por una razón</strong>: contiene tus credenciales de PLC guardadas, tus tokens de los repositorios, tu <code>.env</code> y tu plantilla personalizada. Nada lo reinstala. Lo que dejes, lo dice después en lugar de dejarte con la duda.</p>
           <p><strong><code>.plc-framework\</code> dentro de cada proyecto de TIA no se toca nunca</strong>, con ninguna opción. Es la configuración del proyecto y pertenece al proyecto.</p>
           <p>A mano, se hace así: borra el <code>.addin</code> de la carpeta de Add-Ins en la que esté y borra <code>C:\Program Files\PLC-Framework\</code>.</p>
@@ -7824,9 +7835,14 @@ V21.1  -&gt;  %AppData%\Siemens\Automation\Portal V21.1\UserAddIns\       needs 
           </ul>
           <p>Probado aquí sin TIA instalado, redirigiendo <code>%AppData%</code> y apuntando <code>-InstallRoot</code> a una instalación simulada con la forma de la VM: V20 para toda la máquina, V21 y V21.1 por usuario. Los tres paquetes cayeron en su propia carpeta con la hoja creada, y por separado: el rechazo de escritura que lista solo las versiones presentes, el aviso de duplicado que salta para una versión y no para la otra, la opción <code>-Scope User</code> y el informe de no instalado.</p>
           <p><strong>Imprime la carpeta de destino y la antigüedad de todo lo que instala —"2 min ago"— y esa es la idea.</strong> El fallo que conviene evitar es probar una compilación obsoleta y pasar una tarde depurando algo que ya estaba arreglado, y ese fallo nunca se anuncia. "Está desplegado" tiene que ser algo que se pueda leer, y como <code>-Scope</code> e <code>-InstallRoot</code> pueden mover el destino, también tiene que poder leerse <em>dónde</em> se desplegó, en lugar de reconstruirlo después a partir de las opciones. Ambos datos se imprimen antes de intentar nada, así que un paquete que no se preparó muestra igualmente la carpeta a la que habría ido.</p>
-          <p>Dos cosas de las que informa en lugar de fallar, porque ambas son corrientes: una versión de TIA que no está instalada, y un paquete bloqueado por un TIA en ejecución. La segunda dice qué TIA hay que cerrar.</p>
+          <p>De una versión de TIA que no está instalada solo informa: no es un fallo. Lo que no se ha podido copiar sí lo es, y el script termina con código 1:</p>
+          <ul>
+          <li><strong>Un fichero de los satélites en uso</strong>: <code>robocopy</code> lo intenta dos veces más, con dos segundos entre ellas (<code>/R:2 /W:2</code>; por defecto es un millón de veces, cada 30 segundos, y parecía un script colgado). Después el script nombra los ficheros y las ventanas que hay que cerrar, y se detiene antes de los paquetes. Los ejecutables se copian primero, así que una ventana abierta suele detener la ejecución antes de que cambie ninguna biblioteca; aun así, hasta que se vuelva a ejecutar la carpeta puede mezclar dos versiones.</li>
+          <li><strong>Un paquete que no llega a su carpeta</strong>: suele estar bloqueado por un TIA en ejecución, pero no siempre, así que imprime lo que ha dicho Windows y luego qué TIA hay que cerrar. Los demás paquetes se instalan igualmente.</li>
+          <li><strong>Una carpeta que no es del framework</strong>: instalar quita de la carpeta lo que no sea de esta versión, y desinstalar la borra. Por eso los dos preguntan antes a <code>FolderProblem</code>, en <code>paths.ps1</code>: la carpeta no existe, está vacía o contiene algún <code>PLC-Framework.*.exe</code>. Si no, no se toca nada de ella. Los ejecutables son lo primero que se copia y lo último que se borra, así que una ejecución interrumpida deja una carpeta que la siguiente reconoce. Protege de un <code>PLC_FRAMEWORK_HOME</code> que apunta a otro sitio por error, no a los ficheros propios que se guarden junto a las aplicaciones: esos se borran.</li>
+          </ul>
           <blockquote>
-          <p><strong><code>robocopy</code> informa de éxito con un código de salida distinto de cero</strong>: 1 significa que se copiaron ficheros, 2 que se encontraron sobrantes, 3 ambos; solo 8 y superiores son fallos. Un script que no lo normaliza imprime éxito en pantalla y devuelve fallo a quien lo llama. Los dos scripts restablecen <code>$LASTEXITCODE</code> y hacen <code>exit 0</code>.</p>
+          <p><strong><code>robocopy</code> informa de éxito con un código de salida distinto de cero</strong>: 1 significa que se copiaron ficheros, 2 que se encontraron sobrantes, 3 ambos; solo 8 y superiores son fallos. Un script que no lo normaliza imprime éxito en pantalla y devuelve fallo a quien lo llama. Los dos scripts restablecen <code>$LASTEXITCODE</code> y terminan con <code>exit 0</code> si no ha fallado nada.</p>
           <p>Los dos scripts son <strong>solo ASCII</strong>, a propósito. PowerShell 5.1 lee como ANSI un fichero UTF-8 sin BOM, así que un solo carácter con acento se convierte en un error de análisis.</p>
           </blockquote>
           <h4 id="es-development-how-scripts-is-laid-out">Cómo está organizado <code>scripts\</code></h4>
