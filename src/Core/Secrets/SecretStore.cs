@@ -10,10 +10,15 @@ using System.Threading;
 namespace Core.Secrets
 {
     /// <summary>
-    /// The repository tokens, by name, in the per-user <c>secrets.json</c>: each value encrypted
-    /// by <see cref="ProtectedText"/>, the names in clear.
+    /// The repository tokens, by name and server, in the per-user <c>secrets.json</c>: each value
+    /// encrypted by <see cref="ProtectedText"/>, the names in clear.
     ///
-    ///     { "CORE_REPO_TOKEN": "AQAAANCMnd8B..." }
+    ///     { "CORE_REPO_TOKEN": "AQAAANCMnd8B...", "CORE_REPO_TOKEN@git.example.com": "AQAAANCMnd8B..." }
+    ///
+    /// **A token is only given back for the server it was entered for.** The server comes from
+    /// the project's <c>config.json</c>, which anybody may have written: without this, one that
+    /// named a server of its author's would be sent the engineer's GitHub token.
+    /// <see cref="UsualServer"/> is the one whose tokens carry no server in their name.
     ///
     /// **Nothing here throws**: a file that is missing, damaged or somebody else's means "that
     /// token is not available". <see cref="Problem(string)"/> says which, for a caller that is about to
@@ -24,6 +29,15 @@ namespace Core.Secrets
     public static class SecretStore
     {
         public const string FileName = "secrets.json";
+
+        /// <summary>The token of <c>coreRepo</c>, and the only one that section may refer to.</summary>
+        public const string CoreToken = "CORE_REPO_TOKEN";
+
+        /// <summary>The same for <c>templateRepo</c>.</summary>
+        public const string TemplateToken = "TEMPLATE_REPO_TOKEN";
+
+        /// <summary>The server of github.com's API.</summary>
+        public const string UsualServer = "api.github.com";
 
         // Changing it loses every token already stored.
         private const string Purpose = "PLC-Framework.Core.Secrets.v1";
@@ -40,21 +54,59 @@ namespace Core.Secrets
         /// <summary>Where the tokens are kept, or null when the per-user folder is unknown.</summary>
         public static string FilePath => InstallPaths.UserFile(FileName);
 
+        /// <summary>How <c>config.json</c> refers to a token: <c>${CORE_REPO_TOKEN}</c>.</summary>
+        public static string ReferenceTo(string name) => "${" + name + "}";
+
         /// <summary>
-        /// One token by name, or null. The environment variable of the same name answers when
-        /// the store does not, for a build server or a test run. **The <c>.env</c> is never
-        /// asked**: a token there would be in plain text.
+        /// The server an API URL belongs to, with its port when it is not the usual one, or null
+        /// when it is not an absolute https URL.
+        ///
+        /// **In its ASCII form**, `xn--` and all: this is what a message names when it asks for a
+        /// token, and a host that spells github with a letter of another alphabet must not read
+        /// like the real one. `Uri.Authority` would also drop the zone of an IPv6 address.
         /// </summary>
-        public static string Get(string name) => Get(FilePath, name);
+        public static string ServerOf(string apiUrl)
+        {
+            if (!Uri.TryCreate(apiUrl, UriKind.Absolute, out Uri parsed) || parsed.Scheme != Uri.UriSchemeHttps)
+                return null;
+
+            try
+            {
+                string host = parsed.IdnHost;
+                if (parsed.HostNameType == UriHostNameType.IPv6) host = "[" + host.Trim('[', ']') + "]";
+
+                return parsed.IsDefaultPort ? host : host + ":" + parsed.Port;
+            }
+            catch (UriFormatException)
+            {
+                // A host with no ASCII form is one nothing can connect to.
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// The token of that name for the server of <paramref name="apiUrl"/>, or null. For
+        /// <see cref="UsualServer"/>, the environment variable of the same name answers when the
+        /// store does not, for a build server or a test run. **The <c>.env</c> is never asked**:
+        /// a token there would be in plain text.
+        /// </summary>
+        public static string Get(string name, string apiUrl) => Get(FilePath, name, ServerOf(apiUrl));
+
+        /// <summary>The token of that name for <see cref="UsualServer"/>.</summary>
+        public static string Get(string name) => Get(FilePath, name, UsualServer);
 
         /// <summary>
         /// Why a token that is stored could not be read, or null - also when there is none,
         /// which is an ordinary answer.
         /// </summary>
-        public static string Problem(string name) => Problem(FilePath, name);
+        public static string Problem(string name, string apiUrl) => Problem(FilePath, name, ServerOf(apiUrl));
+
+        /// <summary>The same for <see cref="UsualServer"/>.</summary>
+        public static string Problem(string name) => Problem(FilePath, name, UsualServer);
 
         /// <summary>
-        /// Stores one token, or removes it when <paramref name="value"/> is empty. The others
+        /// Stores one token for <see cref="UsualServer"/>, or removes it when
+        /// <paramref name="value"/> is empty. The others
         /// are left as they are. **A damaged file is refused, not replaced**: it may hold tokens
         /// somebody can still recover.
         /// </summary>
@@ -65,43 +117,51 @@ namespace Core.Secrets
 
             return string.IsNullOrEmpty(path)
                 ? "The per-user folder could not be determined."
-                : Set(path, name, value);
+                : Set(path, name, UsualServer, value);
         }
 
         // The same three against a named file, so a test never touches the real one.
 
-        internal static string Get(string path, string name)
+        internal static string Get(string path, string name, string server)
         {
-            if (!IsName(name)) return null;
+            string key = KeyOf(name, server);
+            if (key == null) return null;
 
             Dictionary<string, string> stored = Read(path, out _);
 
-            if (stored != null && stored.TryGetValue(name, out string cipher))
+            if (stored != null && stored.TryGetValue(key, out string cipher))
             {
                 string clear = ProtectedText.Unprotect(cipher, Purpose);
                 if (!string.IsNullOrEmpty(clear)) return clear;
             }
 
+            // It says nothing about which server it is for, so only the usual one gets it.
+            if (server != UsualServer) return null;
+
             string variable = Environment.GetEnvironmentVariable(name);
             return string.IsNullOrEmpty(variable) ? null : variable;
         }
 
-        internal static string Problem(string path, string name)
+        internal static string Problem(string path, string name, string server)
         {
-            if (!IsName(name)) return null;
+            string key = KeyOf(name, server);
+            if (key == null) return null;
 
             Dictionary<string, string> stored = Read(path, out string error);
 
             if (stored == null) return "The tokens at " + path + " could not be read: " + error;
 
-            return stored.TryGetValue(name, out string cipher) && ProtectedText.Unprotect(cipher, Purpose) == null
-                ? "The stored " + name + " cannot be decrypted by this Windows user. Enter it again."
+            return stored.TryGetValue(key, out string cipher) && ProtectedText.Unprotect(cipher, Purpose) == null
+                ? "The stored " + key + " cannot be decrypted by this Windows user. Enter it again."
                 : null;
         }
 
-        internal static string Set(string path, string name, string value)
+        internal static string Set(string path, string name, string server, string value)
         {
             if (!IsName(name)) return "'" + name + "' cannot be the name of a token.";
+
+            string key = KeyOf(name, server);
+            if (key == null) return "The token could not be saved: it is not known which server it is for.";
 
             try
             {
@@ -109,7 +169,7 @@ namespace Core.Secrets
                 {
                     if (!Acquire(mutex)) return "Another program is saving tokens. Try again.";
 
-                    try { return Replace(path, name, value); }
+                    try { return Replace(path, key, value); }
                     finally { mutex.ReleaseMutex(); }
                 }
             }
@@ -119,8 +179,18 @@ namespace Core.Secrets
             }
         }
 
-        // An equals sign cannot be in the name of the environment variable that may answer for it.
-        private static bool IsName(string name) => !string.IsNullOrWhiteSpace(name) && name.IndexOf('=') < 0;
+        /// <summary>What a token is stored under, or null when it cannot be stored or asked for.</summary>
+        private static string KeyOf(string name, string server)
+        {
+            if (!IsName(name) || string.IsNullOrEmpty(server)) return null;
+
+            return server == UsualServer ? name : name + "@" + server;
+        }
+
+        // An equals sign cannot be in the name of the environment variable that may answer for it,
+        // and an at sign would be taken for the start of a server.
+        private static bool IsName(string name) =>
+            !string.IsNullOrWhiteSpace(name) && name.IndexOfAny(new[] { '=', '@' }) < 0;
 
         private static bool Acquire(Mutex mutex)
         {
@@ -133,7 +203,7 @@ namespace Core.Secrets
             }
         }
 
-        private static string Replace(string path, string name, string value)
+        private static string Replace(string path, string key, string value)
         {
             Dictionary<string, string> stored = Read(path, out string error);
 
@@ -141,8 +211,8 @@ namespace Core.Secrets
                 return "The tokens at " + path + " could not be read, so nothing was saved: " + error +
                        " Fix or delete that file, then save again.";
 
-            if (!string.IsNullOrEmpty(value)) stored[name] = ProtectedText.Protect(value, Purpose);
-            else if (!stored.Remove(name)) return null;
+            if (!string.IsNullOrEmpty(value)) stored[key] = ProtectedText.Protect(value, Purpose);
+            else if (!stored.Remove(key)) return null;
 
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             SafeFile.Write(path, temporary => Write(temporary, stored));

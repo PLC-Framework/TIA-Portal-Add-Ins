@@ -185,7 +185,7 @@
             "string",
             "null"
           ],
-          "description": "A ${VARIABLE} reference and never the token itself, because this file lives in a TIA project and TIA projects are under version control. The editor writes ${CORE_REPO_TOKEN} or ${TEMPLATE_REPO_TOKEN} and stores the token encrypted for the Windows user. Absent or empty means a public repository."
+          "description": "${CORE_REPO_TOKEN} in coreRepo or ${TEMPLATE_REPO_TOKEN} in templateRepo, no other reference is read, and never the token itself, because this file lives in a TIA project and TIA projects are under version control. The editor writes the reference and stores the token encrypted for the Windows user, for the server in apiUrl. Absent or empty means a public repository."
         },
         "folder": {
           "type": "string",
