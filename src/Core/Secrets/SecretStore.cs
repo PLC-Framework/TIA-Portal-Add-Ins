@@ -21,7 +21,7 @@ namespace Core.Secrets
     /// <see cref="UsualServer"/> is the one whose tokens carry no server in their name.
     ///
     /// **Nothing here throws**: a file that is missing, damaged or somebody else's means "that
-    /// token is not available". <see cref="Problem(string)"/> says which, for a caller that is about to
+    /// token is not available". <see cref="Problem(string, string)"/> says which, for a caller that is about to
     /// ask for a token that is already there.
     ///
     /// **For the satellites only**, as <see cref="ProtectedText"/> is.
@@ -92,32 +92,26 @@ namespace Core.Secrets
         /// </summary>
         public static string Get(string name, string apiUrl) => Get(FilePath, name, ServerOf(apiUrl));
 
-        /// <summary>The token of that name for <see cref="UsualServer"/>.</summary>
-        public static string Get(string name) => Get(FilePath, name, UsualServer);
-
         /// <summary>
         /// Why a token that is stored could not be read, or null - also when there is none,
         /// which is an ordinary answer.
         /// </summary>
         public static string Problem(string name, string apiUrl) => Problem(FilePath, name, ServerOf(apiUrl));
 
-        /// <summary>The same for <see cref="UsualServer"/>.</summary>
-        public static string Problem(string name) => Problem(FilePath, name, UsualServer);
-
         /// <summary>
-        /// Stores one token for <see cref="UsualServer"/>, or removes it when
-        /// <paramref name="value"/> is empty. The others
-        /// are left as they are. **A damaged file is refused, not replaced**: it may hold tokens
+        /// Stores one token for the server of <paramref name="apiUrl"/>, or removes it when
+        /// <paramref name="value"/> is empty. The others, that name's for another server
+        /// included, are left as they are. **A damaged file is refused, not replaced**: it may hold tokens
         /// somebody can still recover.
         /// </summary>
         /// <returns>Null on success, or a sentence naming what went wrong - never the value.</returns>
-        public static string Set(string name, string value)
+        public static string Set(string name, string apiUrl, string value)
         {
             string path = FilePath;
 
             return string.IsNullOrEmpty(path)
                 ? "The per-user folder could not be determined."
-                : Set(path, name, UsualServer, value);
+                : Set(path, name, ServerOf(apiUrl), value);
         }
 
         // The same three against a named file, so a test never touches the real one.
