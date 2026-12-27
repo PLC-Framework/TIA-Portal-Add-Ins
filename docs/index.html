@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>31</td><td>2026-12-27</td><td>In a local repository, a <code>${VARIABLE}</code> cannot be used with a network server named in <code>config.json</code>.</td></tr>
               <tr><td>30</td><td>2026-12-27</td><td>The <strong>Token</strong> field of the Config. Editor shows and stores the one of the server in <strong>API URL</strong>, and follows it when it changes.</td></tr>
               <tr><td>29</td><td>2026-12-27</td><td>A repository token is only sent to the server it was stored for, and <code>${CORE_REPO_TOKEN}</code> and <code>${TEMPLATE_REPO_TOKEN}</code> are the only references read, each in its section.</td></tr>
               <tr><td>28</td><td>2026-12-27</td><td>An <code>apiUrl</code> that carries a user, a password, a query or a fragment is refused.</td></tr>
@@ -347,7 +348,7 @@
           <td><code>repositoryPath</code></td>
           <td><code>local</code></td>
           <td>string</td>
-          <td>The repository's root folder on this machine. That it exists is <em>environmental</em>, checked separately</td>
+          <td>The repository's root folder on this machine. It may hold a <code>${VARIABLE}</code>, but not together with a network server written here, see below. That it exists is <em>environmental</em>, checked separately</td>
           </tr>
           <tr>
           <td><code>apiUrl</code></td>
@@ -739,6 +740,7 @@ Variables.Expand(&quot;${CORE_DIR}/code&quot;, lookup);
           <li><strong>The <code>.env</code> is never asked for a token.</strong> A token there would be in plain text, and falling back to it in silence would hide that. What answers behind the store is the environment variable of the same name, only for <code>api.github.com</code>, which is what lets a build server or a test run without it.</li>
           <li><strong>A damaged <code>secrets.json</code> is refused, not replaced.</strong> It may hold a token somebody can still recover, so a save says where the file is and stops. A token that this Windows user cannot decrypt is said as that, and typing it again fixes it.</li>
           <li><strong>It is written beside the file, then swapped in</strong>, through the same <code>SafeFile</code> everything under <code>repo\</code> uses, and by one program at a time: the whole file is rewritten on every save, so two at once would lose a token.</li>
+          <li><strong>The value of a <code>${VAR}</code> never goes to a server the file chose.</strong> Looking for <code>\\server\share\${VAR}</code> tells that server the value, and a project can come from anybody, so a local repository with a variable anywhere in its three path fields is refused when one of them names a network server, before anything is looked for. A variable that holds the whole server is good, whatever follows it: with <code>CORE_DIR</code> set to <code>\\own-server\plc</code>, <code>${CORE_DIR}\code</code> works, because the user chose that server. One that only completes the name, as in <code>${LOGONSERVER}.example.com</code>, is refused. So is a variable in a path with a <code>?</code>, such as <code>\\?\</code> or <code>\??\</code>, which are other ways to write a server.</li>
           <li><strong>An unresolved <code>${VAR}</code> in a path is left standing, not blanked.</strong> A literal <code>${CORE_DIR}</code> in a message says exactly what went wrong. Reporting it is the environmental validator's job, and its message names the <code>.env</code> to add it to.</li>
           <li><strong>Empty counts as unresolved</strong>, everywhere. <code>DotEnv.Get</code> returns null for a key present with no value, the validator reports that case as missing, and <code>Expand</code> leaves the reference alone — three places that would otherwise disagree about the same fact.</li>
           <li><strong>The process environment sits behind the <code>.env</code> too.</strong> That read is wrapped: it is denied outright under partial trust.</li>
@@ -1482,6 +1484,7 @@ From   E:\exports\adt                                        [...]
 ├── Places.cs                 &quot;*&quot; for the general program, spelled once for every reader
 └── Secrets/
     ├── DotEnv.cs             the per-user .env, for the ${NAME} in a path
+    ├── NetworkPath.cs        keeps the value of a ${NAME} from a server the file names
     ├── ProtectedText.cs      text under DPAPI, CurrentUser — for the satellites, never inside TIA
     ├── SecretStore.cs        the repository tokens, encrypted, in the per-user secrets.json
     └── Variables.cs          ${NAME} references — pure, given a lookup
@@ -4660,6 +4663,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>31</td><td>2026-12-27</td><td>En un repositorio local, una <code>${VARIABLE}</code> no se puede usar con un servidor de red nombrado en <code>config.json</code>.</td></tr>
               <tr><td>30</td><td>2026-12-27</td><td>El campo <strong>Token</strong> del Config. Editor muestra y guarda el del servidor de <strong>API URL</strong>, y lo sigue cuando cambia.</td></tr>
               <tr><td>29</td><td>2026-12-27</td><td>El token de un repositorio solo se envía al servidor para el que se guardó, y <code>${CORE_REPO_TOKEN}</code> y <code>${TEMPLATE_REPO_TOKEN}</code> son las únicas referencias que se leen, cada una en su sección.</td></tr>
               <tr><td>28</td><td>2026-12-27</td><td>Se rechaza una <code>apiUrl</code> que lleve usuario, contraseña, consulta o fragmento.</td></tr>
@@ -4959,7 +4963,7 @@ END_FUNCTION
           <td><code>repositoryPath</code></td>
           <td><code>local</code></td>
           <td>cadena</td>
-          <td>La carpeta raíz del repositorio en este equipo. Que exista es <em>de entorno</em>, y se comprueba aparte</td>
+          <td>La carpeta raíz del repositorio en este equipo. Puede llevar una <code>${VARIABLE}</code>, pero no junto con un servidor de red escrito aquí, véase más abajo. Que exista es <em>de entorno</em>, y se comprueba aparte</td>
           </tr>
           <tr>
           <td><code>apiUrl</code></td>
@@ -5351,6 +5355,7 @@ Variables.Expand(&quot;${CORE_DIR}/code&quot;, lookup);
           <li><strong>Al <code>.env</code> nunca se le pide un token.</strong> Un token ahí estaría en texto plano, y recurrir a él en silencio lo ocultaría. Lo que responde detrás del almacén es la variable de entorno del mismo nombre, solo para <code>api.github.com</code>, que es lo que permite que un servidor de compilación o una prueba funcionen sin él.</li>
           <li><strong>Un <code>secrets.json</code> dañado se rechaza, no se reemplaza.</strong> Puede contener un token que alguien aún pueda recuperar, así que al guardar se dice dónde está el fichero y no se sigue. Un token que este usuario de Windows no puede descifrar se dice tal cual, y se arregla tecleándolo de nuevo.</li>
           <li><strong>Se escribe junto al fichero, y luego se intercambia</strong>, mediante el mismo <code>SafeFile</code> que usa todo lo que hay bajo <code>repo\</code>, y por un solo programa a la vez: el fichero entero se reescribe en cada guardado, así que dos a la vez perderían un token.</li>
+          <li><strong>El valor de una <code>${VAR}</code> nunca va a un servidor que haya elegido el fichero.</strong> Buscar <code>\\servidor\recurso\${VAR}</code> le dice el valor a ese servidor, y un proyecto puede venir de cualquiera, así que un repositorio local con una variable en cualquiera de sus tres campos de ruta se rechaza cuando uno de ellos nombra un servidor de red, antes de buscar nada. Una variable que contiene el servidor entero vale, la siga lo que la siga: con <code>CORE_DIR</code> puesta a <code>\\servidor-propio\plc</code>, <code>${CORE_DIR}\code</code> funciona, porque ese servidor lo eligió el usuario. Una que solo completa el nombre, como en <code>${LOGONSERVER}.example.com</code>, se rechaza. También una variable en una ruta con un <code>?</code>, como <code>\\?\</code> o <code>\??\</code>, que son otras formas de escribir un servidor.</li>
           <li><strong>Una <code>${VAR}</code> sin resolver en una ruta se deja tal cual, no se vacía.</strong> Un <code>${CORE_DIR}</code> literal en un mensaje dice exactamente qué ha ido mal. Informar de ello es tarea del validador de entorno, y su mensaje nombra el <code>.env</code> al que añadirla.</li>
           <li><strong>Vacío cuenta como sin resolver</strong>, en todas partes. <code>DotEnv.Get</code> devuelve null para una clave presente sin valor, el validador informa de ese caso como ausente y <code>Expand</code> deja la referencia como está — tres sitios que de otro modo discreparían sobre el mismo hecho.</li>
           <li><strong>El entorno del proceso va también detrás del <code>.env</code>.</strong> Esa lectura está envuelta: bajo confianza parcial se deniega sin más.</li>
@@ -6094,6 +6099,7 @@ From   E:\exports\adt                                        [...]
 ├── Places.cs                 &quot;*&quot; for the general program, spelled once for every reader
 └── Secrets/
     ├── DotEnv.cs             the per-user .env, for the ${NAME} in a path
+    ├── NetworkPath.cs        keeps the value of a ${NAME} from a server the file names
     ├── ProtectedText.cs      text under DPAPI, CurrentUser — for the satellites, never inside TIA
     ├── SecretStore.cs        the repository tokens, encrypted, in the per-user secrets.json
     └── Variables.cs          ${NAME} references — pure, given a lookup

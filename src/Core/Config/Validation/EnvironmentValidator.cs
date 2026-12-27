@@ -90,6 +90,15 @@ namespace Core.Config.Validation
             string folderField = Issues.Field(path, "folder");
             string indexField = Issues.Field(path, "dependencyFile");
 
+            // Before anything is looked for: looking is what would tell a server the value.
+            string whole = local.RepositoryPath + local.Folder + local.DependencyFile;
+
+            bool refused = Refused(local.RepositoryPath, whole, repositoryField, lookup, issues);
+            refused |= Refused(local.Folder, whole, folderField, lookup, issues);
+            refused |= Refused(local.DependencyFile, whole, indexField, lookup, issues);
+
+            if (refused) return;
+
             string unset = "is not set. Add it to the .env at " + (InstallPaths.EnvFile ?? "the per-user folder") + ".";
 
             // **Every ${VAR} first, in every path field, before the disk is asked anything.**
@@ -133,6 +142,16 @@ namespace Core.Config.Validation
 
             if (index != null && !FileExists(index))
                 issues.Add(indexField, "'" + index + "' does not exist.");
+        }
+
+        private static bool Refused(
+            string written, string whole, string field, Func<string, string> lookup, Issues issues)
+        {
+            string refusal = NetworkPath.Refusal(written, whole, lookup);
+            if (refusal == null) return false;
+
+            issues.Add(field, refusal);
+            return true;
         }
 
         /// <summary>
