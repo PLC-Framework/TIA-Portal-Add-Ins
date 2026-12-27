@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>28</td><td>2026-12-27</td><td>An <code>apiUrl</code> that carries a user, a password, a query or a fragment is refused.</td></tr>
               <tr><td>27</td><td>2026-12-27</td><td>The log also masks a secret under a longer name, such as <code>CORE_REPO_TOKEN=</code> or <code>client_secret</code>, and the user and password of a URL; the text of a line that takes too long to check is replaced by a notice.</td></tr>
               <tr><td>26</td><td>2026-12-27</td><td>Saving <code>config.json</code>, the tokens, the PLC credentials or a file of <code>repo\</code> no longer leaves the file missing when another program holds it, and two saves at once cannot mix their contents.</td></tr>
               <tr><td>25</td><td>2026-12-27</td><td>Export objects keeps the previous copy of an object when TIA Portal refuses to export it again, instead of deleting it first.</td></tr>
@@ -350,7 +351,7 @@
           <td><code>apiUrl</code></td>
           <td><code>github</code></td>
           <td>string</td>
-          <td>The API endpoint. Must be an absolute <code>https</code> URI — <code>https://api.github.com/</code>, or a self-hosted instance's own</td>
+          <td>The API endpoint. Must be an absolute <code>https</code> URI — <code>https://api.github.com/</code>, or a self-hosted instance's own — with no user or password in it and nothing after a <code>?</code> or a <code>#</code>, because the URL is named in messages and in the log</td>
           </tr>
           <tr>
           <td><code>owner</code></td>
@@ -662,7 +663,7 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           </ul>
           <h4 id="en-configuration-the-json-schema-the-only-validator-that-runs-while-you-type">The JSON Schema: the only validator that runs while you type</h4>
           <p><code>config.schema.json</code>, built 2026-09-11. <strong>Three statements of one contract now exist</strong> — the table above, <code>Core</code>'s validators, and this — and that is a deliberate cost with a specific payoff: the other two run before a save and after a load, while this one runs on every keystroke, in whatever editor opened the file. It is the first safety net the hand-edit path has ever had, and the only one that offers autocomplete over the closed sets.</p>
-          <p><strong>It expresses the mechanical half.</strong> The root <code>version</code>, required fields, types, the five closed <code>type</code> sets, <code>source</code> deciding which fields a repository section requires (<code>if</code>/<code>then</code>) — the fields of the other source are ignored here as they are in <code>Core</code>, since checking them only in the schema would underline a file <code>Core</code> loads without a word — the recursive <code>Group</code> through a <code>$ref</code> to itself, the <code>metadata.version</code> pattern, an <code>apiUrl</code> that is absolute and <code>https</code>, and lists that may be empty but must exist.</p>
+          <p><strong>It expresses the mechanical half.</strong> The root <code>version</code>, required fields, types, the five closed <code>type</code> sets, <code>source</code> deciding which fields a repository section requires (<code>if</code>/<code>then</code>) — the fields of the other source are ignored here as they are in <code>Core</code>, since checking them only in the schema would underline a file <code>Core</code> loads without a word — the recursive <code>Group</code> through a <code>$ref</code> to itself, the <code>metadata.version</code> pattern, an <code>apiUrl</code> that is absolute, <code>https</code> and carries no user, password, query or fragment, and lists that may be empty but must exist.</p>
           <p><strong>Five rules are beyond it, and they are the ones a typo breaks silently:</strong></p>
           <table>
           <thead>
@@ -4655,6 +4656,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>28</td><td>2026-12-27</td><td>Se rechaza una <code>apiUrl</code> que lleve usuario, contraseña, consulta o fragmento.</td></tr>
               <tr><td>27</td><td>2026-12-27</td><td>El log también enmascara un secreto con un nombre más largo, como <code>CORE_REPO_TOKEN=</code> o <code>client_secret</code>, y el usuario y la contraseña de una URL; el texto de una línea que tarda demasiado en comprobarse se sustituye por un aviso.</td></tr>
               <tr><td>26</td><td>2026-12-27</td><td>Guardar <code>config.json</code>, los tokens, las credenciales de los PLC o un fichero de <code>repo\</code> ya no deja el fichero sin ninguna copia si otro programa lo tiene abierto, y dos guardados a la vez no pueden mezclar sus contenidos.</td></tr>
               <tr><td>25</td><td>2026-12-27</td><td>Exportar objetos conserva la copia anterior de un objeto cuando TIA Portal se niega a exportarlo de nuevo, en vez de borrarla antes.</td></tr>
@@ -4957,7 +4959,7 @@ END_FUNCTION
           <td><code>apiUrl</code></td>
           <td><code>github</code></td>
           <td>cadena</td>
-          <td>La dirección de la API. Debe ser una URI <code>https</code> absoluta — <code>https://api.github.com/</code>, o la de una instancia propia</td>
+          <td>La dirección de la API. Debe ser una URI <code>https</code> absoluta — <code>https://api.github.com/</code>, o la de una instancia propia — sin usuario ni contraseña y sin nada detrás de un <code>?</code> o un <code>#</code>, porque la URL aparece en los mensajes y en el log</td>
           </tr>
           <tr>
           <td><code>owner</code></td>
@@ -5269,7 +5271,7 @@ public sealed class ValidationResult { IReadOnlyList&lt;ValidationIssue&gt; Issu
           </ul>
           <h4 id="es-configuration-the-json-schema-the-only-validator-that-runs-while-you-type">El JSON Schema: el único validador que actúa mientras escribes</h4>
           <p><code>config.schema.json</code>, construido el 2026-09-11. <strong>Ahora existen tres formulaciones de un mismo contrato</strong> — la tabla de más arriba, los validadores de <code>Core</code> y esta — y es un coste deliberado con un beneficio concreto: las otras dos se ejecutan antes de guardar y después de cargar, mientras que esta actúa en cada pulsación de tecla, en el editor con el que se haya abierto el fichero. Es la primera red de seguridad que ha tenido nunca el camino de la edición a mano, y la única que ofrece autocompletado sobre los conjuntos cerrados.</p>
-          <p><strong>Expresa la mitad mecánica.</strong> La <code>version</code> de la raíz, campos obligatorios, tipos, los cinco conjuntos cerrados de <code>type</code>, <code>source</code> decidiendo qué campos exige una sección de repositorio (<code>if</code>/<code>then</code>) — los campos del otro origen se ignoran aquí igual que en <code>Core</code>, ya que comprobarlos solo en el esquema subrayaría un fichero que <code>Core</code> carga sin decir nada —, el <code>Group</code> recursivo mediante un <code>$ref</code> a sí mismo, el patrón de <code>metadata.version</code>, un <code>apiUrl</code> que sea absoluto y <code>https</code>, y listas que pueden estar vacías pero deben existir.</p>
+          <p><strong>Expresa la mitad mecánica.</strong> La <code>version</code> de la raíz, campos obligatorios, tipos, los cinco conjuntos cerrados de <code>type</code>, <code>source</code> decidiendo qué campos exige una sección de repositorio (<code>if</code>/<code>then</code>) — los campos del otro origen se ignoran aquí igual que en <code>Core</code>, ya que comprobarlos solo en el esquema subrayaría un fichero que <code>Core</code> carga sin decir nada —, el <code>Group</code> recursivo mediante un <code>$ref</code> a sí mismo, el patrón de <code>metadata.version</code>, una <code>apiUrl</code> que sea absoluta, <code>https</code> y sin usuario, contraseña, consulta ni fragmento, y listas que pueden estar vacías pero deben existir.</p>
           <p><strong>Cinco reglas quedan fuera de su alcance, y son las que un error tipográfico rompe en silencio:</strong></p>
           <table>
           <thead>

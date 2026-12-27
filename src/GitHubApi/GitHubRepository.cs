@@ -41,6 +41,14 @@ namespace GitHubApi
             if (!Uri.TryCreate(api, UriKind.Absolute, out Uri parsed) || parsed.Scheme != Uri.UriSchemeHttps)
                 throw new ArgumentException("The API URL must be an absolute https URL, such as " + PublicApi + ".", nameof(apiUrl));
 
+            // Everything after this names the URL in its messages, and they reach the log.
+            if (parsed.UserInfo.Length > 0)
+                throw new ArgumentException("The API URL must not carry a user or a password.", nameof(apiUrl));
+
+            // A secret can be there too, and a path joined after either would never be asked for.
+            if (api.IndexOfAny(new[] { '?', '#' }) >= 0)
+                throw new ArgumentException("The API URL must be the address alone, with nothing after a ? or a #.", nameof(apiUrl));
+
             // HttpClient's BaseAddress drops everything after the last slash when a relative
             // address is combined with it, so an api URL without one loses its last segment -
             // which on Enterprise is a path that matters.

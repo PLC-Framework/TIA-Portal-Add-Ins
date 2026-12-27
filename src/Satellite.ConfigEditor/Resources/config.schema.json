@@ -119,7 +119,7 @@
             "properties": {
               "apiUrl": {
                 "type": "string",
-                "pattern": "^https://"
+                "pattern": "^https://[^/?#@]+(/[^?#]*)?$"
               },
               "owner": {
                 "type": "string",
@@ -157,7 +157,7 @@
             "string",
             "null"
           ],
-          "description": "The service's API endpoint, absolute and https only: https://api.github.com/ for github.com, or a self-hosted instance's own. Required when source is github."
+          "description": "The service's API endpoint, absolute and https only: https://api.github.com/ for github.com, or a self-hosted instance's own, with no user or password in it and nothing after a ? or a #. Required when source is github."
         },
         "owner": {
           "type": [
