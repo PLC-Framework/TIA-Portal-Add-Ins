@@ -140,9 +140,10 @@ namespace Satellite.ConfigEditor
             {
                 _log.Warn("opened " + path + " - it could not be used: " + error);
 
-                // A file that exists but cannot be used - broken, or of another version - is
-                // NOT offered a template: that button would overwrite whatever is in there, and
-                // a file somebody broke by hand is still a file somebody wants back.
+                // A file that exists but cannot be used - broken, of another version, or with a
+                // value of the wrong kind - is NOT offered a template: that button would overwrite
+                // whatever is in there, and a file somebody broke by hand is still a file somebody
+                // wants back.
                 ShowBroken(error, path);
                 return;
             }

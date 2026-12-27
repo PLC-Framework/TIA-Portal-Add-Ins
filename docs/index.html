@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>32</td><td>2026-12-27</td><td>The Config. Editor says which value of <code>config.json</code> is of the wrong kind instead of closing.</td></tr>
               <tr><td>31</td><td>2026-12-27</td><td>In a local repository, a <code>${VARIABLE}</code> cannot be used with a network server named in <code>config.json</code>.</td></tr>
               <tr><td>30</td><td>2026-12-27</td><td>The <strong>Token</strong> field of the Config. Editor shows and stores the one of the server in <strong>API URL</strong>, and follows it when it changes.</td></tr>
               <tr><td>29</td><td>2026-12-27</td><td>A repository token is only sent to the server it was stored for, and <code>${CORE_REPO_TOKEN}</code> and <code>${TEMPLATE_REPO_TOKEN}</code> are the only references read, each in its section.</td></tr>
@@ -719,7 +720,7 @@ set NODE_PATH=%CD%\.vnode\node_modules
 node scripts\schemas\check-config-schema.js
 </code></pre>
           <p><strong><code>ajv</code> is installed into <code>.vnode\</code> at the repository root, which git ignores</strong> — this is a .NET solution, and a versioned <code>node_modules\</code> would be the only one, kept alive by a single test. Run the three lines from the root. <code>Newtonsoft.Json.Schema</code> would have been the in-house choice, since <code>Newtonsoft.Json</code> is already here, and it is commercially licensed beyond 1000 validations an hour: a poor thing to bury in a test.</p>
-          <p>It checks the system template every new configuration starts from, fifty-three broken variants — every one rejected, at the right path — and fifteen documents the schema must accept, <strong>which must pass</strong>: the test asserts the limits rather than trusting this prose. The wiring was then exercised end to end through the real <code>ConfigDocument</code>: the schema lands beside the file, <code>$schema</code> is first, <code>Core</code> still loads and validates a document carrying a key its model does not know, a second save neither duplicates nor moves it, a <code>$schema</code> aimed elsewhere survives untouched with no file written, and the file the editor wrote validates against the copy it wrote next to it.</p>
+          <p>It checks the system template every new configuration starts from, fifty-six broken variants — every one rejected, at the right path — and fifteen documents the schema must accept, <strong>which must pass</strong>: the test asserts the limits rather than trusting this prose. The wiring was then exercised end to end through the real <code>ConfigDocument</code>: the schema lands beside the file, <code>$schema</code> is first, <code>Core</code> still loads and validates a document carrying a key its model does not know, a second save neither duplicates nor moves it, a <code>$schema</code> aimed elsewhere survives untouched with no file written, and the file the editor wrote validates against the copy it wrote next to it.</p>
           <h4 id="en-configuration-the-environmental-pass-is-separate-and-that-is-the-point">The environmental pass is separate, and that is the point</h4>
           <p><code>EnvironmentValidator.Validate(config, variables, tokens)</code> checks what depends on the machine, for each of the two repositories: that a local path exists, that the folder and the dependency file under it exist, that every <code>${VAR}</code> in them resolves, and that a token the file refers to is the section's own and is stored for the server in <code>apiUrl</code>.</p>
           <ul>
@@ -1278,7 +1279,7 @@ From   E:\exports\adt                                        [...]
           <p>Three rules the window follows, and each exists because the opposite was worse:</p>
           <ul>
           <li><strong>Structural problems block <code>Save</code>; environmental ones never do.</strong> A configuration prepared here for another station is not wrong because a drive is not mapped on this one.</li>
-          <li><strong>A file that exists but does not parse, or is of another <code>version</code>, is never offered the template buttons.</strong> Either would overwrite it, and a file somebody broke by hand is still a file somebody wants back. It shows the parser's line and column, or the version it found, instead.</li>
+          <li><strong>A file that exists but does not parse, is of another <code>version</code> or has a value of the wrong kind is never offered the template buttons.</strong> Either would overwrite it, and a file somebody broke by hand is still a file somebody wants back. It shows the parser's line and column, the version it found, or the field and its line, instead. The wrong kind is a list where a text goes, a text where an object goes, a whole number that does not fit in a signed 64-bit integer, and so on anywhere in the file, asked against the kinds in Core's model: the form takes the kind for granted, so such a file cannot be edited safely.</li>
           <li><strong>Creating from a template writes nothing until <code>Save</code></strong>, so backing out costs nothing.</li>
           </ul>
           <h4 id="en-satellites-which-template-a-new-configuration-starts-from">Which template a new configuration starts from</h4>
@@ -1621,6 +1622,7 @@ src/Openness.VXX/
 ├── Handoff/                  EditorRequest + its reader, over Core's HandoffInput
 ├── Document/
 │   ├── ConfigDocument.cs     the JSON tree, edited in place and validated through Core
+│   ├── DocumentShape.cs      whether each value is a text, a list or an object, as in Core's model
 │   └── ConfigTemplate.cs     the per-user template, with the embedded one behind it
 ├── Editing/                  the rows and trees the window edits, and the status line's words
 ├── Controls/
@@ -4663,6 +4665,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>32</td><td>2026-12-27</td><td>El Config. Editor dice qué valor de <code>config.json</code> es de un tipo equivocado en vez de cerrarse.</td></tr>
               <tr><td>31</td><td>2026-12-27</td><td>En un repositorio local, una <code>${VARIABLE}</code> no se puede usar con un servidor de red nombrado en <code>config.json</code>.</td></tr>
               <tr><td>30</td><td>2026-12-27</td><td>El campo <strong>Token</strong> del Config. Editor muestra y guarda el del servidor de <strong>API URL</strong>, y lo sigue cuando cambia.</td></tr>
               <tr><td>29</td><td>2026-12-27</td><td>El token de un repositorio solo se envía al servidor para el que se guardó, y <code>${CORE_REPO_TOKEN}</code> y <code>${TEMPLATE_REPO_TOKEN}</code> son las únicas referencias que se leen, cada una en su sección.</td></tr>
@@ -5334,7 +5337,7 @@ set NODE_PATH=%CD%\.vnode\node_modules
 node scripts\schemas\check-config-schema.js
 </code></pre>
           <p><strong><code>ajv</code> se instala en <code>.vnode\</code>, en la raíz del repositorio, que git ignora</strong> — esto es una solución de .NET, y un <code>node_modules\</code> versionado sería el único, mantenido vivo por una sola prueba. Las tres líneas se ejecutan desde la raíz. <code>Newtonsoft.Json.Schema</code> habría sido la opción de la casa, ya que <code>Newtonsoft.Json</code> ya está aquí, y tiene licencia comercial a partir de 1000 validaciones por hora: una mala cosa que enterrar en una prueba.</p>
-          <p>Comprueba la plantilla del sistema de la que parte toda configuración nueva, cincuenta y tres variantes rotas — todas rechazadas, en la ruta correcta — y quince documentos que el esquema debe aceptar, <strong>que deben pasar</strong>: la prueba afirma los límites en lugar de fiarse de esta prosa. Después se ejercitó el cableado de extremo a extremo con el <code>ConfigDocument</code> real: el esquema queda junto al fichero, <code>$schema</code> es la primera clave, <code>Core</code> sigue cargando y validando un documento que lleva una clave que su modelo no conoce, un segundo guardado no la duplica ni la mueve, un <code>$schema</code> apuntado a otro sitio sobrevive intacto sin que se escriba ningún fichero, y el fichero que escribió el editor valida contra la copia que escribió a su lado.</p>
+          <p>Comprueba la plantilla del sistema de la que parte toda configuración nueva, cincuenta y seis variantes rotas — todas rechazadas, en la ruta correcta — y quince documentos que el esquema debe aceptar, <strong>que deben pasar</strong>: la prueba afirma los límites en lugar de fiarse de esta prosa. Después se ejercitó el cableado de extremo a extremo con el <code>ConfigDocument</code> real: el esquema queda junto al fichero, <code>$schema</code> es la primera clave, <code>Core</code> sigue cargando y validando un documento que lleva una clave que su modelo no conoce, un segundo guardado no la duplica ni la mueve, un <code>$schema</code> apuntado a otro sitio sobrevive intacto sin que se escriba ningún fichero, y el fichero que escribió el editor valida contra la copia que escribió a su lado.</p>
           <h4 id="es-configuration-the-environmental-pass-is-separate-and-that-is-the-point">La comprobación del entorno va aparte, y esa es la idea</h4>
           <p><code>EnvironmentValidator.Validate(config, variables, tokens)</code> comprueba lo que depende del equipo, en cada uno de los dos repositorios: que exista una ruta local, que existan la carpeta y el fichero de dependencias dentro de ella, que se resuelva cada <code>${VAR}</code> que lleven, y que el token al que se refiere el fichero sea el de su sección y esté guardado para el servidor de <code>apiUrl</code>.</p>
           <ul>
@@ -5893,7 +5896,7 @@ From   E:\exports\adt                                        [...]
           <p>Tres reglas que sigue la ventana, y cada una existe porque lo contrario era peor:</p>
           <ul>
           <li><strong>Los problemas estructurales bloquean <code>Save</code>; los del entorno nunca.</strong> Una configuración preparada aquí para otra estación no es incorrecta porque una unidad no esté mapeada en esta.</li>
-          <li><strong>A un fichero que existe pero no se puede analizar, o es de otra <code>version</code>, nunca se le ofrecen los botones de plantilla.</strong> Cualquiera de los dos lo sobrescribiría, y un fichero que alguien rompió a mano sigue siendo un fichero que alguien quiere recuperar. En su lugar muestra la línea y la columna del analizador, o la versión que ha encontrado.</li>
+          <li><strong>A un fichero que existe pero no se puede analizar, es de otra <code>version</code> o tiene un valor de un tipo equivocado nunca se le ofrecen los botones de plantilla.</strong> Cualquiera de los dos lo sobrescribiría, y un fichero que alguien rompió a mano sigue siendo un fichero que alguien quiere recuperar. En su lugar muestra la línea y la columna del analizador, la versión que ha encontrado, o el campo y su línea. Un tipo equivocado es una lista donde va un texto, un texto donde va un objeto, un número entero que no cabe en un entero de 64 bits con signo, y así en cualquier parte del fichero, comparado con los tipos del modelo de Core: el formulario da el tipo por supuesto, así que un fichero así no se puede editar con seguridad.</li>
           <li><strong>Crear desde una plantilla no escribe nada hasta <code>Save</code></strong>, así que echarse atrás no cuesta nada.</li>
           </ul>
           <h4 id="es-satellites-which-template-a-new-configuration-starts-from">De qué plantilla parte una configuración nueva</h4>
@@ -6236,6 +6239,7 @@ src/Openness.VXX/
 ├── Handoff/                  EditorRequest + its reader, over Core's HandoffInput
 ├── Document/
 │   ├── ConfigDocument.cs     the JSON tree, edited in place and validated through Core
+│   ├── DocumentShape.cs      whether each value is a text, a list or an object, as in Core's model
 │   └── ConfigTemplate.cs     the per-user template, with the embedded one behind it
 ├── Editing/                  the rows and trees the window edits, and the status line's words
 ├── Controls/
