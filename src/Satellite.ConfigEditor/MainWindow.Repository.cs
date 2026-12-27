@@ -32,8 +32,8 @@ namespace Satellite.ConfigEditor
         private void ShowRepository(RepositoryForm form, string section) =>
             form.Show(
                 _document.ObjectAt(section),
-                SecretStore.Get(form.TokenVariable),
-                SecretStore.Problem(form.TokenVariable));
+                apiUrl => SecretStore.Get(form.TokenVariable, apiUrl),
+                apiUrl => SecretStore.Problem(form.TokenVariable, apiUrl));
 
         private void OnCoreChanged(object sender, EventArgs e) => PutRepository(CoreForm, CoreSection);
 
@@ -52,7 +52,7 @@ namespace Satellite.ConfigEditor
         {
             if (!HasNewToken(form)) return true;
 
-            string problem = SecretStore.Set(form.TokenVariable, form.Token);
+            string problem = SecretStore.Set(form.TokenVariable, form.ApiUrl, form.Token);
 
             if (problem != null)
             {
@@ -63,7 +63,8 @@ namespace Satellite.ConfigEditor
             }
 
             // That it changed, and nothing about what it became.
-            _log.Info(form.TokenVariable + (form.Token.Length == 0 ? " removed from the token store" : " stored"));
+            _log.Info(form.TokenVariable + (form.Token.Length == 0 ? " removed from the token store" : " stored") +
+                      " for " + SecretStore.ServerOf(form.ApiUrl));
 
             form.TokenStored();
             return true;

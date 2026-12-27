@@ -40,6 +40,18 @@
                        Style="{StaticResource Quiet}" Click="OnBrowse" />
         </Grid>
 
+        <!-- Apart from the rest of the service's fields: it says which server a token is for, so
+             it shows whenever the token does. -->
+        <Grid x:Name="ApiUrlFields">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0" Text="API URL" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
+            <TextBox   Grid.Column="1" x:Name="ApiUrlBox" Margin="0,10,0,0" TextChanged="OnFieldChanged" />
+        </Grid>
+
         <Grid x:Name="RemoteFields">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="110" />
@@ -49,20 +61,16 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="API URL" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
-            <TextBox   Grid.Row="0" Grid.Column="1" x:Name="ApiUrlBox" Margin="0,10,0,0" TextChanged="OnFieldChanged" />
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Owner" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
+            <TextBox   Grid.Row="0" Grid.Column="1" x:Name="OwnerBox" Margin="0,10,0,0" TextChanged="OnFieldChanged" />
 
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Owner" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
-            <TextBox   Grid.Row="1" Grid.Column="1" x:Name="OwnerBox" Margin="0,10,0,0" TextChanged="OnFieldChanged" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Repository" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
+            <TextBox   Grid.Row="1" Grid.Column="1" x:Name="RepositoryBox" Margin="0,10,0,0" TextChanged="OnFieldChanged" />
 
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Repository" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
-            <TextBox   Grid.Row="2" Grid.Column="1" x:Name="RepositoryBox" Margin="0,10,0,0" TextChanged="OnFieldChanged" />
-
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Branch" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
-            <TextBox   Grid.Row="3" Grid.Column="1" x:Name="BranchBox" Margin="0,10,0,0"
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Branch" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
+            <TextBox   Grid.Row="2" Grid.Column="1" x:Name="BranchBox" Margin="0,10,0,0"
                        HorizontalAlignment="Left" Width="200" TextChanged="OnFieldChanged" />
         </Grid>
 
@@ -100,7 +108,9 @@
             <TextBlock Grid.Row="0" Grid.Column="0" Text="Token" Style="{StaticResource FieldLabel}" Margin="0,10,10,0" />
             <Grid      Grid.Row="0" Grid.Column="1" Margin="0,10,0,0">
                 <PasswordBox  x:Name="TokenBox" Padding="6,4,26,4" PasswordChanged="OnTokenChanged" />
-                <TextBox      x:Name="TokenPlain" Padding="6,4,26,4" Visibility="Collapsed" TextChanged="OnTokenChanged" />
+                <!-- No undo: it would bring back the token of the server the URL named before. -->
+                <TextBox      x:Name="TokenPlain" Padding="6,4,26,4" Visibility="Collapsed" IsUndoEnabled="False"
+                              TextChanged="OnTokenChanged" />
                 <ToggleButton x:Name="TokenReveal" Style="{StaticResource Reveal}"
                               HorizontalAlignment="Right" Margin="0,1,2,1"
                               ToolTip="Show or hide the token"

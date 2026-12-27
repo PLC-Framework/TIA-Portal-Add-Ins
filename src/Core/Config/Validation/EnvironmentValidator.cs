@@ -26,42 +26,62 @@ namespace Core.Config.Validation
         /// Where a <c>${VAR}</c> in a path is resolved from. Defaults to the user's .env with
         /// the process environment behind it; a caller passes its own to test without a file.
         /// </param>
-        /// <param name="tokens">The same for a token. Defaults to <see cref="SecretStore"/>.</param>
+        /// <param name="tokens">
+        /// The same for a token, asked by its name and the API URL it is for. Defaults to
+        /// <see cref="SecretStore"/>.
+        /// </param>
         public static ValidationResult Validate(
-            Config config, Func<string, string> variables = null, Func<string, string> tokens = null)
+            Config config, Func<string, string> variables = null, Func<string, string, string> tokens = null)
         {
             Issues issues = new Issues();
 
             if (config == null) return ValidationResult.Valid;
 
             Func<string, string> paths = variables ?? DotEnv.Lookup;
-            Func<string, string> secrets = tokens ?? SecretStore.Get;
+            Func<string, string, string> secrets = tokens ?? SecretStore.Get;
 
-            Repository(config.CoreRepo, "coreRepo", paths, secrets, issues);
-            Repository(config.TemplateRepo, "templateRepo", paths, secrets, issues);
+            Repository(config.CoreRepo, "coreRepo", SecretStore.CoreToken, paths, secrets, issues);
+            Repository(config.TemplateRepo, "templateRepo", SecretStore.TemplateToken, paths, secrets, issues);
 
             return new ValidationResult(issues.All);
         }
 
         private static void Repository(
-            RepositoryConfig repository, string path, Func<string, string> paths, Func<string, string> tokens,
-            Issues issues)
+            RepositoryConfig repository, string path, string tokenName, Func<string, string> paths,
+            Func<string, string, string> tokens, Issues issues)
         {
             // No section is no repository, and a source outside the set has already been
             // reported by the structural pass.
-            if (repository?.Source == RepositoryValidator.GitHub) Token(repository, path, tokens, issues);
+            if (repository?.Source == RepositoryValidator.GitHub) Token(repository, path, tokenName, tokens, issues);
             else if (repository?.Source == RepositoryValidator.Local) Local(repository, path, paths, issues);
         }
 
         /// <summary>
         /// An absent token is a public repository, which is legitimate. A token that names one
         /// nobody has stored is the failure worth catching: it looks configured and produces an
-        /// unexplained 401 much later.
+        /// unexplained 401 much later. So is one that names something else, which nobody reads.
         /// </summary>
         private static void Token(
-            RepositoryConfig repository, string path, Func<string, string> tokens, Issues issues) =>
-            Unresolved(repository.Token, Issues.Field(path, "token"), tokens,
-                "has no token stored. Enter it in the config editor.", issues);
+            RepositoryConfig repository, string path, string name, Func<string, string, string> tokens, Issues issues)
+        {
+            if (Variables.References(repository.Token).Count == 0) return;
+
+            string field = Issues.Field(path, "token");
+            string reference = SecretStore.ReferenceTo(name);
+
+            if (repository.Token.Trim() != reference)
+            {
+                issues.Add(field, "Must be " + reference + ". Nothing else is read.");
+                return;
+            }
+
+            // Not an https address: the structural pass has already said so.
+            string server = SecretStore.ServerOf(repository.ApiUrl);
+            if (server == null) return;
+
+            if (string.IsNullOrEmpty(Safe(asked => tokens(asked, repository.ApiUrl), name)))
+                issues.Add(field, reference + " has no token stored for " + server + ". Enter it in the config editor.");
+        }
 
         private static void Local(
             RepositoryConfig local, string path, Func<string, string> lookup, Issues issues)
@@ -69,6 +89,15 @@ namespace Core.Config.Validation
             string repositoryField = Issues.Field(path, "repositoryPath");
             string folderField = Issues.Field(path, "folder");
             string indexField = Issues.Field(path, "dependencyFile");
+
+            // Before anything is looked for: looking is what would tell a server the value.
+            string whole = local.RepositoryPath + local.Folder + local.DependencyFile;
+
+            bool refused = Refused(local.RepositoryPath, whole, repositoryField, lookup, issues);
+            refused |= Refused(local.Folder, whole, folderField, lookup, issues);
+            refused |= Refused(local.DependencyFile, whole, indexField, lookup, issues);
+
+            if (refused) return;
 
             string unset = "is not set. Add it to the .env at " + (InstallPaths.EnvFile ?? "the per-user folder") + ".";
 
@@ -113,6 +142,16 @@ namespace Core.Config.Validation
 
             if (index != null && !FileExists(index))
                 issues.Add(indexField, "'" + index + "' does not exist.");
+        }
+
+        private static bool Refused(
+            string written, string whole, string field, Func<string, string> lookup, Issues issues)
+        {
+            string refusal = NetworkPath.Refusal(written, whole, lookup);
+            if (refusal == null) return false;
+
+            issues.Add(field, refusal);
+            return true;
         }
 
         /// <summary>

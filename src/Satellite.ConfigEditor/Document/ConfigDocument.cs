@@ -66,7 +66,7 @@ namespace Satellite.ConfigEditor.Document
 
                 JObject root = JObject.Parse(text);
 
-                error = VersionProblem(root, path);
+                error = VersionProblem(root, path) ?? DocumentShape.Problem(root);
                 return error == null ? new ConfigDocument(root, path) : null;
             }
             catch (JsonReaderException exception)
@@ -93,10 +93,17 @@ namespace Satellite.ConfigEditor.Document
             if (template == null) return null;
 
             string problem = VersionProblem(template, ConfigTemplate.Path);
-            if (problem == null) return new ConfigDocument(template, path);
 
-            // Only the user template can be of another version, and only by hand can it go: it
-            // may hold something worth copying first.
+            if (problem == null)
+            {
+                string shape = DocumentShape.Problem(template);
+                if (shape == null) return new ConfigDocument(template, path);
+
+                problem = "'" + ConfigTemplate.Path + "' cannot be used: " + shape;
+            }
+
+            // Only the user template can be of another version or shape, and only by hand can it
+            // go: it may hold something worth copying first.
             note = problem + " Delete it, and creating from the system template leaves a new copy there.";
             return null;
         }

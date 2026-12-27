@@ -42,8 +42,18 @@ $launcher = Launcher $PSCommandPath
 $found = @()
 
 $install = InstallRoot
-if (Test-Path $install) {
-    $files = @(Get-ChildItem $install -File -ErrorAction SilentlyContinue)
+$problem = FolderProblem $install
+if ($problem) {
+    RefuseFolder $install $problem "It is not removed."
+
+    # Asked for by name: stop before anything else goes, rather than half of what was asked.
+    if ($ProgramFiles -or $All) {
+        Write-Host "   Nothing was removed." -ForegroundColor Red
+        exit 1
+    }
+}
+elseif (Test-Path -LiteralPath $install) {
+    $files = @(Get-ChildItem -LiteralPath $install -File -ErrorAction SilentlyContinue)
     $found += @{
         Key   = "ProgramFiles"
         Path  = $install
@@ -54,7 +64,7 @@ if (Test-Path $install) {
 }
 
 $user = UserRoot
-if (Test-Path $user) {
+if (Test-Path -LiteralPath $user) {
     $found += @{
         Key   = "UserData"
         Path  = $user
@@ -71,7 +81,7 @@ foreach ($t in Targets) {
     foreach ($scope in @("Machine", "User")) {
         $file = Join-Path (AddInFolder $t.Portal $scope $InstallRoot) $t.Package
 
-        if (Test-Path $file) {
+        if (Test-Path -LiteralPath $file) {
             $found += @{
                 Key   = $t.Portal.Replace("Portal ", "")
                 Path  = $file
@@ -84,6 +94,11 @@ foreach ($t in Targets) {
 }
 
 if ($found.Count -eq 0) {
+    if ($problem) {
+        Write-Host "`nNothing else of PLC-Framework was found on this machine."
+        exit 0
+    }
+
     Write-Host "Nothing to remove: PLC-Framework is not installed on this machine." -ForegroundColor Green
     Write-Host "   looked in $install"
     Write-Host "   looked in $user"
@@ -146,14 +161,25 @@ if ($chosen.Count -eq 0) {
 
 # --------------------------------------------------------------------------- the deleting
 
+# The applications last: FolderProblem knows the folder by them, so one left half deleted by a
+# file in use can still be finished by running this again.
+function RemoveFolder($folder)
+{
+    Get-ChildItem -LiteralPath $folder -Force -ErrorAction Stop |
+        Where-Object { $_.Name -notlike "PLC-Framework.*.exe" } |
+        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction Stop }
+
+    Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction Stop
+}
+
 Write-Host ""
 $failures = 0
 
 foreach ($item in $chosen) {
     try
     {
-        if ($item.Kind -eq "Folder") { Remove-Item $item.Path -Recurse -Force -ErrorAction Stop }
-        else                         { Remove-Item $item.Path -Force -ErrorAction Stop }
+        if ($item.Kind -eq "Folder") { RemoveFolder $item.Path }
+        else                         { Remove-Item -LiteralPath $item.Path -Force -ErrorAction Stop }
 
         Write-Host ("   removed  {0}" -f $item.Path) -ForegroundColor Green
     }
@@ -181,7 +207,7 @@ foreach ($item in $chosen) {
 
 # What is deliberately left behind, said out loud - otherwise it reads as something the
 # uninstaller forgot rather than something it decided.
-if (-not ($chosen | Where-Object { $_.Key -eq "UserData" }) -and (Test-Path $user)) {
+if (-not ($chosen | Where-Object { $_.Key -eq "UserData" }) -and (Test-Path -LiteralPath $user)) {
     Write-Host ("`n   kept     {0}" -f $user) -ForegroundColor DarkGray
     Write-Host "            your PLC credentials, repository tokens, .env and template" -ForegroundColor DarkGray
 }

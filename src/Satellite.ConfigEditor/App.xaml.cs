@@ -19,6 +19,9 @@ namespace Satellite.ConfigEditor
         /// </summary>
         private readonly Log _log = Log.For(LogPaths.ConfigEditor);
 
+        /// <summary>The claim this editor holds, so choosing the same project again is not a refusal.</summary>
+        private static string _claimed;
+
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
@@ -33,13 +36,9 @@ namespace Satellite.ConfigEditor
 
             if (request.Problem != null) _log.Warn(request.Problem);
 
-            // One editor per config.json, whoever starts it: two windows over one file lose
-            // each other's changes in silence. The same resolution the window uses - see
-            // ConfigLocation - so two windows over one file cannot each conclude they are alone,
-            // and made absolute, so neither can two spellings of one path.
-            string key = "file-" + SingleInstance.PathKey(Absolute(ConfigLocation.Resolve(request.ProjectDirectory)));
-
-            if (!SingleInstance.Claim("ConfigEditor." + key))
+            // The same resolution the window uses - see ConfigLocation - so two windows over one
+            // file cannot each conclude they are alone.
+            if (!Claim(ConfigLocation.Resolve(request.ProjectDirectory), _log))
             {
                 _log.Info("another editor already has this, so this one gave way");
                 Shutdown();
@@ -59,10 +58,29 @@ namespace Satellite.ConfigEditor
         }
 
         /// <summary>
+        /// One editor per config.json, whoever starts it: two windows over one file lose each
+        /// other's changes in silence. Asked on starting and again by the window for a project
+        /// chosen there, which lets go of the one before. The path is made absolute, so
+        /// letter case, a "." segment or a short name make no second claim. A junction, a mapped
+        /// drive and a UNC path to the same file still do.
+        /// </summary>
+        /// <returns>False when another editor has that file.</returns>
+        internal static bool Claim(string configPath, Log log)
+        {
+            string claim = "ConfigEditor.file-" + SingleInstance.PathKey(Absolute(configPath, log));
+
+            if (claim == _claimed) return true;
+            if (!SingleInstance.Claim(claim)) return false;
+
+            _claimed = claim;
+            return true;
+        }
+
+        /// <summary>
         /// <paramref name="path"/> made absolute, its "." and ".." segments gone. As written when
         /// Windows will not take it - the window then says why - and blank when there is none.
         /// </summary>
-        private string Absolute(string path)
+        private static string Absolute(string path, Log log)
         {
             if (string.IsNullOrWhiteSpace(path)) return path;
 
@@ -72,7 +90,7 @@ namespace Satellite.ConfigEditor
             }
             catch (Exception exception)
             {
-                _log.Warn("the configuration path could not be made absolute, so the guard keys on it as written - " +
+                log.Warn("the configuration path could not be made absolute, so the guard keys on it as written - " +
                           exception.Message);
                 return path;
             }

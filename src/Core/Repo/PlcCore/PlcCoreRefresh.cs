@@ -227,13 +227,34 @@ namespace Core.Repo.PlcCore
         }
 
         /// <summary>
-        /// A refusal from a remote core, with the one thing it cannot know about added: that the
-        /// token it was not sent is stored and could not be read. The refusal a private repository
-        /// answers with says to set the token, which would send somebody to look for one that is
-        /// there.
+        /// A refusal from a remote core, with the one thing it cannot know about added: why it was
+        /// not sent a token. The refusal a private repository answers with says to enter it, which
+        /// is no help to whoever has already entered one.
         /// </summary>
-        private static string Explained(string refusal, Origin origin) =>
-            origin?.TokenProblem == null ? refusal : refusal + " " + origin.TokenProblem;
+        private static string Explained(string refusal, Origin origin)
+        {
+            string unsent = origin?.TokenProblem ?? NoneForServer(origin);
+
+            return unsent == null ? refusal : refusal + " " + unsent;
+        }
+
+        /// <summary>
+        /// That the file refers to a token and none is stored for its server, or null. Only for a
+        /// server that is not the usual one, where somebody may be counting on the token they
+        /// entered for that. **Only said with a refusal**: a public repository reads without one.
+        /// </summary>
+        private static string NoneForServer(Origin origin)
+        {
+            if (origin?.Remote == null || origin.Token != null || string.IsNullOrWhiteSpace(origin.Remote.Token))
+                return null;
+
+            string server = SecretStore.ServerOf(origin.Remote.ApiUrl);
+
+            return server == SecretStore.UsualServer
+                ? null
+                : "No token was sent: none is stored for " + (server ?? "that server") + ", and a token is only " +
+                  "used with the server it was entered for. Enter it in the Config. Editor.";
+        }
 
         /// <summary>
         /// Where the core comes from, read once for a Load and once for the download after it,
@@ -252,7 +273,7 @@ namespace Core.Repo.PlcCore
             public IRemotePlcCore Port;
             public string Token;
 
-            /// <summary>Why the token was not read although it is stored, or null.</summary>
+            /// <summary>Why no token was sent although the file or the store has one, or null.</summary>
             public string TokenProblem;
 
             public static Origin Refused(string problem, bool namesCore = true) =>
@@ -319,9 +340,9 @@ namespace Core.Repo.PlcCore
                     "This project reads its core from " + repository.Source + ", and this program cannot " +
                     "reach it. Open the core updater, which can.");
 
-            string token = Token(repository.Token, out string unread);
+            string token = Token(repository, out string unsent);
 
-            return new Origin { Remote = repository, Port = remote, Token = token, TokenProblem = unread };
+            return new Origin { Remote = repository, Port = remote, Token = token, TokenProblem = unsent };
         }
 
         /// <summary>How many problems a refusal names before it counts the rest - the hierarchy's number.</summary>
@@ -384,39 +405,45 @@ namespace Core.Repo.PlcCore
         }
 
         /// <summary>
-        /// The token behind whatever reference the configuration holds - <c>${CORE_REPO_TOKEN}</c>
-        /// for the core - or null.
+        /// The token for this repository's own server, or null.
         ///
-        /// **Nothing here knows the token's name**: the file names it and
-        /// <see cref="SecretStore"/> answers it.
+        /// **The file chooses neither which secret nor where a stored one goes.** It names the
+        /// server, and it may have come from anybody: any other <c>${VARIABLE}</c> is not read,
+        /// and <see cref="SecretStore"/> answers only for the server the token was entered for.
         ///
         /// **`config.json` never holds the secret** - it holds the reference, because that
         /// file lives inside a TIA project and TIA projects are under version control. The
-        /// value is encrypted in the per-user store, and a reference nothing answers stays unresolved
-        /// rather than becoming an empty string: null here is "no token", which is exactly how
-        /// a public repository is read, and the refusal that follows for a private one names
-        /// the variable to set.
+        /// value is encrypted in the per-user store. Null here is "no token", which is exactly how
+        /// a public repository is read, and the refusal that follows for a private one says where
+        /// to enter it.
         /// </summary>
         /// <param name="problem">
-        /// Why nobody answered the reference **when the token is stored** and could not be read,
-        /// and null otherwise, including the ordinary case of a token nobody has entered.
+        /// Why none was sent when there is something to put right: the token is stored and could
+        /// not be read, or the file refers to something else. Null when none is stored for this
+        /// server, which <see cref="NoneForServer"/> says if the read is refused.
         /// </param>
-        private static string Token(string configured, out string problem)
+        private static string Token(RepositoryConfig repository, out string problem)
         {
             problem = null;
 
-            if (string.IsNullOrWhiteSpace(configured)) return null;
+            if (string.IsNullOrWhiteSpace(repository.Token)) return null;
 
-            string expanded = Variables.Expand(configured.Trim(), SecretStore.Get);
+            string configured = repository.Token.Trim();
+            string reference = SecretStore.ReferenceTo(SecretStore.CoreToken);
 
-            IReadOnlyList<string> unanswered = Variables.References(expanded);
+            if (configured != reference)
+            {
+                // Written in the file itself: it is the file's own, and nobody else's secret.
+                if (Variables.References(configured).Count == 0) return configured;
 
-            if (unanswered.Count == 0) return expanded;
+                problem = "No token was sent: coreRepo.token must be " + reference + ".";
+                return null;
+            }
 
-            // Nobody answered it. A token nobody entered and one that would not read both land
-            // here, and only the second is worth a sentence of its own - the first is what the
-            // refusal for a private repository already says.
-            string unreadable = SecretStore.Problem(unanswered[0]);
+            string token = SecretStore.Get(SecretStore.CoreToken, repository.ApiUrl);
+            if (token != null) return token;
+
+            string unreadable = SecretStore.Problem(SecretStore.CoreToken, repository.ApiUrl);
 
             if (unreadable != null) problem = "No token was sent. " + unreadable;
 

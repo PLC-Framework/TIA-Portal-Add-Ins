@@ -14,6 +14,9 @@ namespace Core.Config.Validation
         /// <summary>The one remote service this framework can speak to.</summary>
         public const string GitHub = "github";
 
+        // A base address needs neither, and what follows them is another place for a secret.
+        private static readonly char[] QueryOrFragment = { '?', '#' };
+
         /// <summary>
         /// One repository section, <c>coreRepo</c> or <c>templateRepo</c>, and nothing else: what
         /// is wrong elsewhere in the file does not stop an action that reads only this.
@@ -44,8 +47,16 @@ namespace Core.Config.Validation
             else if (repository.Source == GitHub)
             {
                 string apiUrl = Issues.Field(path, "apiUrl");
-                if (issues.Required(apiUrl, repository.ApiUrl) && !IsHttpsUrl(repository.ApiUrl))
-                    issues.Add(apiUrl, "Must be an absolute https URL, such as https://api.github.com/.");
+                if (issues.Required(apiUrl, repository.ApiUrl))
+                {
+                    // No message repeats the value, which may carry a password.
+                    if (!IsHttpsUrl(repository.ApiUrl))
+                        issues.Add(apiUrl, "Must be an absolute https URL, such as https://api.github.com/.");
+                    else if (new Uri(repository.ApiUrl).UserInfo.Length > 0)
+                        issues.Add(apiUrl, "Must not carry a user or a password. The token has its own field.");
+                    else if (repository.ApiUrl.IndexOfAny(QueryOrFragment) >= 0)
+                        issues.Add(apiUrl, "Must be the address alone, with nothing after a ? or a #.");
+                }
 
                 issues.Required(Issues.Field(path, "owner"), repository.Owner);
                 issues.Required(Issues.Field(path, "repository"), repository.Repository);

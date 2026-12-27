@@ -466,27 +466,38 @@ namespace AddIn.Adapters
             ref int files,
             List<string> problems)
         {
-            DocumentExportResult result;
+            string declaration = Path.Combine(folder, name + ExportTree.SimaticSdDeclaration);
+            string resources = Path.Combine(folder, name + ExportTree.SimaticSdResources);
+
+            bool earlier = File.Exists(declaration);
+
+            DocumentExportResult result = null;
+            int written = 0;
 
             try
             {
-                Fresh(Path.Combine(folder, name + ExportTree.SimaticSdDeclaration));
-                Fresh(Path.Combine(folder, name + ExportTree.SimaticSdResources));
+                ExportReplacement.Write(() =>
+                {
+                    result = documents(new DirectoryInfo(folder), name);
 
-                result = documents(new DirectoryInfo(folder), name);
+                    // A failure is not worth the pair that was there, whatever it left behind.
+                    if (result != null && result.State != DocumentResultState.Failure) written = Count(result);
+
+                    return written > 0;
+                }, declaration, resources);
             }
             catch (Exception exception)
             {
-                problems.Add(ExportTree.SimaticSdDeclaration + ": " + exception.Message);
+                problems.Add(ExportTree.SimaticSdDeclaration + ": " + exception.Message + Kept(earlier, declaration));
                 return;
             }
 
-            int written = Count(result);
             files += written;
 
             if (result != null && result.State == DocumentResultState.Success) return;
 
-            problems.Add(ExportTree.SimaticSdDeclaration + ": " + Said(result));
+            problems.Add(ExportTree.SimaticSdDeclaration + ": " + Said(result) +
+                         (written == 0 ? Kept(earlier, declaration) : string.Empty));
         }
 
         /// <summary>How many files the SD export really produced, counted rather than assumed.</summary>
@@ -538,26 +549,29 @@ namespace AddIn.Adapters
         private static string Try(string folder, string name, string extension, Action<string> write)
         {
             string path = Path.Combine(folder, name + extension);
+            bool earlier = File.Exists(path);
 
             try
             {
-                // Openness refuses to write onto a file that is there, and an export is a
-                // mirror: what was written last time is what this replaces.
-                Fresh(path);
-                write(path);
+                // An export is a mirror: what was written last time is what this replaces.
+                ExportReplacement.Write(() => { write(path); return true; }, path);
 
                 return null;
             }
             catch (Exception exception)
             {
-                return extension + ": " + exception.Message;
+                return extension + ": " + exception.Message + Kept(earlier, path);
             }
         }
 
-        private static void Fresh(string path)
-        {
-            if (File.Exists(path)) File.Delete(path);
-        }
+        /// <summary>
+        /// What to add to a refusal when a file is there all the same, which is older than the
+        /// project: without it, "not exported" and a file on disk contradict each other.
+        /// </summary>
+        private static string Kept(bool earlier, string path) =>
+            earlier && File.Exists(path) && !File.Exists(path + ExportReplacement.AsideSuffix)
+                ? " (the copy from an earlier export is kept)"
+                : string.Empty;
 
         /// <summary>
         /// Generates the language source of one block or data type.

@@ -13,25 +13,27 @@ namespace Core
     /// is left behind is read as though it were whole: a truncated <c>project.json</c> is a map
     /// with holes in it, and a truncated <c>.scl</c> is imported as the block.
     ///
-    /// **`File.Replace`, and a delete followed by a move only where the volume refuses it.** The
-    /// three writers in <c>Repo\</c> each spelled this out until 2026-09-22 as a delete and then a
-    /// move, which leaves a moment with no file at all - a crash there loses the previous copy
-    /// their own comments promised to keep. `File.Replace` swaps the two in one call; a volume
-    /// that will not do it falls back to the old order rather than failing a write that would
-    /// have worked the day before.
+    /// **`File.Replace`, and two moves where it fails.** It swaps the two files in one call, but a
+    /// volume may not do it, and another program holding either file stops it too. Then the
+    /// previous file is moved aside, never deleted, until the new one has its name - so whatever
+    /// fails, one of the two is still there.
     ///
-    /// **One temporary name per destination, not a fresh one per write**, so a write that was
-    /// killed before it could clean up is overwritten by the next one rather than collecting
-    /// beside it.
+    /// **A temporary name of its own for each write**, so two at once cannot swap in each other's
+    /// content. One that a killed write left behind is cleared by a later write to the same file.
     /// </summary>
     public static class SafeFile
     {
         private const string Suffix = ".writing";
+        private const string AsideSuffix = ".previous";
+
+        // Far longer than any write here takes: a younger temporary may be another program's.
+        private static readonly TimeSpan Abandoned = TimeSpan.FromDays(1);
 
         /// <summary>
         /// Has <paramref name="fill"/> write the new content to a temporary path beside
         /// <paramref name="path"/>, then puts it in place. **Throws what the write throws**, so a
-        /// caller keeps turning failures into its own sentences; the temporary never survives.
+        /// caller keeps turning failures into its own sentences. The temporary survives only when
+        /// it is the one copy left, and then the exception says where it is.
         /// </summary>
         /// <param name="refuseReadOnly">
         /// When true, a destination that exists and is read-only is refused with an
@@ -45,17 +47,26 @@ namespace Core
                 throw new UnauthorizedAccessException("Access to the path '" + path + "' is denied.");
             }
 
-            string temporary = path + Suffix;
+            string temporary = path + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + Suffix;
+            bool filled = false;
 
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-
                 fill(temporary);
 
+                filled = true;
                 Swap(temporary, path, refuseReadOnly);
 
                 temporary = null;
+                ClearAbandoned(path);
+            }
+            catch (Exception exception) when (filled && !File.Exists(path) && File.Exists(temporary))
+            {
+                string left = temporary;
+                temporary = null;
+
+                throw new IOException(exception.Message + " The new content is at " + left + ".", exception);
             }
             finally
             {
@@ -98,14 +109,51 @@ namespace Core
             }
             catch (Exception exception) when (exception is IOException || exception is PlatformNotSupportedException)
             {
-                // A volume that does not do Replace - FAT, some network redirectors. Only fall
-                // back while the new content is still whole under its temporary name; if Replace
+                // Only while the new content is still whole under its temporary name; if Replace
                 // got far enough to take it, what it says is the answer.
                 if (!File.Exists(temporary)) throw;
 
-                if (File.Exists(path)) File.Delete(path);
+                MoveIn(temporary, path);
+            }
+        }
 
+        /// <summary>The same swap in two moves. When the second fails, the first is undone.</summary>
+        private static void MoveIn(string temporary, string path)
+        {
+            // Replace can fail with the previous file already gone.
+            string aside = File.Exists(path) ? temporary + AsideSuffix : null;
+
+            if (aside != null) File.Move(path, aside);
+
+            try
+            {
                 File.Move(temporary, path);
+            }
+            catch (Exception)
+            {
+                if (aside != null) File.Move(aside, path);
+                throw;
+            }
+
+            Discard(aside);
+        }
+
+        /// <summary>
+        /// Only once the destination is written: until then, one of these may be the only copy.
+        /// </summary>
+        private static void ClearAbandoned(string path)
+        {
+            try
+            {
+                string[] left = Directory.GetFiles(
+                    Path.GetDirectoryName(path), Path.GetFileName(path) + ".*" + Suffix);
+
+                foreach (string one in left)
+                    if (DateTime.UtcNow - File.GetLastWriteTimeUtc(one) > Abandoned) Discard(one);
+            }
+            catch (Exception)
+            {
+                // Only tidying, and the write is already done.
             }
         }
 
@@ -117,8 +165,7 @@ namespace Core
             }
             catch (Exception)
             {
-                // It carries the suffix, so nothing reads it; the next write to the same
-                // destination overwrites it.
+                // It carries a suffix nothing reads.
             }
         }
     }

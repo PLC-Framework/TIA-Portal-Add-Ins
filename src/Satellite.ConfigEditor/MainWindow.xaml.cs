@@ -140,9 +140,10 @@ namespace Satellite.ConfigEditor
             {
                 _log.Warn("opened " + path + " - it could not be used: " + error);
 
-                // A file that exists but cannot be used - broken, or of another version - is
-                // NOT offered a template: that button would overwrite whatever is in there, and
-                // a file somebody broke by hand is still a file somebody wants back.
+                // A file that exists but cannot be used - broken, of another version, or with a
+                // value of the wrong kind - is NOT offered a template: that button would overwrite
+                // whatever is in there, and a file somebody broke by hand is still a file somebody
+                // wants back.
                 ShowBroken(error, path);
                 return;
             }
@@ -242,13 +243,33 @@ namespace Satellite.ConfigEditor
 
                 if (dialog.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
 
-                // A window started by hand learns its project here, so this is where the
-                // column starts naming it.
-                _log.About(Path.GetFileName(dialog.SelectedPath.TrimEnd('\\')), dialog.SelectedPath);
-
-                NavPanel.Visibility = Visibility.Visible;
-                Open(Resolve(dialog.SelectedPath));
+                Choose(dialog.SelectedPath);
             }
+        }
+
+        private void Choose(string folder)
+        {
+            string path = Resolve(folder);
+
+            // Before anything here changes: a window that is refused stays on what it had.
+            if (!App.Claim(path, _log))
+            {
+                _log.Info("another editor already has " + path + ", so it was not opened here");
+                StatusLine.Text = "Another editor already has " + path + " open. Use that one, or close it and choose again.";
+                return;
+            }
+
+            // The project's own folder, whichever of the three ways of naming it was picked.
+            string directory = Path.GetDirectoryName(Path.GetDirectoryName(path));
+            EditorRequest chosen = new EditorRequest(directory, Path.GetFileName(directory));
+
+            // A window started by hand learns its project here, so this is where the column and
+            // the header start naming it.
+            _log.About(chosen.ProjectName, chosen.ProjectDirectory);
+            Header.Subtitle = EditorStatus.Subtitle(chosen);
+
+            NavPanel.Visibility = Visibility.Visible;
+            Open(path);
         }
 
         private static string Resolve(string chosen) => ConfigLocation.Resolve(chosen);

@@ -20,11 +20,57 @@ function ProgramFiles64
 
 # Core.InstallPaths.Root, by the same two rules Core uses. PLC_FRAMEWORK_HOME wins, so a
 # run without elevation can install into a staging folder the Add-In will also look in.
+#
+# Written in full and with no backslash at the end, which robocopy takes for an escaped quote when
+# the path has a space. A * or a quote in it stops the script here, before anything is touched.
 function InstallRoot
 {
-    if ($env:PLC_FRAMEWORK_HOME) { return $env:PLC_FRAMEWORK_HOME }
+    if ($env:PLC_FRAMEWORK_HOME) {
+        try { $root = [IO.Path]::GetFullPath($env:PLC_FRAMEWORK_HOME) }
+        catch { throw "PLC_FRAMEWORK_HOME is not a path Windows accepts: " + $_.Exception.InnerException.Message }
+
+        if ($root -eq [IO.Path]::GetPathRoot($root)) { return $root }
+
+        return $root.TrimEnd("\")
+    }
 
     return Join-Path (ProgramFiles64) "PLC-Framework"
+}
+
+# Why the installer may not empty that folder nor the uninstaller delete it, or nothing when they
+# may: it is not there, it is empty, or it holds one of our applications. PLC_FRAMEWORK_HOME is
+# typed by hand, and pointed at a folder of somebody's own files both would delete them without a
+# question.
+#
+# The applications are what tells, so they are the first thing copied and the last deleted: a run
+# cut short leaves a folder that the next one still knows.
+function FolderProblem($folder)
+{
+    if (-not (Test-Path -LiteralPath $folder)) { return }
+    if (Test-Path -LiteralPath $folder -PathType Leaf) { return "is a file, not a folder." }
+
+    try { $items = @(Get-ChildItem -LiteralPath $folder -Force -ErrorAction Stop) }
+    catch { return "cannot be read: " + $_.Exception.Message }
+
+    if ($items.Count -eq 0) { return }
+    if (@($items | Where-Object { -not $_.PSIsContainer -and $_.Name -like "PLC-Framework.*.exe" }).Count -gt 0) { return }
+
+    return "holds files and no PLC-Framework application, so it does not look like ours."
+}
+
+# The same words from both, with what the script did not do.
+function RefuseFolder($folder, $problem, $outcome)
+{
+    Write-Host ("`n   {0}" -f $folder) -ForegroundColor Red
+    Write-Host ("   {0}" -f $problem) -ForegroundColor Red
+    Write-Host ("   {0}" -f $outcome) -ForegroundColor Red
+
+    if ($env:PLC_FRAMEWORK_HOME) {
+        Write-Host "   The PLC_FRAMEWORK_HOME variable names it: check that it is the folder you mean." -ForegroundColor Red
+    }
+    else {
+        Write-Host "   If nothing in it is worth keeping, delete it by hand." -ForegroundColor Red
+    }
 }
 
 # Core.InstallPaths.UserRoot. Per user, and never touched by the installer: whichever

@@ -87,6 +87,14 @@ namespace Core.Repo.Local
             if (string.IsNullOrWhiteSpace(local.DependencyFile))
                 return Failed("coreRepo.dependencyFile is empty.");
 
+            string whole = local.RepositoryPath + local.Folder + local.DependencyFile;
+
+            string refused = Refused("coreRepo.repositoryPath", local.RepositoryPath, whole, lookup)
+                ?? Refused("coreRepo.folder", local.Folder, whole, lookup)
+                ?? Refused("coreRepo.dependencyFile", local.DependencyFile, whole, lookup);
+
+            if (refused != null) return Failed(refused);
+
             string repository = Variables.Expand(local.RepositoryPath.Trim(), lookup);
             string coreFolderValue = Variables.Expand(local.Folder.Trim(), lookup);
             string dependencyFile = Variables.Expand(local.DependencyFile.Trim(), lookup);
@@ -157,6 +165,13 @@ namespace Core.Repo.Local
 
             return field + ": ${" + name + "} is not set. Add it to the .env at " +
                 (InstallPaths.EnvFile ?? "the per-user folder") + ".";
+        }
+
+        private static string Refused(string field, string written, string whole, Func<string, string> lookup)
+        {
+            string refusal = NetworkPath.Refusal(written, whole, lookup);
+
+            return refusal == null ? null : field + ": " + refusal;
         }
 
         private static LocalSource Failed(string problem) => new LocalSource(null, null, null, null, problem);

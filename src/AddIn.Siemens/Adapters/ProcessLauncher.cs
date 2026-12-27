@@ -1,6 +1,7 @@
 using System;
 
 using AddIn.Shared.Adapters;
+using AddIn.Shared.Handoff;
 
 using SiemensProcess = Siemens.Engineering.AddIn.Utilities.Process;
 using SiemensProcessStartInfo = Siemens.Engineering.AddIn.Utilities.ProcessStartInfo;
@@ -49,7 +50,7 @@ namespace AddIn.Adapters
 
                     // Write, then close. The satellite reads to end of input, so it stays
                     // blocked on the pipe until this end is shut.
-                    process.StandardInput.Write(standardInput);
+                    process.StandardInput.Write(HandoffText.Ascii(standardInput));
                     process.StandardInput.Close();
 
                     return null;
@@ -163,7 +164,7 @@ namespace AddIn.Adapters
         {
             try
             {
-                if (standardInput != null) process.StandardInput.Write(standardInput);
+                if (standardInput != null) process.StandardInput.Write(HandoffText.Ascii(standardInput));
                 process.StandardInput.Close();
             }
             catch (Exception)
