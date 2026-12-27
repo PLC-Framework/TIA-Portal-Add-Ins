@@ -41,14 +41,15 @@ body:
     id: tia-version
     attributes:
       label: TIA Portal version
-      description: V17 to V20 use the V20 package; V21 uses the V21 one. They do not read each other's folders.
+      description: V17 to V20 use the V20 package; V21 and V21.1 each have their own. They do not read each other's folders.
       options:
         - "V17"
         - "V18"
         - "V19"
         - "V20"
         - "V21"
-        - "Two versions installed side by side"
+        - "V21.1"
+        - "Several versions installed side by side"
     validations:
       required: true
 

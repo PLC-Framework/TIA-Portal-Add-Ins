@@ -1,10 +1,10 @@
-<h1 align="center">TIA Portal V20, V21 Add-Ins and Satellite apps</h1>
+<h1 align="center">TIA Portal V20, V21, V21.1 Add-Ins and Satellite apps</h1>
 
 <p align="center"> <img src="assets/Brand/favicon.svg" alt="PLC-Framework" width="140" height="140"> </p>
 
 <p align="center"><b><a href="https://plc-framework.github.io/TIA-Portal-Add-Ins/">Documentation</a></b> · English · <a href="README.es.md">Español</a></p>
 
-A <b>TIA Portal Add-In</b> that brings a project's folder structure and naming rules under one versioned configuration file, plus the <b>desktop apps it launches</b> from the TIA menu. Written against Siemens Openness for <b>TIA Portal V17–V20 and V21</b>.
+A <b>TIA Portal Add-In</b> that brings a project's folder structure and naming rules under one versioned configuration file, plus the <b>desktop apps it launches</b> from the TIA menu. Written against Siemens Openness for <b>TIA Portal V17–V20, V21 and V21.1</b>.
 
 ## What it does
 
@@ -24,7 +24,7 @@ The configuration lives **inside the TIA project**, in `.plc-framework\`, so it 
 
 ## Quick start
 
-1. **Requirements**: TIA Portal V17–V20 or V21, .NET Framework 4.8, administrator rights once, and your Windows user in the local **"Siemens TIA Openness"** group — without it the Add-In does not appear, and TIA gives no clue why.
+1. **Requirements**: TIA Portal V17–V20, V21 or V21.1, .NET Framework 4.8, administrator rights once, and your Windows user in the local **"Siemens TIA Openness"** group — without it the Add-In does not appear, and TIA gives no clue why.
 2. Download the release archive, unpack it anywhere, and run `install.cmd` as administrator.
 3. In TIA Portal, enable it in *Options → Add-Ins*: the package is **not signed**, so TIA lists it as untrusted until you do. That is expected, not a fault.
 4. Restart TIA Portal — a package copied while it is running is not picked up — then right-click the project or a PLC in the project tree.
@@ -33,7 +33,7 @@ Uninstalling, and what to do when the Add-In does not show up: [Getting started]
 
 ## What to expect
 
-This is **early**. It is used daily on one engineer's projects and has been exercised against two real CPUs and both TIA versions, but you are among the first people outside that. The hierarchy and the naming rules come from **your** `config.json`: without one you get the editor and a template to start from, not a result, so try it on a scratch project first. There is no migration yet between versions of the configuration format. Feedback is the point of publishing it: open an issue with what you did, what happened, and the version from the About window.
+This is **early**. It is used daily on one engineer's projects and has been exercised against two real CPUs and TIA Portal V20, V21 and V21.1, but you are among the first people outside that. The hierarchy and the naming rules come from **your** `config.json`: without one you get the editor and a template to start from, not a result, so try it on a scratch project first. There is no migration yet between versions of the configuration format. Feedback is the point of publishing it: open an issue with what you did, what happened, and the version from the About window.
 
 ## Building
 

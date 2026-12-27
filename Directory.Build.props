@@ -2,13 +2,14 @@
 
 <!--
   Imported automatically by every project under this folder, which is the point: the version
-  is stated once and the seven projects inherit it. MSBuild walks up from each .csproj until
+  is stated once and every project inherits it. MSBuild walks up from each .csproj until
   it finds this file, so a new project picks it up by existing.
 
-  BUMPING A RELEASE TOUCHES TWO MORE FILES, and nothing here can reach them:
+  BUMPING A RELEASE TOUCHES ONE MORE FILE PER TIA VERSION, and nothing here can reach them:
 
       src\AddIn.V20\Config.xml     <AddInVersion> and <Product><Version>
       src\AddIn.V21\Config.xml     the same
+      src\AddIn.V21.1\Config.xml   the same
 
   The Publisher's schema wants the number written out in its own XML, and it is what TIA
   shows in Options -> Add-Ins. Leaving those behind produces an Add-In that reports one
@@ -20,8 +21,8 @@
   <PropertyGroup>
     <!--
       One number, and only one. The SDK derives the rest and they are deliberately not
-      restated here: AssemblyVersion and FileVersion both come out as 1.0.0.0, verified by
-      building with nothing but this property set.
+      restated here: AssemblyVersion and FileVersion both come out as this number with a
+      fourth component, 0, verified by building with nothing but this property set.
 
       They are three digits against four because they are two different things.
       Version is SemVer - three components plus an optional suffix, 1.0.0-beta.1 - and it
@@ -31,14 +32,14 @@
       Restating all three would recreate the drift this file exists to remove: raise Version
       alone and the assemblies would keep reporting the old number, silently.
 
-      THREE COMPONENTS EVERYWHERE A PERSON LOOKS. The Config.xml files carry 1.0.0 too - the
+      THREE COMPONENTS EVERYWHERE A PERSON LOOKS. The Config.xml files carry the same three - the
       Publisher's schema allows one to four - so About, both window titles, and TIA's Add-Ins
       list all read the same shape. The four-component form survives only where Windows
       insists on it: AssemblyVersion and FileVersion are System.Version, which has four
       integer fields and no way to have three, and the assembly part names inside the .addin
       inherit that. Nobody sees those, and they are not an inconsistency to go and fix.
     -->
-    <Version>1.1.0</Version>
+    <Version>2.0.0</Version>
 
     <Product>PLC-Framework</Product>
     <Company>PLC-Framework</Company>

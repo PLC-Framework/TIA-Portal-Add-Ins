@@ -32,9 +32,9 @@ namespace AddIn.Shared.Actions
     /// identically - the Add-In is *in* a project, and `TiaPortalProcess.ProjectPath` says
     /// what each running instance has open.
     ///
-    /// **Two executables, one per TIA version**, since Openness is a different assembly with
-    /// a different public key token in V20 and V21. The version project names its own, which
-    /// is the one place that knows.
+    /// **One executable per TIA version**, since the Openness assemblies have another name or
+    /// another version in each. The version project names its own, which is the one place that
+    /// knows.
     /// </summary>
     public static class CoreUpdaterAction
     {
@@ -49,12 +49,12 @@ namespace AddIn.Shared.Actions
         /// <summary>What the operator is told the satellite is called.</summary>
         private const string Satellite = "The core updater";
 
-        /// <summary>The executable for one TIA version - <c>V20</c> or <c>V21</c>.</summary>
+        /// <summary>The executable for one TIA version, as <c>V20</c> or <c>V21.1</c>.</summary>
         public static string ExecutableFor(string tiaVersion) =>
             "PLC-Framework.Satellite.CoreUpdater." + tiaVersion;
 
         /// <param name="tiaVersion">
-        /// <c>V20</c> or <c>V21</c>, supplied by the version project. It is the only thing the
+        /// Such as <c>V20</c> or <c>V21.1</c>, supplied by the version project. It is the only thing the
         /// Add-In knows about its own TIA version - **no Siemens API exposes it**, which is
         /// why this is passed rather than asked.
         /// </param>

@@ -10,7 +10,7 @@ using Openness.Shared;
 namespace Satellite.ImportObjects
 {
     /// <summary>
-    /// The application, shared by the V20 and V21 executables - the core updater's shape.
+    /// The application, shared by the executables of every TIA version - the core updater's shape.
     ///
     /// **No `App.xaml`**: an `ApplicationDefinition` generates a `Main`, which would have to live
     /// in one assembly. The window merges the brand dictionaries itself.
@@ -54,7 +54,7 @@ namespace Satellite.ImportObjects
         /// What the Add-In wrote: <c>&lt;project&gt; &lt;plc&gt; &lt;unit|*&gt; &lt;tree&gt; [folder ...]</c>,
         /// read by <see cref="ImportPlace.Parse"/> - the same type that wrote it.
         /// </param>
-        /// <param name="tiaVersion"><c>V20</c> or <c>V21</c>, shown beside the title.</param>
+        /// <param name="tiaVersion">Such as <c>V20</c> or <c>V21.1</c>, shown beside the title.</param>
         public static int Run(
             Func<Log, IImportSession> connect,
             Func<string> whereItLooked = null,

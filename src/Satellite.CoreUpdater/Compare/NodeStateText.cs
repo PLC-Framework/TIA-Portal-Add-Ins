@@ -13,12 +13,20 @@ namespace Satellite.CoreUpdater.Compare
             switch (one.State)
             {
                 case NodeState.Held: return "in the project";
-                case NodeState.AtAnotherVersion: return "the project has v" + one.HeldVersion;
+                case NodeState.AtAnotherVersion: return Another(one.HeldVersion);
                 case NodeState.Absent: return "absent";
             }
 
             return "not covered by the map";
         }
+
+        /// <summary>
+        /// The version the project has, or that it could not be read: up to V20 it comes out of
+        /// an export, and TIA will not export an object it holds as inconsistent - as one just
+        /// downloaded can be, until the PLC is compiled.
+        /// </summary>
+        private static string Another(string version) =>
+            string.IsNullOrWhiteSpace(version) ? "in the project, version not read" : "the project has v" + version;
 
         /// <summary>
         /// **Absent is muted, not marked.** It is 241 of 247 rows in a project that has taken a

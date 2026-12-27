@@ -1,10 +1,10 @@
-<h1 align="center">Add-Ins de TIA Portal V20 y V21 y aplicaciones satélite</h1>
+<h1 align="center">Add-Ins de TIA Portal V20, V21 y V21.1 y aplicaciones satélite</h1>
 
 <p align="center"> <img src="assets/Brand/favicon.svg" alt="PLC-Framework" width="140" height="140"> </p>
 
 <p align="center"><b><a href="https://plc-framework.github.io/TIA-Portal-Add-Ins/?lang=es">Documentación</a></b> · <a href="README.md">English</a> · Español</p>
 
-Un <b>Add-In de TIA Portal</b> que reúne la estructura de carpetas y las reglas de nombres de un proyecto en un único fichero de configuración versionado, junto con las <b>aplicaciones de escritorio que lanza</b> desde el menú de TIA. Escrito sobre Siemens Openness para <b>TIA Portal V17–V20 y V21</b>.
+Un <b>Add-In de TIA Portal</b> que reúne la estructura de carpetas y las reglas de nombres de un proyecto en un único fichero de configuración versionado, junto con las <b>aplicaciones de escritorio que lanza</b> desde el menú de TIA. Escrito sobre Siemens Openness para <b>TIA Portal V17–V20, V21 y V21.1</b>.
 
 ## Qué hace
 
@@ -24,7 +24,7 @@ La configuración vive **dentro del proyecto de TIA**, en `.plc-framework\`, as�
 
 ## Inicio rápido
 
-1. **Requisitos**: TIA Portal V17–V20 o V21, .NET Framework 4.8, permisos de administrador una vez y tu usuario de Windows en el grupo local **"Siemens TIA Openness"**. Sin él, el Add-In no aparece y TIA no dice por qué.
+1. **Requisitos**: TIA Portal V17–V20, V21 o V21.1, .NET Framework 4.8, permisos de administrador una vez y tu usuario de Windows en el grupo local **"Siemens TIA Openness"**. Sin él, el Add-In no aparece y TIA no dice por qué.
 2. Descarga el archivo de la versión, descomprímelo donde quieras y ejecuta `install.cmd` como administrador.
 3. En TIA Portal, actívalo en *Opciones → Add-Ins* (*Options → Add-Ins*): el paquete **no está firmado**, así que TIA lo lista como no fiable hasta que lo hagas. Es lo esperado, no un fallo.
 4. Reinicia TIA Portal (no detecta un paquete copiado mientras está abierto) y haz clic con el botón derecho en el proyecto o en un PLC del árbol del proyecto.
@@ -33,7 +33,7 @@ Cómo desinstalarlo y qué hacer cuando el Add-In no aparece: [Primeros pasos](d
 
 ## Qué esperar
 
-Está en una **fase temprana**. Se usa a diario en los proyectos de un ingeniero y se ha probado con dos CPU reales y con las dos versiones de TIA, pero eres de las primeras personas fuera de eso. La jerarquía y las reglas de nombres salen de **tu** `config.json`: sin él obtienes el editor y una plantilla para empezar, no un resultado, así que pruébalo primero en un proyecto de pruebas. Todavía no hay migración entre versiones del formato de configuración. Se publica precisamente para recibir opiniones: abre una incidencia con lo que hiciste, lo que pasó y la versión que muestra la ventana *About*.
+Está en una **fase temprana**. Se usa a diario en los proyectos de un ingeniero y se ha probado con dos CPU reales y con TIA Portal V20, V21 y V21.1, pero eres de las primeras personas fuera de eso. La jerarquía y las reglas de nombres salen de **tu** `config.json`: sin él obtienes el editor y una plantilla para empezar, no un resultado, así que pruébalo primero en un proyecto de pruebas. Todavía no hay migración entre versiones del formato de configuración. Se publica precisamente para recibir opiniones: abre una incidencia con lo que hiciste, lo que pasó y la versión que muestra la ventana *About*.
 
 ## Compilación
 

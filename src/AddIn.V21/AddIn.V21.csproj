@@ -49,11 +49,14 @@
 
   </ItemGroup>
 
-  <!-- Shared sources: the same Siemens code serves V20 and V21, but the Siemens assemblies have
-       different names and public key tokens in each version, so one binary cannot serve both.
-       The files are compiled into each version project; what differs stays in the project. -->
+  <!-- Shared sources: the same Siemens code serves every TIA version, but the Siemens assemblies
+       have different names or versions in each, so one binary cannot serve them all.
+       The files are compiled into each version project; what differs stays in the project.
+       AddIn.Siemens.MessageBoxService is the notifier for a TIA that hands out its message box
+       as a service. -->
   <ItemGroup>
     <Compile Include="..\AddIn.Siemens\**\*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\AddIn.Siemens.MessageBoxService\**\*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- Assets are embedded in AddIn.Shared and travel inside the .addin with it, so there

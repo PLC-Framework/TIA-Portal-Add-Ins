@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>TIA Portal V20, V21 Add-Ins and Satellite apps</title>
+  <title>TIA Portal V20, V21, V21.1 Add-Ins and Satellite apps</title>
   <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
   <link rel="stylesheet" href="styles.css">
   <script src="theme.js"></script>
@@ -33,11 +33,11 @@
 
     <main>
       <article lang="en">
-        <h1 id="en-top">TIA Portal V20, V21 Add-Ins and Satellite apps</h1>
+        <h1 id="en-top">TIA Portal V20, V21, V21.1 Add-Ins and Satellite apps</h1>
 
         <section class="front">
           <h2 id="en-purpose">What it is for</h2>
-          <p>A <strong>TIA Portal Add-In</strong> that brings a project's folder structure and naming rules under one versioned configuration file, plus the <strong>desktop apps it launches</strong> from the TIA menu. Written against Siemens Openness for TIA Portal V17–V20 and V21.</p>
+          <p>A <strong>TIA Portal Add-In</strong> that brings a project's folder structure and naming rules under one versioned configuration file, plus the <strong>desktop apps it launches</strong> from the TIA menu. Written against Siemens Openness for TIA Portal V17–V20, V21 and V21.1.</p>
           <p>This page is the whole documentation: installing it, configuring a project, each app, how it is built and what was measured along the way. The chapters are in the sidebar; the <a href="https://github.com/PLC-Framework/TIA-Portal-Add-Ins/blob/main/README.md">README</a> is the short version.</p>
         </section>
 
@@ -48,6 +48,15 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>24</td><td>2026-12-27</td><td>Core updater: the core tree says when the version of an object in the project could not be read.</td></tr>
+              <tr><td>23</td><td>2026-12-26</td><td>Core updater: the core tree nests its folders, and each one has a tick box that takes everything under it.</td></tr>
+              <tr><td>22</td><td>2026-12-26</td><td>The export and the coding-style check show their messages after releasing TIA Portal's exclusive access.</td></tr>
+              <tr><td>21</td><td>2026-12-26</td><td>Release 2.0.0: TIA Portal V21.1, and version 2 of <code>config.json</code>. A project configured with 1.x has to be moved to version 2 by hand, and the repository tokens entered again.</td></tr>
+              <tr><td>20</td><td>2026-12-26</td><td>The requirements and the installation guide cover TIA Portal V21.1, and <a href="#en-development-adding-a-tia-portal-version"><em>Adding a TIA Portal version</em></a> says what a new one needs.</td></tr>
+              <tr><td>19</td><td>2026-12-26</td><td>The installer and the uninstaller handle the TIA Portal V21.1 package: installed per user, and removed without touching the V21 one.</td></tr>
+              <tr><td>18</td><td>2026-12-26</td><td>TIA Portal V21.1 has a package of its own, with the same functions as V21: the Add-In, which writes to <code>add-in-v21.1.log</code>, the core updater and import objects.</td></tr>
+              <tr><td>17</td><td>2026-12-26</td><td>The core updater and import objects load only the Openness assemblies of the TIA Portal they were built for: with V21 missing from the registry and V21.1 installed, the V21 ones could load V21.1's.</td></tr>
+              <tr><td>16</td><td>2026-12-26</td><td>No version project compiles another one's files any more: the Openness clients share <code>src/Openness.Siemens/</code>, the executables of the core updater and of import objects share their <code>Main</code>, and code that only some versions can use has a folder named after the API it uses; nothing changes in TIA Portal.</td></tr>
               <tr><td>15</td><td>2026-12-24</td><td>Version 2 of <code>config.json</code>, mandatory and with no conversion from the first: <code>coreRepo</code> and <code>templateRepo</code> are separate sections, each with its <code>source</code>, and <code>hierarchy</code> and <code>codingStyle</code> are at the root. The repository tokens are kept encrypted in <code>secrets.json</code>, one per repository, and are no longer read from the <code>.env</code>.</td></tr>
               <tr><td>14</td><td>2026-12-23</td><td>The coding-style report says why when what TIA Portal sent could not be read, in the window and in its log, instead of saying that the check did not finish; a folder that will not open is recorded in the log too.</td></tr>
               <tr><td>13</td><td>2026-12-23</td><td>The core updater says when the installation folder could not be resolved, as the other satellites do, instead of reporting itself missing from an empty path.</td></tr>
@@ -83,7 +92,7 @@
           <tbody>
           <tr>
           <td><strong>TIA Portal</strong></td>
-          <td>V17–V20 for the V20 package, or V21 for the V21 one. Both can be installed side by side; each only ever loads its own</td>
+          <td>V17–V20 for the V20 package, V21 for the V21 one, or V21.1 for the V21.1 one. They can be installed side by side; each only ever loads its own</td>
           </tr>
           <tr>
           <td><strong>The Openness group</strong></td>
@@ -150,7 +159,7 @@
           </tr>
           </tbody>
           </table>
-          <p>Substitute <code>Portal V20</code> or <code>Portal V21</code>. <strong>Put the package in one of them, never both</strong> — TIA reads both, would load it twice, and which copy you are then testing is undecided.</p>
+          <p>Substitute <code>Portal V20</code>, <code>Portal V21</code> or <code>Portal V21.1</code>. <strong>Put the package in one of them, never both</strong> — TIA reads both, would load it twice, and which copy you are then testing is undecided.</p>
           <p>Three details that bite:</p>
           <ul>
           <li>The per-user folder is <strong><code>UserAddIns</code></strong>; the per-machine one is <strong><code>AddIns</code></strong>. Neither name is a typo for the other.</li>
@@ -169,6 +178,7 @@
    [2] your data                 %LOCALAPPDATA%\PLC-Framework    NOT RECOMMENDED
    [3] the Add-In for TIA V20    ...\Portal V20\AddIns\...
    [4] the Add-In for TIA V21    ...\Portal V21\UserAddIns\...
+   [5] the Add-In for TIA V21.1  ...\Portal V21.1\UserAddIns\...
 </code></pre>
           <p><strong>It looks in both Add-In folders for each version</strong>, not only the one the installer uses, because a package put in the other one by hand would otherwise stay loaded after an uninstall that reported success.</p>
           <p><strong>[2] is marked not recommended for a reason</strong>: it holds your saved PLC credentials, your repository tokens, your <code>.env</code>, and your customised template. Nothing reinstalls those. Whatever you leave, it says so afterwards rather than leaving you to wonder.</p>
@@ -180,7 +190,7 @@
           <li><strong>The Openness group</strong>, and a sign-out afterwards. See above.</li>
           <li><strong>The Add-In is not enabled</strong> in <em>Options → Add-Ins</em>, because it is unsigned.</li>
           <li><strong>TIA was not restarted</strong> after the package was copied.</li>
-          <li><strong>The package is in the wrong folder for that TIA version</strong> — <code>Portal V20\</code> for the V20 package, <code>Portal V21\</code> for the V21 one. They do not read each other's.</li>
+          <li><strong>The package is in the wrong folder for that TIA version</strong> — <code>Portal V20\</code> for the V20 package, <code>Portal V21\</code> for the V21 one, <code>Portal V21.1\</code> for the V21.1 one. They do not read each other's.</li>
           <li><strong>The package is in both folders</strong>, and the copy being loaded is not the one you changed.</li>
           </ol>
           <p>If none of those, open an issue with your TIA version, the exact folder you installed into, and whether the Add-In is listed at all in <em>Options → Add-Ins</em>.</p>
@@ -1116,13 +1126,13 @@ SatelliteLaunch.ReportFailure(notifier, Title, ExecutableName, error);
 
 Project tree  [Filter]                        Core tree  [Filter]
 +---------------------------+               +-------------------------------+
-| v *  (28)                 |               | v adt  (1)                    |
-|   v Program blocks  (15)  |               |   [ ] EAdtConstants v1.1      |
-|     v core  (15)          |               | v adt/queue  (4)              |
-|       v alarm  (10)       |               |   [ ] EQueueMethod v3.0       |
-|           _alarmBit v2.0  |  [ Sync folders with core ]   [ ] EQueueStatus |
-|             up to date    |  [ &lt;&lt; Download &amp; Import  ]    [ ] _queue v3.0  |
-|                           |               |                               |
+| v *  (28)                 |               | v [-] adt  (14)               |
+|   v Program blocks  (15)  |               |   v [x] queue  (4)            |
+|     v core  (15)          |               |       [x] _queue v3.0         |
+|       v alarm  (10)       |               |       [x] queue.EMethod v3.0  |
+|           _alarmBit v2.0  |  [   Sync folders with core    ]   …            |
+|             up to date    |  [ &lt;&lt; Download &amp; Import (4) ]   v [ ] stack  (4) |
+|                           |               |     [ ] EAdtConstants v1.1    |
 +---------------------------+               +-------------------------------+
 Project - 28 of 35 objects …                  Repository - 249 current nodes …
 
@@ -1158,9 +1168,10 @@ v *  (7)
           <li><strong>Every line says something.</strong> A core block with nothing against it reads <em>up to date</em>, so no line on either side trails off into nothing.</li>
           <li><strong>The counts are the filters</strong>, as in the coding-style report, on both sides now: by finding on the left, by state on the right. <strong>"Not from the core" starts off</strong> — in a real project it is most of the rows and this window is about the core — and the box stays on screen with its count, so nothing is hidden without saying how much. A row shows under <strong>any</strong> of its findings, so a block that is outdated <em>and</em> in the wrong folder does not vanish when one box is cleared.</li>
           <li><strong>A folder the tick boxes empty is not drawn.</strong> Folders exist in either tree only because something is in them, so filtering to the outdated blocks shows the folders that hold outdated blocks rather than the whole tree with two leaves in it.</li>
+          <li><strong>In the core tree every folder has a tick box too, and the folders are nested</strong> as they are in the repository, above the blocks each one holds. Ticking a folder ticks everything the filters show under it, however deep — what the project already has included, so filter to <code>Absent</code> first to pick only what is missing. A folder with part of it ticked is shown half ticked, and pressing it then ticks the rest. <strong>Changing a filter keeps the ticks that stay on screen and drops the ones it hides.</strong> What the ticked blocks depend on still comes down with them, on screen or not.</li>
           <li><strong>The right panel holds the whole core, not only the gap.</strong> What gets imported is not only what is missing: a block held at a retired version, or one sitting where its family does not otherwise live, is downloaded again too. Only what the core still stands behind, though — offering a retired version would be offering something the core has itself withdrawn. The folder comes from each node's own <code>file</code> in <code>core.json</code> rather than from a family written in a TITLE: the graph is the source of truth and it carries the path. A <code>file</code> that could leave the core folder (one that starts at a root, names a drive, or has a <code>.</code> or <code>..</code> segment) is refused: the node is not downloaded and the core's validation says so.</li>
           <li><strong>Inside a folder the blocks come first, then the data types, then the enumerations</strong> — <code>.scl</code>, <code>.udt</code>, <code>.xlsx</code>, by name inside each — so <code>adt/queue</code> reads <code>_queue</code>, <code>queueInstanceAttributes</code>, <code>EQueueMethod</code>, <code>EQueueStatus</code>: a function and what it works on, rather than four names in alphabetical order.</li>
-          <li><strong>What the project already has is what gets marked.</strong> <code>absent</code> is muted — it is 240 of 247 rows — and <code>in the project</code> and <code>the project has v1.1</code> are the two worth picking out. On a filtered map a node the walk never covered reads <em>not covered by the map</em>, a fourth state rather than a wrong one, and its tick box appears <strong>only then</strong>: on any other run it would be a box that never does anything.</li>
+          <li><strong>What the project already has is what gets marked.</strong> <code>absent</code> is muted — it is 240 of 247 rows — and <code>in the project</code> and <code>the project has v1.1</code> are the two worth picking out. On a filtered map a node the walk never covered reads <em>not covered by the map</em>, a fourth state rather than a wrong one, and its tick box appears <strong>only then</strong>: on any other run it would be a box that never does anything. An object whose version could not be read says <em>in the project, version not read</em>: up to V20 the version comes out of an export, and TIA refuses to export a block or data type it holds as inconsistent, as one just downloaded can be until the PLC is compiled.</li>
           <li><strong>A walk and a comparison never share the screen.</strong> They describe different moments, and leaving a map's counts under a comparison of another scope would be the kind of half-truth this window has spent four stages avoiding.</li>
           </ul>
           <blockquote>
@@ -1170,7 +1181,7 @@ v *  (7)
           <p>Checked against the real 264-node core rather than a fixture: each finding on names and versions the repository actually holds — <code>_mc_positioning1Axis</code> at v1.1 outdated behind the v2.0 its <code>deprecatedBy</code> names, <code>_dtlToString</code> at a version the core does not define with v1.2 and v1.3 offered beside it, a name the core has never heard of with nothing beside it, a UDT with no header judged by its TITLE alone, and a block outdated and split at once. The two directions: 247 current nodes, four bases held, 243 absent — and a base held at an <em>old</em> version counted as outdated rather than missing. On a filtered map, absent silent and the rest still judged. Then the whole chain from a <code>config.json</code> naming the real repository: 264 nodes copied into <code>.plc-framework\repo\core\</code> — the whole folder, as a Load did then; since 2026-09-22 it copies <code>core.json</code> alone — read back out of the copy, validating clean, a node resolving to its own source file — and a project that names no core, a folder that is not there, and a remote repository each answered in their own words. And rendered end to end on the real window.</p>
           <p>The two panels were driven on that window with the same real core behind them. The project tree: one root named for the scope, under it the three trees TIA names, and under those the folders the map's own paths carry, each counted by what is below it however deep. A line reading <code>nodeLink  v1.1  PlcStruct  its family is in more than one folder</code>, and a clean one reading <code>up to date</code>. Both trees open to the leaves. Filtering to the outdated left two leaves and <strong>took the folders that no longer held any</strong> — while the one that kept a leaf stayed — nothing ticked left no tree at all, and putting the boxes back rebuilt it. On the right: one tick box per state with its count, no fourth box on a map that cannot produce one, narrowing to <code>In the project</code> leaving three nodes in three folders and the rest still open — and on a <em>filtered</em> map, <code>Absent (0)</code> with <code>Not covered (242)</code> beside it, and the root taking the unit's name.</p>
           <h4 id="en-satellites-downloading-from-the-core">Downloading from the core</h4>
-          <p>Tick blocks in the repository panel and press <strong>Download</strong>. Each one comes down <strong>with everything it depends on</strong>, as the sources the core keeps, and goes into the folder its family names: <code>Program blocks/core/adt/queue</code>, <code>PLC data types/core/node</code>.</p>
+          <p>Tick blocks, or whole folders, in the repository panel and press <strong>&lt;&lt; Download &amp; Import</strong>, which says how many are ticked. Each one comes down <strong>with everything it depends on</strong>, as the sources the core keeps, and goes into the folder its family names: <code>Program blocks/core/adt/queue</code>, <code>PLC data types/core/node</code>.</p>
           <ul>
           <li><strong>Dependencies come from the graph, and only the ones the core defines.</strong> 147 of the core's 296 edges point at Siemens' own blocks — <code>TP_TIME</code>, <code>TON_TIME</code> — and none of those is ours to import. Dependencies are written <strong>before</strong> what needs them, because a UDT has to exist before the block whose interface names it.</li>
           <li><strong>The sources come down then, and only those.</strong> Once it is settled what will be written — by the window below, or at once when the download meets nothing the project has — the sources of exactly what will be written — nothing for an entry left as it is — are copied from a local core or downloaded from a remote one into <code>repo\tmp\</code>, which the import reads from and clears when it is done. Where each goes in the project comes from <code>core.json</code>, so they land flat under their own names.</li>
@@ -1218,8 +1229,9 @@ v *  (7)
           <li><strong>A tag table moves this way too</strong>, and here SimaticML is the door that works: what comes <em>out</em> of a project is SimaticML. The PLC's default table is refused by name — TIA rebuilds it, and it never came from the core.</li>
           </ul>
           <blockquote>
-          <p><strong>Three projects for one window.</strong> <code>Satellite.CoreUpdater</code> is a library with the window and a port; <code>…V20.exe</code> and <code>…V21.exe</code> are thin shells around it. Openness is <code>Siemens.Engineering</code> in V17–V20 and <code>Siemens.Engineering.Base</code> in V21 — different assemblies with different public key tokens — so one binary cannot serve both, the same reason the Add-In exists twice. The library references no Siemens assembly at all, which is checkable from its metadata rather than promised in prose.</p>
-          <p><strong>An Openness client has to locate the assemblies at run time</strong>, and the registry only half helps. On a station with both installed, <code>HKLM\SOFTWARE\Siemens\Automation\Openness\20.0\PublicAPI\</code> publishes <code>Siemens.Engineering</code> with its path for every API V20 serves — while <strong><code>21.0\PublicAPI\21.0.0.0</code> publishes <code>EngineeringVersion</code> and nothing else.</strong> So V20 resolves by name and V21 has to derive: what V20 publishes is the <em>layout</em>, <code>…\Portal V20\PublicAPI\V20\</code>, and the same installation root with the version rewritten is where V21's are. The root comes from the machine rather than from a hardcoded <code>C:\Program Files</code>.</p>
+          <p><strong>Four projects for one window.</strong> <code>Satellite.CoreUpdater</code> is a library with the window and a port; <code>…V20.exe</code>, <code>…V21.exe</code> and <code>…V21.1.exe</code> are thin shells around it. Openness is <code>Siemens.Engineering</code> in V17–V20 and <code>Siemens.Engineering.Base</code> from V21 on — different assemblies with different public key tokens, and with another version in V21.1 — so one binary cannot serve them all, the same reason there is one Add-In per version. The library references no Siemens assembly at all, which is checkable from its metadata rather than promised in prose.</p>
+          <p><strong>An Openness client has to locate the assemblies at run time</strong>, and the registry only half helps. On a station with V20, V21 and V21.1 installed, <code>HKLM\SOFTWARE\Siemens\Automation\Openness\20.0\PublicAPI\</code> publishes <code>Siemens.Engineering</code> with its path for every API V20 serves — while <strong>the keys <code>21.0</code> and <code>21.1</code> give a path for <code>Siemens.Engineering.Base</code> and for no other assembly.</strong> So V20 resolves by name, and from V21 on <code>Siemens.Engineering.Step7</code> has to be derived: what a published path gives is the <em>layout</em>, <code>…\Portal V20\PublicAPI\V20\</code>, and the same installation root with the version rewritten is where the others are. The root comes from the machine rather than from a hardcoded <code>C:\Program Files</code>.</p>
+          <p><strong>V21 and V21.1 can only be told apart by the assembly's version</strong>: <code>21.0.0.0</code> and <code>21.1.0.0</code>, with the same names and the same public key token, and V21.1 brings a copy of V21's API as well. The CLR would load one for the other without a word. <code>OpennessAssemblies</code> therefore looks in its own version's folder first and reads the version of every file it finds before loading it: from V21 on it has to be the one the executable was built against, and the V17–V20 build also takes an older one. What it passes over is in the report the window shows. A file put beside the executable by hand is used as it is.</p>
           <p>When it still fails the window names what the loader said <strong>and where it looked</strong> — which keys existed, what each published, which folders were probed — and that panel scrolls, because the account is longer than the window. The two failures worth telling apart are "the assemblies are not here" and "TIA refused the connection", the second of which usually means the Windows user is not in the <strong>Siemens TIA Openness</strong> group.</p>
           </blockquote>
           <p>Exercised here without TIA Portal, by running the real shared library behind a stand-in session: attached to a saved project, attached to one never saved, nothing running, several running, and the Openness assemblies missing — with the rendered window read back each time, which is what confirms the dark theme and the brand icon resolved rather than silently falling back.</p>
@@ -1339,7 +1351,9 @@ From   E:\exports\adt                                        [...]
     ├── BlockTemplate/        (net48, AnyCPU) — the template engine: reads, renders and checks a block template ← EXISTS
     ├── AddIn.V20/            (net48, x64) — references PublicAPI\V20.addIn (V17–V20) ← EXISTS
     ├── AddIn.V21/            (net48, x64) — references PublicAPI\V21\net48           ← EXISTS
-    ├── AddIn.Siemens/        (sources only, no project) — compiled into AddIn.V20 and AddIn.V21 ← EXISTS
+    ├── AddIn.V21.1/          (net48, x64) — references PublicAPI\V21.1\net48         ← EXISTS
+    ├── AddIn.Siemens/        (sources only, no project) — compiled into AddIn.V20, V21 and V21.1 ← EXISTS
+    ├── AddIn.Siemens.MessageBoxService/ (sources only, no project) — the notifier, compiled into AddIn.V21 and V21.1 ← EXISTS
     ├── Satellite.About/      (net48, WPF) — the About window                         ← EXISTS
     ├── Satellite.DataBlockSnapshot/  (net48, WPF) — captures a DB to .xlsx           ← EXISTS
     ├── Satellite.ConfigEditor/       (net48, WPF) — edits config.json                ← EXISTS
@@ -1347,18 +1361,24 @@ From   E:\exports\adt                                        [...]
     ├── Satellite.CoreUpdater/        (net48, WPF, LIBRARY) — the window, its port, Compare\, Download\, Sync\ ← EXISTS
     ├── Satellite.CoreUpdater.V20/    (net48, x64) — the same app, Openness V17–V20   ← EXISTS
     ├── Satellite.CoreUpdater.V21/    (net48, x64) — the same app, Openness V21       ← EXISTS
-    ├── Satellite.CoreUpdater.Siemens/ (sources only, no project) — compiled into Satellite.CoreUpdater.V20 and V21 ← EXISTS
+    ├── Satellite.CoreUpdater.V21.1/  (net48, x64) — the same app, Openness V21.1     ← EXISTS
+    ├── Satellite.CoreUpdater.Siemens/ (sources only, no project) — compiled into Satellite.CoreUpdater.V20, V21 and V21.1 ← EXISTS
+    ├── Satellite.CoreUpdater.Siemens.TitleProperty/ (sources only, no project) — reading a title, compiled into Satellite.CoreUpdater.V21 and V21.1 ← EXISTS
     ├── Openness.Shared/              (net48, AnyCPU) — the Openness client, NO Siemens  ← EXISTS
     ├── Openness.V20/                 (net48, x64) — the same client's Siemens half, V17–V20  ← EXISTS
-    ├── Openness.V21/                 (net48, x64) — Openness.V20's files, built against V21  ← EXISTS
+    ├── Openness.V21/                 (net48, x64) — the same client's Siemens half, V21      ← EXISTS
+    ├── Openness.V21.1/               (net48, x64) — the same client's Siemens half, V21.1    ← EXISTS
+    ├── Openness.Siemens/             (sources only, no project) — compiled into Openness.V20, V21 and V21.1 ← EXISTS
     ├── Satellite.ImportObjects/      (net48, WPF, LIBRARY) — imports files into a folder  ← EXISTS
     ├── Satellite.ImportObjects.V20/  (net48, x64) — the same app, Openness V17–V20  ← EXISTS
     ├── Satellite.ImportObjects.V21/  (net48, x64) — the same app, Openness V21      ← EXISTS
+    ├── Satellite.ImportObjects.V21.1/ (net48, x64) — the same app, Openness V21.1   ← EXISTS
+    ├── Satellite.ImportObjects.Siemens/ (sources only, no project) — the entry point, compiled into Satellite.ImportObjects.V20, V21 and V21.1 ← EXISTS
     ├── Satellite.&lt;Name&gt;/     (net48, WPF) — a UI app the Add-In launches
     └── Tool.&lt;Name&gt;/          (net48) — a command-line helper
 </code></pre>
           <blockquote>
-          <p><strong>One satellite, three projects, and it is the first of its kind.</strong> <code>Satellite.CoreUpdater</code> is a <strong>library</strong>: it holds the window and an <code>ITiaSession</code> port, and references no Siemens assembly at all. The two executables beside it are thin — a <code>Main</code> and one adapter each, on top of <code>Openness.V20</code> / <code>Openness.V21</code> and the shared assembly resolver — because Openness is <code>Siemens.Engineering</code> (token <code>d29ec89bac048f84</code>) in V17–V20 and <code>Siemens.Engineering.Base</code> (token <code>29bfe5fdf4ba5d3b</code>) in V21, so one binary cannot serve both. Read off the built output, which is where a claim like that should come from: the library references <code>mscorlib</code>, <code>PresentationFramework</code>, WPF, <code>PLC-Framework.Openness.Shared</code> and <code>PLC-Framework.UI.Openness</code>, and <strong>not one Siemens assembly</strong>.</p>
+          <p><strong>One satellite, four projects, and it is the first of its kind.</strong> <code>Satellite.CoreUpdater</code> is a <strong>library</strong>: it holds the window and an <code>ITiaSession</code> port, and references no Siemens assembly at all. The three executables beside it are thin — the same <code>Main</code>, from <code>src/Satellite.CoreUpdater.Siemens/</code>, and one adapter each, on top of <code>Openness.V20</code>, <code>Openness.V21</code> or <code>Openness.V21.1</code> and the shared assembly resolver — because Openness is <code>Siemens.Engineering</code> (token <code>d29ec89bac048f84</code>) in V17–V20 and <code>Siemens.Engineering.Base</code> (token <code>29bfe5fdf4ba5d3b</code>) in V21 and V21.1, where the version tells them apart, so one binary cannot serve them all. Read off the built output, which is where a claim like that should come from: the library references <code>mscorlib</code>, <code>PresentationFramework</code>, WPF, <code>PLC-Framework.Openness.Shared</code> and <code>PLC-Framework.UI.Openness</code>, and <strong>not one Siemens assembly</strong>.</p>
           </blockquote>
           <pre><code>src/S7PlcWebserverApi/
 ├── S7PlcWebserverApi.csproj  SDK-style net48, Newtonsoft.Json, System.Net.Http
@@ -1540,18 +1560,22 @@ From   E:\exports\adt                                        [...]
 ├── TiaAttachment.cs · RunningPortal.cs   what an attach came to, and what was running
 ├── TiaWorker.cs              the one thread Openness objects live on, generic over the session
 ├── ParentProcess.cs          the chain of processes this one descends from
-└── OpennessAssemblies.cs     TIA's assemblies found at run time, for either version
+├── ApiVersion.cs             the API an executable was built against, and which assemblies can stand for it
+└── OpennessAssemblies.cs     TIA's assemblies found at run time, for any version
 </code></pre>
           <blockquote>
-          <p><strong>Copied out of <code>Satellite.CoreUpdater</code>, which now uses it</strong> and no longer keeps its own worker, project lookup, attachment or process chain (its two executables now use <code>Openness.V20</code> / <code>Openness.V21</code> and this resolver too). What differs from the copies it came from is what makes it shareable: the worker is generic over the session and hands answers back through a delegate instead of a WPF <code>Dispatcher</code>, the resolver takes the TIA version as an argument instead of carrying it in two near-identical files, and choosing the TIA Portal moved out of the Siemens half into <code>TiaWanted.Pick</code>, where it is tested with no TIA Portal at all.</p>
+          <p><strong>Copied out of <code>Satellite.CoreUpdater</code>, which now uses it</strong> and no longer keeps its own worker, project lookup, attachment or process chain (its executables use the <code>Openness.V*</code> of their version and this resolver too). What differs from the copies it came from is what makes it shareable: the worker is generic over the session and hands answers back through a delegate instead of a WPF <code>Dispatcher</code>, the resolver takes the TIA version as an argument instead of carrying it in two near-identical files, and choosing the TIA Portal moved out of the Siemens half into <code>TiaWanted.Pick</code>, where it is tested with no TIA Portal at all.</p>
           </blockquote>
-          <pre><code>src/Openness.V20/
-├── Openness.V20.csproj       SDK-style net48, x64, references Siemens.Engineering and Openness.Shared
+          <pre><code>src/Openness.Siemens/         sources only, no project: compiled into every version project
 ├── TiaClient.cs              the attach every satellite's session starts from, and the project's PLCs
 └── ImportSession.cs          IImportSession: the place found again, what exists, and three doors in
+
+src/Openness.VXX/
+├── Openness.VXX.csproj       SDK-style net48, x64, Siemens references + Openness.Shared, compiles Openness.Siemens
+└── TiaRelease.cs             which TIA Portal this build is for, as the registry and as the windows spell it
 </code></pre>
           <blockquote>
-          <p><strong><code>Openness.V21</code> has no source of its own.</strong> Its <code>.csproj</code> links every <code>.cs</code> of <code>Openness.V20</code> and builds it against <code>Siemens.Engineering.Base</code> and <code>Step7</code> — the surface is the same in both versions, the assemblies are not, and this is the first place the repository uses source linking rather than a duplicate. A file that has to differ one day is excluded from the link and written in <code>Openness.V21</code> instead.</p>
+          <p><strong>The version projects have one source of their own</strong>, <code>TiaRelease.cs</code>: two constants with the version, which the executables read to look for the assemblies and to say which TIA Portal they are for. For the rest, each one compiles <code>src/Openness.Siemens/</code> against its own assemblies: <code>Siemens.Engineering</code> in V20, <code>Siemens.Engineering.Base</code> and <code>Step7</code> in V21 and V21.1. The surface is the same in the three versions, the assemblies are not. No version project compiles another one's files, so a file that has to differ one day leaves the shared folder and is written in the version projects instead.</p>
           </blockquote>
           <pre><code>src/UI.Shared/
 ├── UI.Shared.csproj          SDK-style net48, UseWPF, references Core
@@ -1611,7 +1635,7 @@ From   E:\exports\adt                                        [...]
 </code></pre>
           <pre><code>src/Satellite.ImportObjects/
 ├── Satellite.ImportObjects.csproj  LIBRARY: references Core, UI.Shared, UI.Openness, Openness.Shared; System.Windows.Forms
-├── ImportObjectsApp.cs       the application both executables run: the place off the command line, then attach
+├── ImportObjectsApp.cs       the application every executable runs: the place off the command line, then attach
 ├── MainWindow.xaml(.cs)      the folder clicked, a Windows folder, its files in import order, one run; the attach panels and sizing come from UI.Openness
 ├── Files/FileRow.cs          one file as the list shows it, and what became of it
 └── Overwrite/                the one question: what would be overwritten, Yes to all / No to all
@@ -1629,7 +1653,7 @@ From   E:\exports\adt                                        [...]
           <p><code>App.xaml</code> carries <strong>no <code>StartupUri</code></strong>. The window is created in <code>OnStartup</code> instead, after the single-instance check — leaving <code>StartupUri</code> in place makes WPF create a <em>second</em> window once <code>OnStartup</code> returns, which looks exactly like a broken guard and is not.</p>
           </blockquote>
           <p>Both version projects have the same shape, and the code they share lives in one source folder that each of them compiles:</p>
-          <pre><code>src/AddIn.Siemens/            sources only, no project: compiled into both version projects
+          <pre><code>src/AddIn.Siemens/            sources only, no project: compiled into every version project
 ├── AddInProvider.cs          ProjectTreeAddInProvider — entry point
 ├── AddInController.cs        ContextMenuAddIn — menu wiring
 └── Adapters/
@@ -1640,11 +1664,15 @@ From   E:\exports\adt                                        [...]
     ├── TiaCheckedObjects.cs  the walk the coding-style check reads
     └── TiaExportObjects.cs   the walk the export writes
 
+src/AddIn.Siemens.MessageBoxService/  sources only, no project: compiled into AddIn.V21 and V21.1
+└── Adapters/
+    └── TiaNotifier.cs        ITiaNotifier over a message box obtained as a service
+
 src/AddIn.VXX/
 ├── AddIn.VXX.csproj          SDK-style net48 x64, Siemens references + Publisher target, compiles AddIn.Siemens
 ├── AddInController.Version.cs TiaVersion and LogName of this version
 ├── Adapters/
-│   └── TiaNotifier.cs        ITiaNotifier against this version's message box
+│   └── TiaNotifier.cs        V20 only: ITiaNotifier over TiaPortal.GetMessageBox()
 └── Config.xml                PackageConfiguration for the Publisher
 </code></pre>
           <h4 id="en-architecture-naming-convention">Naming convention</h4>
@@ -1656,6 +1684,7 @@ src/AddIn.VXX/
           <th><code>AddIn.Shared</code></th>
           <th><code>AddIn.V20</code></th>
           <th><code>AddIn.V21</code></th>
+          <th><code>AddIn.V21.1</code></th>
           </tr>
           </thead>
           <tbody>
@@ -1665,6 +1694,7 @@ src/AddIn.VXX/
           <td><code>AddIn.Shared</code></td>
           <td><code>AddIn.V20</code></td>
           <td><code>AddIn.V21</code></td>
+          <td><code>AddIn.V21.1</code></td>
           </tr>
           <tr>
           <td><code>AssemblyName</code></td>
@@ -1672,6 +1702,7 @@ src/AddIn.VXX/
           <td><code>PLC-Framework.AddIn.Shared</code></td>
           <td><code>PLC-Framework.V20</code></td>
           <td><code>PLC-Framework.V21</code></td>
+          <td><code>PLC-Framework.V21.1</code></td>
           </tr>
           <tr>
           <td><code>RootNamespace</code></td>
@@ -1679,18 +1710,19 @@ src/AddIn.VXX/
           <td><code>AddIn.Shared</code></td>
           <td><code>AddIn</code></td>
           <td><code>AddIn</code></td>
+          <td><code>AddIn</code></td>
           </tr>
           </tbody>
           </table>
-          <p><code>AddIn.Siemens</code> is a source folder, not a project: it has no assembly and no <code>RootNamespace</code> of its own, and its files keep the namespaces of the version projects that compile them (<code>AddIn</code>, <code>AddIn.Adapters</code>). <code>Satellite.CoreUpdater.Siemens</code> is the same kind of folder for the core updater's TIA Portal session, and its files keep the namespace <code>Satellite.CoreUpdater.Tia</code>.</p>
+          <p><code>AddIn.Siemens</code> is a source folder, not a project: it has no assembly and no <code>RootNamespace</code> of its own, and its files keep the namespaces of the version projects that compile them (<code>AddIn</code>, <code>AddIn.Adapters</code>). <code>Satellite.CoreUpdater.Siemens</code> is the same kind of folder for the core updater's <code>Main</code> and TIA Portal session, and its files keep the namespaces <code>Satellite.CoreUpdater</code> and <code>Satellite.CoreUpdater.Tia</code>. <code>Satellite.ImportObjects.Siemens</code> holds only the <code>Main</code> of import objects, in <code>Satellite.ImportObjects</code>. <code>Openness.Siemens</code> is the one for the Openness client, and its files keep the namespace <code>Openness</code>. Code that only some versions can use goes in a folder named after the part of the API it uses, never after the versions: <code>AddIn.Siemens.MessageBoxService</code> for a message box obtained as a service, <code>Satellite.CoreUpdater.Siemens.TitleProperty</code> for a <code>Title</code> read as a property. Each version project compiles the ones its TIA Portal supports.</p>
           <p>PascalCase throughout, TIA version suffixes included. Hyphens are legal in an <code>AssemblyName</code> and illegal in a C# namespace, which is why only the assembly carries the <code>PLC-Framework.</code> prefix.</p>
-          <p>The namespace tells you the layer: <strong><code>AddIn.Shared.*</code> is version-agnostic, <code>AddIn.*</code> is version-specific</strong>. Both version projects sharing the <code>AddIn</code> namespace causes no collision — they are separate assemblies that nothing references together, and TIA loads one or the other.</p>
+          <p>The namespace tells you the layer: <strong><code>AddIn.Shared.*</code> is version-agnostic, <code>AddIn.*</code> is version-specific</strong>. The version projects sharing the <code>AddIn</code> namespace causes no collision — they are separate assemblies that nothing references together, and each TIA loads its own.</p>
           <blockquote>
           <p><strong>Do not create a namespace called <code>AddIn.Core</code>.</strong> Inside <code>namespace AddIn</code>, the identifier <code>Core</code> would then resolve to <code>AddIn.Core</code> before the global <code>Core</code> namespace, so <code>Core.SomeType</code> stops compiling and the failure reads as a missing type.</p>
           </blockquote>
           <h3 id="en-architecture-architecture-three-layers">Architecture: three layers</h3>
           <p>A type's layer is decided by <strong>what it depends on</strong>, not by who calls it today.</p>
-          <pre><code>Core  ←  AddIn.Shared  ←  AddIn.V20 / AddIn.V21  ←  TIA Portal
+          <pre><code>Core  ←  AddIn.Shared  ←  AddIn.V20 / V21 / V21.1  ←  TIA Portal
  │            │                    │
  │            │                    └── Adapters/  implement the ports against one TIA version
  │            └── use cases (Actions/), the ports they need, and the embedded assets\
@@ -1753,7 +1785,7 @@ src/AddIn.VXX/
           <tr>
           <td><code>Satellite.&lt;Name&gt;.VXX</code></td>
           <td>the above <strong>plus Openness</strong>, as a <em>client</em></td>
-          <td><code>+ Siemens.Engineering</code> (V20) / <code>.Base</code> (V21)</td>
+          <td><code>+ Siemens.Engineering</code> (V20) / <code>.Base</code> (V21, V21.1)</td>
           </tr>
           <tr>
           <td><code>Openness.Shared</code></td>
@@ -1778,9 +1810,9 @@ CreateProjectHierarchyAction.Execute(
     result.Config.Hierarchy,
     TiaGroupNode.TargetsFor(deviceItem));
 </code></pre>
-          <p>The payoff is measurable: the two <code>TiaNotifier.cs</code> files differ in exactly one line — the one documented under <a href="#en-openness-notes-known-v20--v21-divergences"><em>Known V20 / V21 divergences</em></a> — and everything else either is identical or lives one layer down.</p>
+          <p>The payoff is measurable: the two <code>TiaNotifier.cs</code> files, V20's and the one of V21 and V21.1, differ in exactly one line — the one documented under <a href="#en-openness-notes-known-v20--v21-divergences"><em>Known V20 / V21 divergences</em></a> — and everything else either is identical or lives one layer down.</p>
           <p>Adapters are <code>internal sealed</code>: TIA only instantiates <code>AddInProvider</code> and <code>AddInController</code> by reflection, so only those two need to be <code>public</code>. Types crossing an assembly boundary (<code>Icons</code>, the ports, the actions) are <code>public</code> because they must be.</p>
-          <p>The <code>AssemblyName</code> <strong>must match</strong> the <code>&lt;Assembly&gt;</code> element in <code>Config.xml</code> (<code>PLC-Framework.V20.dll</code> / <code>PLC-Framework.V21.dll</code>). What TIA displays in the menu does not depend on it: that comes from the <code>string</code> passed to the <code>ContextMenuAddIn</code> constructor and from <code>&lt;Product&gt;&lt;Name&gt;</code> in <code>Config.xml</code>.</p>
+          <p>The <code>AssemblyName</code> <strong>must match</strong> the <code>&lt;Assembly&gt;</code> element in <code>Config.xml</code> (<code>PLC-Framework.V20.dll</code>, <code>PLC-Framework.V21.dll</code> or <code>PLC-Framework.V21.1.dll</code>). What TIA displays in the menu does not depend on it: that comes from the <code>string</code> passed to the <code>ContextMenuAddIn</code> constructor and from <code>&lt;Product&gt;&lt;Name&gt;</code> in <code>Config.xml</code>.</p>
           <h3 id="en-architecture-assets-and-icons">Assets and icons</h3>
           <p>Binary assets live once, at the repo root, grouped <strong>by feature</strong> rather than by extension, so a feature can keep its <code>.ico</code>, <code>.svg</code> and anything else together:</p>
           <pre><code>assets/
@@ -1814,7 +1846,7 @@ CreateProjectHierarchyAction.Execute(
           </thead>
           <tbody>
           <tr>
-          <td><code>AddIn.V20</code> / <code>AddIn.V21</code></td>
+          <td><code>AddIn.V20</code> / <code>AddIn.V21</code> / <code>AddIn.V21.1</code></td>
           <td><code>new Icon(stream)</code> → <code>System.Drawing.Icon</code>, what the TIA menu API takes</td>
           </tr>
           <tr>
@@ -1884,12 +1916,12 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           </tr>
           </tbody>
           </table>
-          <p>That is five rows for more than five places, because the two Add-In rows are one row each for two TIA versions — V20 and V21 never share a folder.</p>
+          <p>That is five rows for more than five places, because the two Add-In rows are one row each for every TIA version — V20, V21 and V21.1 never share a folder.</p>
           <blockquote>
           <p><strong><code>%ProgramData%</code> was the first answer, and it was wrong</strong> (corrected 2026-09-11). The reason on record — <em>"<code>%ProgramData%</code> grants ordinary users read and execute but not write"</em> — is simply false: its <code>Users</code> ACE carries <code>Write</code> with <code>ContainerInherit</code>, so every subfolder inherits it. Measured on a stock Windows 11: a standard user creates a folder there, and a file inside it, with no elevation at all. <strong>A directory anyone can write to and everyone executes from is how a planted DLL gets loaded</strong>, which is the reason binaries live in <code>Program Files</code> — where <code>Users</code> really do get read and execute and nothing more. Application whitelisting agrees: default AppLocker rules permit execution from <code>Program Files</code> and <code>Windows</code> and deny it elsewhere for standard users, so satellites under <code>%ProgramData%</code> would refuse to start on a locked-down station. The move cost nothing, because step 2 already had to run elevated for V20's Add-In folder.</p>
           <p>The decisions that had been built on the false premise — the <code>.env</code> and <code>config.template.json</code> moving to <code>%LOCALAPPDATA%</code> — still stand, on the corrected reason: a user may <em>create</em> a file under <code>%ProgramData%</code> but not modify one written by the installer or by another engineer, the folder is shared so two engineers overwrite each other, and the token is personal.</p>
           </blockquote>
-          <p><strong>The last two are the same choice as the first two, made by Siemens instead of by us</strong>: one folder per user that anybody can write, one per machine that only an administrator can. <strong>Which one a version uses is a property of that TIA installation, not of the project</strong> — on the VM, V20 is machine-wide and V21 per-user — so <code>step2-deploy-vm.ps1</code> records the scope per version rather than per run. The package goes in exactly one of the two, and the script reports finding it in the other, because <strong>TIA reads both and would load it twice</strong>.</p>
+          <p><strong>The last two are the same choice as the first two, made by Siemens instead of by us</strong>: one folder per user that anybody can write, one per machine that only an administrator can. <strong>Which one a version uses is a property of that TIA installation, not of the project</strong> — on the VM, V20 is machine-wide and V21 and V21.1 per-user — so <code>step2-deploy-vm.ps1</code> records the scope per version rather than per run. The package goes in exactly one of the two, and the script reports finding it in the other, because <strong>TIA reads both and would load it twice</strong>.</p>
           <p><code>PLC_FRAMEWORK_HOME</code> replaces the first row entirely, which is how a test run or the VM points at a staging folder without installing anything.</p>
           <p><strong><code>C:\Program Files\PLC-Framework\</code></strong> — what was installed</p>
           <table>
@@ -1966,6 +1998,10 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <td><code>PLC-Framework.V21.addin</code></td>
           <td>the same, with <code>PLC-Framework.V21.dll</code></td>
           </tr>
+          <tr>
+          <td><code>PLC-Framework.V21.1.addin</code></td>
+          <td>the same, with <code>PLC-Framework.V21.1.dll</code></td>
+          </tr>
           </tbody>
           </table>
           <p><strong><code>&lt;TIA project&gt;\.plc-framework\</code></strong> — what belongs to the project</p>
@@ -2039,14 +2075,14 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
 ├── PLC-Framework.Core.dll
 └── ...                              every executable shipped, and its DLLs
 </code></pre>
-          <p><strong>Per machine, not per user</strong>: one install serves every engineer who logs into the station, and both the V20 and V21 Add-Ins resolve the same path. Creating it needs administrator rights once; reading it afterwards does not — <code>Program Files</code> grants <code>BUILTIN\Users</code> read and execute by default, and nothing more, which is the point.</p>
+          <p><strong>Per machine, not per user</strong>: one install serves every engineer who logs into the station, and the Add-In of every TIA version resolves the same path. Creating it needs administrator rights once; reading it afterwards does not — <code>Program Files</code> grants <code>BUILTIN\Users</code> read and execute by default, and nothing more, which is the point.</p>
           <p><strong>One flat folder for every executable.</strong> A split between <code>satellites\</code> and <code>tools\</code> was tried and reverted: the boundary blurred immediately, and it only raised the question of which half a new executable belonged in. The surviving <code>tools\</code> level went too when the root moved to <code>Program Files</code> — a folder holding nothing but binaries does not need a subfolder named after them, and <code>C:\Program Files\&lt;Product&gt;\app.exe</code> is the ordinary shape of an installed application.</p>
           <blockquote>
           <p><strong>"Satellite" is a role, not a location.</strong> It names a WPF app the Add-In launches from the menu — as opposed to a command-line helper. Both live in the same folder. The word stays in project names (<code>Satellite.About</code>) and in the architecture decisions, because it describes what a thing <em>is</em>; the folder only says where it sits.</p>
           <p><strong>The <code>.env</code> moved out of here</strong> on 2026-09-09, to <code>%LOCALAPPDATA%\PLC-Framework\.env</code>. This section used to say a station-wide <code>.env</code> was right for a shared team credential, "and a personal token would belong somewhere per-user instead". The only thing in it turned out to be the core repository's token, which is exactly that personal token, and the install folder is not writable by the engineer who owns it. <code>InstallPaths.EnvFile</code> now hangs off <code>UserRoot</code>. The token has left the <code>.env</code> as well since 2026-12-23, for the encrypted <code>secrets.json</code> beside it. The executables stay: an installed binary genuinely is per machine.</p>
           </blockquote>
           <p><code>PLC_FRAMEWORK_HOME</code> overrides the root, which is how you point a test run — or the VM — at a staging folder without installing or needing elevation. <strong><code>step2-deploy-vm.ps1</code> honours it too</strong>, by the same two rules <code>InstallPaths.Root</code> uses; an installer and an Add-In that disagreed about where the framework lives would produce a "not installed" error on an install that looks perfectly fine.</p>
-          <p>Not next to the <code>.addin</code>. <code>UserAddIns</code> is <strong>per TIA version</strong>, so V20 and V21 would each need their own copy of a satellite that is really per machine, and it is Siemens' directory rather than ours. Not derived from <code>Assembly.Location</code> either: TIA loads the Add-In out of the package, so that path cannot be relied on.</p>
+          <p>Not next to the <code>.addin</code>. <code>UserAddIns</code> is <strong>per TIA version</strong>, so V20, V21 and V21.1 would each need their own copy of a satellite that is really per machine, and it is Siemens' directory rather than ours. Not derived from <code>Assembly.Location</code> either: TIA loads the Add-In out of the package, so that path cannot be relied on.</p>
           <p><strong>The path is read from <code>ProgramW6432</code>, falling back to <code>SpecialFolder.ProgramFiles</code></strong> — not the other way round, and the reason is WOW64. <code>Core</code> is loaded into TIA Portal, which is x64, <em>and</em> into the satellites, which are AnyCPU. On a 32-bit host <code>SpecialFolder.ProgramFiles</code> answers <code>Program Files (x86)</code>, so the two halves of the framework would resolve <strong>different installations</strong> with nothing failing visibly. <code>ProgramW6432</code> is set by 64-bit Windows for processes of either bitness, and is absent on 32-bit Windows where the fallback is right. Checked: the satellites build as <code>ILOnly</code> with no <code>Preferred32Bit</code>, so today both halves agree — this closes the trap rather than fixes a live bug.</p>
           <p>No Siemens API offers an alternative: neither <code>TiaPortal</code> nor the <code>Siemens.Engineering.AddIn</code> namespace exposes the Add-In's own path or the running TIA version.</p>
           <h4 id="en-architecture-theming-a-wpf-field-setters-cannot-reach-hover-and-focus">Theming a WPF field: Setters cannot reach hover and focus</h4>
@@ -2267,7 +2303,8 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           </tbody>
           </table>
           <p><strong>2,495 public types and not one name collision</strong> — every full type name appears in exactly one assembly, which is the structural reason V21 never needs an <code>extern alias</code>. All sixteen are version <code>21.0.0.0</code> with public key token <code>29bfe5fdf4ba5d3b</code>.</p>
-          <p><strong>There is no <code>Siemens.Engineering.dll</code> in V21.</strong> Hence the need for two separate projects.</p>
+          <p><strong>There is no <code>Siemens.Engineering.dll</code> in V21.</strong> Hence the need for a project apart from V20's.</p>
+          <p><strong>V21.1 keeps V21's split</strong>: the same sixteen assemblies with the same public key token, at version <code>21.1.0.0</code>. Everything this framework calls compiles against both without a change, and what this chapter says of V21 was read from V21. It still needs projects of its own, because its assemblies, its Add-In folder and its Publisher are its own.</p>
           <h3 id="en-openness-notes-packaging-and-deployment">Packaging and deployment</h3>
           <h4 id="en-openness-notes-1-the-publisher">1. The Publisher</h4>
           <p><code>Siemens.Engineering.AddIn.Publisher.exe</code> turns the compiled <code>.dll</code> into the <code>.addin</code> TIA loads. The syntax uses <strong>flags</strong>, not positional arguments:</p>
@@ -2291,6 +2328,10 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <td><code>AddIn.V21</code></td>
           <td><code>.lib\Siemens\PublicAPI\V21\Siemens.Engineering.AddIn.Publisher.exe</code> — loose in <code>V21\</code>, <strong>not</strong> inside <code>V21\net48\</code></td>
           </tr>
+          <tr>
+          <td><code>AddIn.V21.1</code></td>
+          <td><code>.lib\Siemens\PublicAPI\V21.1\Siemens.Engineering.AddIn.Publisher.exe</code> — loose in <code>V21.1\</code> too. It refuses a <code>Config.xml</code> in V21's namespace: it has to be <code>…/AddIn/Publisher/V21.1</code></td>
+          </tr>
           </tbody>
           </table>
           <p><strong>Gotcha</strong>: the Publisher resolves the config's <code>&lt;Assembly&gt;</code> path <strong>relative to the config file's own location</strong>, not to the working directory. The approach taken here is to copy <code>Config.xml</code> next to the DLL before invoking it:</p>
@@ -2301,9 +2342,9 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
 </code></pre>
           <p>The <code>Condition</code> keeps a clone on a machine without the Siemens DLLs from breaking the whole build: the <code>.dll</code> still compiles and only packaging is skipped. <code>--console</code> dumps validation detail into the build output, so a schema failure names the offending element.</p>
           <h4 id="en-openness-notes-2-configxml">2. <code>Config.xml</code></h4>
-          <p>Every Add-In needs its own, validated against <code>Siemens.Engineering.AddIn.Publisher.xsd</code> (present in both <code>V20.addIn\</code> and <code>V21\</code>). Schema rules:</p>
+          <p>Every Add-In needs its own, validated against <code>Siemens.Engineering.AddIn.Publisher.xsd</code> (present in <code>V20.addIn\</code>, <code>V21\</code> and <code>V21.1\</code>). Schema rules:</p>
           <ul>
-          <li>The <code>xmlns</code> is <strong>per version</strong>: <code>http://www.siemens.com/automation/Openness/AddIn/Publisher/V20</code> (and <code>.../V21</code>). Copying the V20 one and only bumping the product version <strong>does not work</strong>.</li>
+          <li>The <code>xmlns</code> is <strong>per version</strong>: <code>http://www.siemens.com/automation/Openness/AddIn/Publisher/V20</code> (and <code>.../V21</code>, <code>.../V21.1</code>). Copying the V20 one and only bumping the product version <strong>does not work</strong>.</li>
           <li>Required: <code>Product</code>, <code>FeatureAssembly</code> and <code>RequiredPermissions</code>. Inside the latter, <code>TIAPermissions</code> with either <code>TIA.ReadOnly</code> <strong>or</strong> <code>TIA.ReadWrite</code> — one, not both.</li>
           <li>Everything else is optional and <strong>order does not matter</strong> (<code>xs:all</code>).</li>
           <li><code>&lt;Product&gt;&lt;Version&gt;</code> must match <code>^(\d+\.)?(\d+\.)?(\d+\.)?(\d+)$</code> — no <code>1.0.0-beta</code>.</li>
@@ -2584,6 +2625,7 @@ Simatic ML file: Data at the root level is invalid. Line 1, position 1.
           <p>Three things the adapter does with it, each because the alternative is worse:</p>
           <ul>
           <li><strong>A busy state that cannot be opened does not stop the check.</strong> TIA may already hold exclusive access, or refuse it in a session with no user interface; the work then runs with a progress that says nothing, which beats refusing what the operator asked for.</li>
+          <li><strong>No message box while exclusive access is held.</strong> TIA V21 stopped answering once after the closing message of an export, which was shown before the access was released; that this is the cause is likely, not proven. The export and the coding-style check hand their work a <code>HeldNotifier</code>, which keeps the messages and shows them when <code>ITiaBusy.While</code> has returned.</li>
           <li><strong>Cancellation is asked on every object, the text set every twenty-fifth.</strong> <code>IsCancellationRequested</code> is a property read; <code>Text</code> is a call into the host, and a name replaced thirty times a second is not read by anybody.</li>
           <li><strong>Cancelling sends no report at all.</strong> The window is already open and waiting, and closing its input with nothing is what tells it the check did not finish. A report of the objects reached before Cancel was pressed would be a report with a silent hole in it.</li>
           </ul>
@@ -2668,7 +2710,7 @@ Path.GetDirectoryName(&quot;&quot;)                 -&gt; throws ArgumentExcepti
 </code></pre>
           <p>Nodes that are not IP — a PROFIBUS node's address is a number like <code>2</code> — are filtered out by shape, so the drop-down only offers things worth pointing a browser at.</p>
           <h4 id="en-openness-notes-walking-a-plc-for-the-coding-style-check">Walking a PLC for the coding-style check</h4>
-          <p><code>Adapters/TiaCheckedObjects.cs</code> turns whatever was selected into the <code>CheckedObject</code>s that <code>Core.Checks.CodingStyleChecker</code> reads, and <code>CheckCodingStyleAction</code> runs the check. Read off both assemblies by reflection, <strong>the surface it touches is identical in V20 and V21</strong>, so the file is one, in <code>src/AddIn.Siemens/</code>, compiled twice only for the assembly identity. <strong>Run inside TIA Portal V20 and V21 on the VM (2026-09-15)</strong>, which is what settles the three things no test here could: that <code>Export</code> writes the interface the reader expects, that partial trust really does let the Add-In create a folder inside the project and write to it, and that the whole chain — menu entry, walk, export, report window — holds together.</p>
+          <p><code>Adapters/TiaCheckedObjects.cs</code> turns whatever was selected into the <code>CheckedObject</code>s that <code>Core.Checks.CodingStyleChecker</code> reads, and <code>CheckCodingStyleAction</code> runs the check. Read off both assemblies by reflection, <strong>the surface it touches is identical in V20 and V21</strong>, so the file is one, in <code>src/AddIn.Siemens/</code>, compiled once per version only for the assembly identity. <strong>Run inside TIA Portal V20 and V21 on the VM (2026-09-15)</strong>, which is what settles the three things no test here could: that <code>Export</code> writes the interface the reader expects, that partial trust really does let the Add-In create a folder inside the project and write to it, and that the whole chain — menu entry, walk, export, report window — holds together.</p>
           <p>"Check coding style" is registered on twelve kinds of node, one <code>AddActionItemWithIcon&lt;T&gt;</code> each, and only the one matching the selection shows — "Export objects" on the same twelve:</p>
           <table>
           <thead>
@@ -2983,7 +3025,7 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           <li>The <strong>Siemens Openness assemblies</strong>, which are not in this repository. See <em>Siemens dependencies</em> in <a href="#en-openness-notes">Openness notes</a> for what is needed and where it is expected.</li>
           </ul>
           <blockquote>
-          <p>The official Siemens <code>.vsix</code> (Add-In project template) is <strong>not used</strong> here: it generates a classic-style project with a single API version hardcoded, and two projects with different references are needed. A hand-written SDK-style <code>.csproj</code> is shorter and more flexible.</p>
+          <p>The official Siemens <code>.vsix</code> (Add-In project template) is <strong>not used</strong> here: it generates a classic-style project with a single API version hardcoded, and one project per version, each with its own references, is needed. A hand-written SDK-style <code>.csproj</code> is shorter and more flexible.</p>
           </blockquote>
           <h3 id="en-development-working-environment-two-machines">Working environment: two machines</h3>
           <table>
@@ -3003,7 +3045,7 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           <tr>
           <td>VM</td>
           <td>debugging and testing: load the Add-In in TIA</td>
-          <td>V20 and V21 installed</td>
+          <td>V20, V21 and V21.1 installed</td>
           </tr>
           </tbody>
           </table>
@@ -3064,7 +3106,7 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           </tbody>
           </table>
           <p><code>AddIn.V20</code> references: <code>Siemens.Engineering.AddIn</code> · <code>.AddIn.Permissions</code> · <code>.AddIn.Utilities</code> · <code>Siemens.Engineering.Hmi</code></p>
-          <p><code>AddIn.V21</code> references: <code>Siemens.Engineering.AddIn.Base</code> · <code>Siemens.Engineering.Base</code> · <code>.AddIn.Permissions</code> · <code>.AddIn.Utilities</code></p>
+          <p><code>AddIn.V21</code> and <code>AddIn.V21.1</code> reference: <code>Siemens.Engineering.AddIn.Base</code> · <code>Siemens.Engineering.Base</code> · <code>Siemens.Engineering.Step7</code> · <code>.AddIn.Permissions</code> · <code>.AddIn.Utilities</code></p>
           <h5 id="en-development-v20-do-not-add-siemensengineeringdll">V20: do not add <code>Siemens.Engineering.dll</code></h5>
           <p>Since <code>Siemens.Engineering.AddIn.dll</code> already carries the whole object model, referencing <strong>both</strong> assemblies breaks the build: they define distinct, incompatible copies of <code>Siemens.Engineering.IEngineeringObject</code>, which becomes ambiguous, forcing <code>extern alias TiaAddIn;</code> plus <code>using AddInEngineering = TiaAddIn::Siemens.Engineering;</code> with every menu generic typed over <code>AddInEngineering.IEngineeringObject</code>.</p>
           <p><strong>All of that is avoidable</strong>: do not add <code>Siemens.Engineering.dll</code> until a specific type actually fails to compile.</p>
@@ -3073,6 +3115,18 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           <blockquote>
           <p><strong>Two referenced assemblies are missing from <code>V21\net48\</code>.</strong> <code>Siemens.Engineering.Contract</code> is referenced by <strong>13 of the 16</strong> — not only by <code>AddIn.Base</code> — and <code>Siemens.Engineering.ClientAdapter.Interfaces</code> by <code>Base</code>. Neither has blocked a build so far, because the compiler only needs a referenced assembly when one of its types appears in a signature the code actually touches. The failure to recognise is <em>"is defined in an assembly that is not referenced"</em>, and the fix is to copy the DLL out of a TIA V21 installation — Openness does not ship it.</p>
           </blockquote>
+          <h4 id="en-development-adding-a-tia-portal-version">Adding a TIA Portal version</h4>
+          <p>A TIA Portal version with Openness assemblies of its own gets a package of its own, a minor one included. The code is already shared, so most of the work is project files; V21.1 is the example to follow.</p>
+          <ol>
+          <li><strong>Measure first, on a machine with that TIA</strong>: which folder it reads Add-Ins from, which keys it writes under <code>HKLM\SOFTWARE\Siemens\Automation\Openness</code>, and the version of its assemblies. The names of the assemblies do not tell versions apart: V21 and V21.1 use the same ones, with another version number.</li>
+          <li>Put its API in <code>$(SiemensPublicApi)\V&lt;version&gt;\</code>, outside the repository.</li>
+          <li>Create <code>Openness.V&lt;version&gt;</code>, <code>Satellite.CoreUpdater.V&lt;version&gt;</code>, <code>Satellite.ImportObjects.V&lt;version&gt;</code> and <code>AddIn.V&lt;version&gt;</code> from the nearest version's, and add them to the solution. What changes is the assembly name, the API path and the project references, plus <code>TiaRelease.cs</code> in the first, and <code>AddInController.Version.cs</code> and <code>Config.xml</code> (its <code>xmlns</code>, <code>Id</code>, description and <code>FeatureAssembly</code>) in the last.</li>
+          <li>Choose the shared sources it compiles. A folder that ends in <code>.Siemens</code> serves every version; one with an API's name after it, such as <code>AddIn.Siemens.MessageBoxService</code>, serves only a TIA that has that API. <strong>A version project never compiles another one's files</strong>: what only the new version does stays in its project.</li>
+          <li>Give the Add-In a log name in <code>Core/Logging/LogPaths.cs</code>.</li>
+          <li>Install it: <code>Targets</code> in <code>scripts\paths.ps1</code>, <code>$satellites</code> and <code>$versions</code> in <code>step1-stage-host.ps1</code>, and in <code>uninstall.ps1</code> a switch, added in three places: the parameters, <code>$asked</code> and the filter that fills <code>$chosen</code>. Without the last two it opens the menu or removes nothing.</li>
+          <li>Name it in the README files, on this page, in the issue forms and in the comment of <code>Directory.Build.props</code>: its <code>Config.xml</code> is one more file to change when the release number goes up.</li>
+          </ol>
+          <p>It compiles without that TIA. Whether the menu appears, and whether each satellite attaches to its own TIA Portal with two versions open, only a machine that has it can say.</p>
           <h4 id="en-development-deploying-to-the-vm">Deploying to the VM</h4>
           <p>Two scripts, one on each machine, because the copy has to happen where the destination is, and a third that turns the same payload into a release archive.</p>
           <pre><code>development PC:   scripts\deploy\step1-stage-host.ps1       builds, then gathers into .deploy\
@@ -3090,11 +3144,11 @@ running scripts is disabled on this system.
           <p><code>-ExecutionPolicy</code> on the command line applies to that one process, needs no elevation and leaves the machine's policy alone; <code>%~dp0</code> resolves the script beside the <code>.cmd</code>, so it works from any working directory; <code>%*</code> passes <code>-ToolsOnly</code> and <code>-AddInsOnly</code> straight through. <strong>Prefer this to <code>Set-ExecutionPolicy</code></strong>: a deployment script is a poor reason to loosen a machine-wide security setting, and the next machine would need the same change made by hand.</p>
           <p><code>step1-stage-host.ps1</code> writes to <code>.deploy\</code> and <strong>not</strong> to <code>bin\Debug\net48</code>, which is the whole reason it exists: TIA holds the <code>.addin</code> open through the shared folder, so the Publisher cannot overwrite the file the VM is reading and the build dies with <code>MSB3073</code>. Two copies of the artefact, and the build only ever touches one of them.</p>
           <pre><code>.deploy\
-├── bin\                     the three satellites, merged flat as InstallPaths.Root expects
-└── addins\                  PLC-Framework.V20.addin, PLC-Framework.V21.addin
+├── bin\                     the satellites, merged flat as InstallPaths.Root expects
+└── addins\                  PLC-Framework.V20.addin, PLC-Framework.V21.addin, PLC-Framework.V21.1.addin
 </code></pre>
           <p><strong>The installer is not copied in here.</strong> It was, briefly, so that <code>.deploy\</code> was one self-contained folder to carry to a local disk — but the UNC below does cross, so that fallback never ran, and staging for the VM is a different job from packaging a release. Pairing an installer with this payload is the release script's work, and it names the files what a stranger expects rather than what the maintainer's two steps are called.</p>
-          <p>The three satellites share <code>Core.dll</code> and <code>UI.Shared.dll</code>, and the copies are identical because they were built together — which is what lets one folder serve all of them. <code>.pdb</code> files are excluded; add <code>/XF</code> back if a crash needs chasing on the VM.</p>
+          <p>The satellites share <code>Core.dll</code> and <code>UI.Shared.dll</code>, and the copies are identical because they were built together — which is what lets one folder serve all of them. <code>.pdb</code> files are excluded; add <code>/XF</code> back if a crash needs chasing on the VM.</p>
           <h5 id="en-development-reaching-the-repo-from-an-elevated-session">Reaching the repo from an elevated session</h5>
           <p>The VM mounts a folder of the host — the host knows nothing of the VM — and the everyday route is the mapped drive <code>Z:</code>. <strong>That route dies the moment you need elevation</strong>, and the machine-wide Add-In folder needs it:</p>
           <pre><code>PS C:\WINDOWS\system32&gt; cd Z:\...\TIA-Portal-Add-Ins\scripts
@@ -3112,23 +3166,25 @@ C:\PLC-Framework-deploy\scripts\deploy\step2-deploy-vm.cmd                      
           <p><strong>A deployer copied by hand goes stale silently</strong> — the same disease as testing a stale build, one level up, except nothing prints the installer's age. Copy both folders again after every build rather than leaving last week's script behind.</p>
           <p><code>StagingFolder</code> works out which case it is by <strong>looking for the payload rather than being told</strong>: <code>bin\</code> and <code>addins\</code> beside the script means this is a staged copy that carries its own installer, otherwise the staging folder is <code>.deploy\</code> one level up from <code>scripts\</code>. Only the second case happens today, and the first is what the release package will use.</p>
           <p><code>step2-deploy-vm.ps1</code> copies <code>tools\</code> with <code>/PURGE</code>, so a renamed executable does not linger, and puts each package in its TIA version's Add-In folder. Two switches for the common cases: <code>-ToolsOnly</code> when TIA is open and holding the packages, <code>-AddInsOnly</code> when only the Add-In changed.</p>
-          <p><strong>The Add-In folder is chosen per TIA version, not per run</strong>, because that is how the VM is actually set up — and a single switch for both could only ever be right about one of them:</p>
+          <p><strong>The Add-In folder is chosen per TIA version, not per run</strong>, because that is how the VM is actually set up — and a single switch for all of them would be wrong for at least one:</p>
           <pre><code class="language-powershell">$targets = @(
-    @{ Package = &quot;PLC-Framework.V20.addin&quot;; Portal = &quot;Portal V20&quot;; Scope = &quot;Machine&quot; },
-    @{ Package = &quot;PLC-Framework.V21.addin&quot;; Portal = &quot;Portal V21&quot;; Scope = &quot;User&quot;    }
+    @{ Package = &quot;PLC-Framework.V20.addin&quot;;   Portal = &quot;Portal V20&quot;;   Scope = &quot;Machine&quot; },
+    @{ Package = &quot;PLC-Framework.V21.addin&quot;;   Portal = &quot;Portal V21&quot;;   Scope = &quot;User&quot;    },
+    @{ Package = &quot;PLC-Framework.V21.1.addin&quot;; Portal = &quot;Portal V21.1&quot;; Scope = &quot;User&quot;    }
 )
 </code></pre>
-          <pre><code>V20  -&gt;  C:\Program Files\Siemens\Automation\Portal V20\AddIns\        needs elevation
-V21  -&gt;  %AppData%\Siemens\Automation\Portal V21\UserAddIns\           needs nothing
+          <pre><code>V20    -&gt;  C:\Program Files\Siemens\Automation\Portal V20\AddIns\      needs elevation
+V21    -&gt;  %AppData%\Siemens\Automation\Portal V21\UserAddIns\         needs nothing
+V21.1  -&gt;  %AppData%\Siemens\Automation\Portal V21.1\UserAddIns\       needs nothing
 </code></pre>
-          <p>So the everyday run is <code>step2-deploy-vm.cmd</code> <strong>as administrator</strong>, and V21 rides along in the same pass. <code>-Scope Machine</code> or <code>-Scope User</code> overrides <em>both</em> versions, for a station set up differently; <code>-InstallRoot</code> moves the machine-wide root when TIA is not under <code>%ProgramFiles%</code>. Four things the script does rather than let Windows explain them badly:</p>
+          <p>So the everyday run is <code>step2-deploy-vm.cmd</code> <strong>as administrator</strong>, and V21 and V21.1 ride along in the same pass. <code>-Scope Machine</code> or <code>-Scope User</code> overrides <em>every</em> version, for a station set up differently; <code>-InstallRoot</code> moves the machine-wide root when TIA is not under <code>%ProgramFiles%</code>. Four things the script does rather than let Windows explain them badly:</p>
           <ul>
           <li><strong>It asks whether it can write, not whether it is elevated</strong>, once and up front. Elevation is only a proxy: a TIA installed outside <code>Program Files</code> is writable without it, and refusing that run would be wrong. The probe creates the folder and a temporary file in it, which is work that had to happen anyway. Left to the copy, the refusal arrives as an <code>Access denied</code>, which reads exactly like the <em>other</em> thing that fails here — a package locked by a running TIA. It is asked only for versions that are present, since being sent to find an administrator for a TIA the station does not have would simply be a lie. And if the session is already elevated and still refused, it says so instead of repeating advice that has already been taken.</li>
           <li><strong>A missing <code>Portal V2x</code> folder means TIA is not installed there; a missing <code>AddIns</code> or <code>UserAddIns</code> inside it is just a folder to create.</strong> The parent is Siemens' — the installation in one scope, the per-user settings folder in the other — and the leaf is ours: neither exists until an Add-In is installed. One rule serves both scopes, and reading a missing leaf as "TIA is not installed" would be wrong in either.</li>
           <li><strong>It reports the package sitting in the other folder.</strong> TIA reads both, so a leftover copy after a version changed scope means the Add-In is loaded twice and the one under test is whichever TIA reached first. It prints the full path of the file to delete rather than deleting it — that folder may hold somebody else's decision.</li>
           <li><strong>It prints every destination before attempting anything.</strong> That is also the only way to catch an elevated run whose <code>%AppData%</code> belongs to the administrator rather than to the engineer TIA runs as: the printed path reads <code>C:\Users\&lt;somebody else&gt;\…</code> and the package lands where TIA will never look. Nothing else in the run would say so.</li>
           </ul>
-          <p>Exercised here without TIA installed, by redirecting <code>%AppData%</code> and pointing <code>-InstallRoot</code> at a simulated installation shaped like the VM — V20 machine-wide, V21 per-user. Both packages landed in their own folder with the leaf created, and separately: the write refusal listing only the versions present, the duplicate warning firing for one version and not the other, the <code>-Scope User</code> override, and the not-installed report.</p>
+          <p>Exercised here without TIA installed, by redirecting <code>%AppData%</code> and pointing <code>-InstallRoot</code> at a simulated installation shaped like the VM — V20 machine-wide, V21 and V21.1 per-user. Every package landed in their own folder with the leaf created, and separately: the write refusal listing only the versions present, the duplicate warning firing for one version and not the other, the <code>-Scope User</code> override, and the not-installed report.</p>
           <p><strong>It prints the destination folder and the age of everything it installs — "2 min ago" — and that is the point.</strong> The failure worth preventing is testing a stale build and spending an afternoon debugging something already fixed, and that failure never announces itself. "It is deployed" has to be something you can read, and once <code>-Scope</code> and <code>-InstallRoot</code> can move the target, <em>where</em> it was deployed must be readable too rather than reconstructed from the switches afterwards. Both are printed before anything is attempted, so a package that was not staged still shows the folder it would have gone to.</p>
           <p>Two things it reports rather than fails on, because both are ordinary: a TIA version that is not installed, and a package locked by a running TIA. The second says which TIA to close.</p>
           <blockquote>
@@ -3150,7 +3206,7 @@ V21  -&gt;  %AppData%\Siemens\Automation\Portal V21\UserAddIns\           needs 
 ├── install.cmd               what somebody unpacking it should double-click
 ├── uninstall.cmd
 ├── bin/                      the satellites and their DLLs
-├── addins/                   the two .addin packages
+├── addins/                   the .addin packages, one per TIA version
 ├── .installer/               install.ps1, uninstall.ps1, paths.ps1
 └── README.md  LICENSE  THIRD-PARTY-NOTICES.md
 </code></pre>
@@ -4579,11 +4635,11 @@ END_FUNCTION
       </article>
 
       <article lang="es">
-        <h1 id="es-top">Add-Ins de TIA Portal V20 y V21 y aplicaciones satélite</h1>
+        <h1 id="es-top">Add-Ins de TIA Portal V20, V21 y V21.1 y aplicaciones satélite</h1>
 
         <section class="front">
           <h2 id="es-purpose">Para qué sirve</h2>
-          <p>Un <strong>Add-In de TIA Portal</strong> que reúne la estructura de carpetas y las reglas de nombres de un proyecto en un único fichero de configuración versionado, junto con las <strong>aplicaciones de escritorio que lanza</strong> desde el menú de TIA. Escrito sobre Siemens Openness para TIA Portal V17–V20 y V21.</p>
+          <p>Un <strong>Add-In de TIA Portal</strong> que reúne la estructura de carpetas y las reglas de nombres de un proyecto en un único fichero de configuración versionado, junto con las <strong>aplicaciones de escritorio que lanza</strong> desde el menú de TIA. Escrito sobre Siemens Openness para TIA Portal V17–V20, V21 y V21.1.</p>
           <p>Esta página es toda la documentación: cómo instalarlo, cómo configurar un proyecto, cada aplicación, cómo está construido y lo que se midió por el camino. Los capítulos están en la barra lateral; el <a href="https://github.com/PLC-Framework/TIA-Portal-Add-Ins/blob/main/README.es.md">README</a> es la versión corta.</p>
         </section>
 
@@ -4594,6 +4650,15 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>24</td><td>2026-12-27</td><td>Core updater: el árbol del core dice cuándo no se ha podido leer la versión de un objeto del proyecto.</td></tr>
+              <tr><td>23</td><td>2026-12-26</td><td>Core updater: el árbol del core anida sus carpetas, y cada una tiene una casilla que marca todo su contenido.</td></tr>
+              <tr><td>22</td><td>2026-12-26</td><td>La exportación y la comprobación de estilo muestran sus mensajes después de soltar el acceso exclusivo de TIA Portal.</td></tr>
+              <tr><td>21</td><td>2026-12-26</td><td>Versión 2.0.0: TIA Portal V21.1 y la versión 2 de <code>config.json</code>. Un proyecto configurado con la 1.x se pasa a la versión 2 a mano, y hay que volver a introducir los tokens de los repositorios.</td></tr>
+              <tr><td>20</td><td>2026-12-26</td><td>Los requisitos y la guía de instalación incluyen TIA Portal V21.1, y <a href="#es-development-adding-a-tia-portal-version"><em>Añadir una versión de TIA Portal</em></a> dice qué necesita una nueva.</td></tr>
+              <tr><td>19</td><td>2026-12-26</td><td>El instalador y el desinstalador admiten el paquete de TIA Portal V21.1: se instala por usuario y se quita sin tocar el de V21.</td></tr>
+              <tr><td>18</td><td>2026-12-26</td><td>TIA Portal V21.1 tiene su propio paquete, con las mismas funciones que V21: el Add-In, que escribe en <code>add-in-v21.1.log</code>, el actualizador del core e importar objetos.</td></tr>
+              <tr><td>17</td><td>2026-12-26</td><td>El actualizador del core e importar objetos cargan solo los ensamblados de Openness del TIA Portal para el que se compilaron: con V21 fuera del registro y V21.1 instalado, los de V21 podían cargar los de V21.1.</td></tr>
+              <tr><td>16</td><td>2026-12-26</td><td>Ningún proyecto de versión compila ya los ficheros de otro: los clientes de Openness comparten <code>src/Openness.Siemens/</code>, los ejecutables del actualizador del core y de importar objetos comparten su <code>Main</code>, y el código que solo pueden usar algunas versiones tiene una carpeta que se llama por la API que usa; nada cambia en TIA Portal.</td></tr>
               <tr><td>15</td><td>2026-12-24</td><td>Versión 2 de <code>config.json</code>, obligatoria y sin conversión desde la primera: <code>coreRepo</code> y <code>templateRepo</code> son secciones separadas, cada una con su <code>source</code>, y <code>hierarchy</code> y <code>codingStyle</code> están en la raíz. Los tokens de los repositorios se guardan cifrados en <code>secrets.json</code>, uno por repositorio, y ya no se leen del <code>.env</code>.</td></tr>
               <tr><td>14</td><td>2026-12-23</td><td>El informe de estilo dice por qué cuando no se ha podido leer lo que envió TIA Portal, en la ventana y en su log, en lugar de decir que la comprobación no terminó; una carpeta que no se abre también queda en el log.</td></tr>
               <tr><td>13</td><td>2026-12-23</td><td>El actualizador del core dice cuándo no se ha podido resolver la carpeta de instalación, como los demás satélites, en lugar de darse por no instalado con una ruta vacía.</td></tr>
@@ -4629,7 +4694,7 @@ END_FUNCTION
           <tbody>
           <tr>
           <td><strong>TIA Portal</strong></td>
-          <td>V17–V20 para el paquete V20, o V21 para el paquete V21. Se pueden instalar los dos en paralelo; cada uno solo carga el suyo</td>
+          <td>V17–V20 para el paquete V20, V21 para el paquete V21 o V21.1 para el paquete V21.1. Se pueden instalar en paralelo; cada uno solo carga el suyo</td>
           </tr>
           <tr>
           <td><strong>El grupo Openness</strong></td>
@@ -4696,7 +4761,7 @@ END_FUNCTION
           </tr>
           </tbody>
           </table>
-          <p>Sustituye por <code>Portal V20</code> o <code>Portal V21</code>. <strong>Pon el paquete en una de ellas, nunca en las dos</strong>: TIA lee ambas, lo cargaría dos veces, y entonces no está claro qué copia estás probando.</p>
+          <p>Sustituye por <code>Portal V20</code>, <code>Portal V21</code> o <code>Portal V21.1</code>. <strong>Pon el paquete en una de ellas, nunca en las dos</strong>: TIA lee ambas, lo cargaría dos veces, y entonces no está claro qué copia estás probando.</p>
           <p>Tres detalles con trampa:</p>
           <ul>
           <li>La carpeta por usuario es <strong><code>UserAddIns</code></strong>; la de por equipo es <strong><code>AddIns</code></strong>. Ningún nombre es una errata del otro.</li>
@@ -4715,6 +4780,7 @@ END_FUNCTION
    [2] your data                 %LOCALAPPDATA%\PLC-Framework    NOT RECOMMENDED
    [3] the Add-In for TIA V20    ...\Portal V20\AddIns\...
    [4] the Add-In for TIA V21    ...\Portal V21\UserAddIns\...
+   [5] the Add-In for TIA V21.1  ...\Portal V21.1\UserAddIns\...
 </code></pre>
           <p><strong>Busca en las dos carpetas de Add-Ins de cada versión</strong>, no solo en la que usa el instalador, porque un paquete puesto a mano en la otra seguiría cargado tras una desinstalación que dijo haber tenido éxito.</p>
           <p><strong>[2] está marcado como no recomendado por una razón</strong>: contiene tus credenciales de PLC guardadas, tus tokens de los repositorios, tu <code>.env</code> y tu plantilla personalizada. Nada lo reinstala. Lo que dejes, lo dice después en lugar de dejarte con la duda.</p>
@@ -4726,7 +4792,7 @@ END_FUNCTION
           <li><strong>El grupo Openness</strong>, y cerrar la sesión después. Ver arriba.</li>
           <li><strong>El Add-In no está activado</strong> en <em>Opciones → Add-Ins</em> (<em>Options → Add-Ins</em>), porque no está firmado.</li>
           <li><strong>No se reinició TIA</strong> después de copiar el paquete.</li>
-          <li><strong>El paquete está en la carpeta equivocada para esa versión de TIA</strong> — <code>Portal V20\</code> para el paquete V20, <code>Portal V21\</code> para el V21. No leen las del otro.</li>
+          <li><strong>El paquete está en la carpeta equivocada para esa versión de TIA</strong> — <code>Portal V20\</code> para el paquete V20, <code>Portal V21\</code> para el V21, <code>Portal V21.1\</code> para el V21.1. Ninguna lee las de otra.</li>
           <li><strong>El paquete está en las dos carpetas</strong>, y la copia que se carga no es la que cambiaste.</li>
           </ol>
           <p>Si no es ninguna de esas, abre una incidencia con tu versión de TIA, la carpeta exacta en la que instalaste y si el Add-In aparece listado o no en <em>Opciones → Add-Ins</em> (<em>Options → Add-Ins</em>).</p>
@@ -5662,13 +5728,13 @@ SatelliteLaunch.ReportFailure(notifier, Title, ExecutableName, error);
 
 Project tree  [Filter]                        Core tree  [Filter]
 +---------------------------+               +-------------------------------+
-| v *  (28)                 |               | v adt  (1)                    |
-|   v Program blocks  (15)  |               |   [ ] EAdtConstants v1.1      |
-|     v core  (15)          |               | v adt/queue  (4)              |
-|       v alarm  (10)       |               |   [ ] EQueueMethod v3.0       |
-|           _alarmBit v2.0  |  [ Sync folders with core ]   [ ] EQueueStatus |
-|             up to date    |  [ &lt;&lt; Download &amp; Import  ]    [ ] _queue v3.0  |
-|                           |               |                               |
+| v *  (28)                 |               | v [-] adt  (14)               |
+|   v Program blocks  (15)  |               |   v [x] queue  (4)            |
+|     v core  (15)          |               |       [x] _queue v3.0         |
+|       v alarm  (10)       |               |       [x] queue.EMethod v3.0  |
+|           _alarmBit v2.0  |  [   Sync folders with core    ]   …            |
+|             up to date    |  [ &lt;&lt; Download &amp; Import (4) ]   v [ ] stack  (4) |
+|                           |               |     [ ] EAdtConstants v1.1    |
 +---------------------------+               +-------------------------------+
 Project - 28 of 35 objects …                  Repository - 249 current nodes …
 
@@ -5704,9 +5770,10 @@ v *  (7)
           <li><strong>Toda línea dice algo.</strong> Un bloque del core sin nada en su contra dice <em>up to date</em>, de modo que ninguna línea de ninguno de los dos lados acaba en la nada.</li>
           <li><strong>Los recuentos son los filtros</strong>, como en el informe de estilo de codificación, ahora en ambos lados: por hallazgo a la izquierda, por estado a la derecha. <strong>"Not from the core" empieza desmarcado</strong> — en un proyecto real son casi todas las filas y esta ventana trata del core — y la casilla sigue en pantalla con su recuento, de modo que nada se oculta sin decir cuánto. Una fila se muestra bajo <strong>cualquiera</strong> de sus hallazgos, así que un bloque desactualizado <em>y</em> en la carpeta equivocada no desaparece al desmarcar una casilla.</li>
           <li><strong>Una carpeta que las casillas vacían no se dibuja.</strong> Las carpetas existen en cualquiera de los dos árboles solo porque algo hay en ellas, así que filtrar por los bloques desactualizados muestra las carpetas que contienen bloques desactualizados y no el árbol entero con dos hojas.</li>
+          <li><strong>En el árbol del core también cada carpeta tiene su casilla, y las carpetas están anidadas</strong> como en el repositorio, por encima de los bloques que contiene cada una. Marcar una carpeta marca todo lo que los filtros muestran dentro de ella, a cualquier nivel, incluido lo que el proyecto ya tiene; para elegir solo lo que falta, filtra antes por <code>Absent</code>. Una carpeta con parte de su contenido marcado se ve a medias, y al pulsarla se marca el resto. <strong>Cambiar un filtro conserva las marcas que siguen en pantalla y quita las que oculta.</strong> Aquello de lo que dependen los bloques marcados se descarga igualmente con ellos, esté o no en pantalla.</li>
           <li><strong>El panel derecho contiene todo el core, no solo el hueco.</strong> Lo que se importa no es solo lo que falta: un bloque conservado en una versión retirada, o uno situado donde su familia no vive en otro caso, también se vuelve a descargar. Pero solo lo que el core todavía respalda: ofrecer una versión retirada sería ofrecer algo que el propio core ha retirado. La carpeta sale del <code>file</code> de cada nodo en <code>core.json</code> y no de una familia escrita en un TITLE: el grafo es la fuente de verdad y lleva la ruta. Un <code>file</code> que pudiera salir de la carpeta del core (que empiece en una raíz, nombre una unidad o tenga un segmento <code>.</code> o <code>..</code>) se rechaza: el nodo no se descarga y la validación del core lo dice.</li>
           <li><strong>Dentro de una carpeta van primero los bloques, luego los tipos de datos y luego las enumeraciones</strong> — <code>.scl</code>, <code>.udt</code>, <code>.xlsx</code>, por nombre dentro de cada grupo — de modo que <code>adt/queue</code> se lee <code>_queue</code>, <code>queueInstanceAttributes</code>, <code>EQueueMethod</code>, <code>EQueueStatus</code>: una función y aquello con lo que trabaja, y no cuatro nombres en orden alfabético.</li>
-          <li><strong>Lo que el proyecto ya tiene es lo que se marca.</strong> <code>absent</code> va atenuado — son 240 de 247 filas — y <code>in the project</code> y <code>the project has v1.1</code> son los dos que vale la pena destacar. En un mapa filtrado, un nodo que el recorrido nunca cubrió dice <em>not covered by the map</em>, un cuarto estado y no uno equivocado, y su casilla aparece <strong>solo entonces</strong>: en cualquier otra ejecución sería una casilla que nunca hace nada.</li>
+          <li><strong>Lo que el proyecto ya tiene es lo que se marca.</strong> <code>absent</code> va atenuado — son 240 de 247 filas — y <code>in the project</code> y <code>the project has v1.1</code> son los dos que vale la pena destacar. En un mapa filtrado, un nodo que el recorrido nunca cubrió dice <em>not covered by the map</em>, un cuarto estado y no uno equivocado, y su casilla aparece <strong>solo entonces</strong>: en cualquier otra ejecución sería una casilla que nunca hace nada. Un objeto cuya versión no se ha podido leer dice <em>in the project, version not read</em>: hasta V20 la versión sale de una exportación, y TIA se niega a exportar un bloque o un tipo de datos que considera inconsistente, como puede serlo uno recién descargado hasta que se compila el PLC.</li>
           <li><strong>Un recorrido y una comparación nunca comparten pantalla.</strong> Describen momentos distintos, y dejar los recuentos de un mapa bajo una comparación de otro ámbito sería el tipo de verdad a medias que esta ventana lleva cuatro etapas evitando.</li>
           </ul>
           <blockquote>
@@ -5716,7 +5783,7 @@ v *  (7)
           <p>Comprobado contra el core real de 264 nodos y no contra un fixture: cada hallazgo sobre nombres y versiones que el repositorio realmente contiene — <code>_mc_positioning1Axis</code> en v1.1 desactualizado respecto a la v2.0 que nombra su <code>deprecatedBy</code>, <code>_dtlToString</code> en una versión que el core no define con v1.2 y v1.3 ofrecidas a su lado, un nombre que el core no ha oído nunca sin nada a su lado, un UDT sin cabecera juzgado solo por su TITLE, y un bloque desactualizado y dividido a la vez. Las dos direcciones: 247 nodos actuales, cuatro bases conservadas, 243 ausentes — y una base conservada en una versión <em>antigua</em> contada como desactualizada y no como ausente. En un mapa filtrado, lo ausente en silencio y lo demás aún juzgado. Después, la cadena completa desde un <code>config.json</code> que nombra el repositorio real: 264 nodos copiados en <code>.plc-framework\repo\core\</code> — la carpeta entera, como hacía entonces un Load; desde el 2026-09-22 copia solo <code>core.json</code> — releídos de la copia, validando sin errores, un nodo que se resuelve a su propio fichero fuente — y un proyecto que no nombra ningún core, una carpeta que no está y un repositorio remoto, cada uno respondido con sus propias palabras. Y renderizado de principio a fin en la ventana real.</p>
           <p>Los dos paneles se probaron en esa ventana con el mismo core real detrás. El árbol del proyecto: una raíz con el nombre del ámbito, debajo los tres árboles que nombra TIA y, debajo de ellos, las carpetas que llevan las propias rutas del mapa, cada una contada por lo que hay debajo sin importar la profundidad. Una línea que dice <code>nodeLink  v1.1  PlcStruct  its family is in more than one folder</code>, y una limpia que dice <code>up to date</code>. Ambos árboles abiertos hasta las hojas. Filtrar por los desactualizados dejó dos hojas y <strong>quitó las carpetas que ya no contenían ninguna</strong> — mientras la que conservó una hoja se quedó —, no marcar nada no dejó ningún árbol, y volver a poner las casillas lo reconstruyó. A la derecha: una casilla por estado con su recuento, ninguna cuarta casilla en un mapa que no puede producirla, acotar a <code>In the project</code> dejando tres nodos en tres carpetas y el resto aún abierto — y en un mapa <em>filtrado</em>, <code>Absent (0)</code> con <code>Not covered (242)</code> a su lado, y la raíz tomando el nombre de la unidad.</p>
           <h4 id="es-satellites-downloading-from-the-core">Descargar del core</h4>
-          <p>Marca bloques en el panel del repositorio y pulsa <strong>Download</strong>. Cada uno se descarga <strong>con todo aquello de lo que depende</strong>, como las fuentes que guarda el core, y va a la carpeta que nombra su familia: <code>Program blocks/core/adt/queue</code>, <code>PLC data types/core/node</code>.</p>
+          <p>Marca bloques, o carpetas enteras, en el panel del repositorio y pulsa <strong>&lt;&lt; Download &amp; Import</strong>, que dice cuántos hay marcados. Cada uno se descarga <strong>con todo aquello de lo que depende</strong>, como las fuentes que guarda el core, y va a la carpeta que nombra su familia: <code>Program blocks/core/adt/queue</code>, <code>PLC data types/core/node</code>.</p>
           <ul>
           <li><strong>Las dependencias salen del grafo, y solo las que define el core.</strong> 147 de las 296 aristas del core apuntan a bloques propios de Siemens — <code>TP_TIME</code>, <code>TON_TIME</code> — y ninguno de ellos nos corresponde importarlo. Las dependencias se escriben <strong>antes</strong> de lo que las necesita, porque un UDT tiene que existir antes que el bloque cuya interfaz lo nombra.</li>
           <li><strong>Las fuentes se descargan entonces, y solo esas.</strong> Una vez decidido qué se va a escribir — con la ventana de más abajo, o de inmediato cuando la descarga no encuentra nada que el proyecto ya tenga — las fuentes de exactamente lo que se va a escribir — nada de una entrada que se deja como está — se copian de un core local o se descargan de uno remoto a <code>repo\tmp\</code>, de donde las lee la importación y que vacía al terminar. El destino de cada una en el proyecto sale de <code>core.json</code>, así que quedan planas con su propio nombre.</li>
@@ -5764,8 +5831,9 @@ v *  (7)
           <li><strong>Una tabla de variables también se mueve así</strong>, y aquí SimaticML es la puerta que funciona: lo que <em>sale</em> de un proyecto es SimaticML. La tabla predeterminada del PLC se rechaza por su nombre — TIA la reconstruye, y nunca vino del core.</li>
           </ul>
           <blockquote>
-          <p><strong>Tres proyectos para una ventana.</strong> <code>Satellite.CoreUpdater</code> es una biblioteca con la ventana y un puerto; <code>…V20.exe</code> y <code>…V21.exe</code> son envoltorios finos a su alrededor. Openness es <code>Siemens.Engineering</code> en V17–V20 y <code>Siemens.Engineering.Base</code> en V21 — ensamblados distintos con tokens de clave pública distintos — así que un solo binario no puede servir a ambos, la misma razón por la que el Add-In existe dos veces. La biblioteca no referencia ningún ensamblado de Siemens, algo que se comprueba en sus metadatos en lugar de prometerlo en prosa.</p>
-          <p><strong>Un cliente de Openness tiene que localizar los ensamblados en tiempo de ejecución</strong>, y el registro solo ayuda a medias. En una estación con ambos instalados, <code>HKLM\SOFTWARE\Siemens\Automation\Openness\20.0\PublicAPI\</code> publica <code>Siemens.Engineering</code> con su ruta para cada API que sirve V20 — mientras que <strong><code>21.0\PublicAPI\21.0.0.0</code> publica <code>EngineeringVersion</code> y nada más.</strong> Así que V20 se resuelve por nombre y V21 tiene que deducirse: lo que V20 publica es el <em>esquema de carpetas</em>, <code>…\Portal V20\PublicAPI\V20\</code>, y la misma raíz de instalación con la versión reescrita es donde están las de V21. La raíz sale de la máquina y no de un <code>C:\Program Files</code> fijo en el código.</p>
+          <p><strong>Cuatro proyectos para una ventana.</strong> <code>Satellite.CoreUpdater</code> es una biblioteca con la ventana y un puerto; <code>…V20.exe</code>, <code>…V21.exe</code> y <code>…V21.1.exe</code> son envoltorios finos a su alrededor. Openness es <code>Siemens.Engineering</code> en V17–V20 y <code>Siemens.Engineering.Base</code> desde V21 — ensamblados distintos con tokens de clave pública distintos, y con otra versión en V21.1 — así que un solo binario no puede servir a todos, la misma razón por la que hay un Add-In por versión. La biblioteca no referencia ningún ensamblado de Siemens, algo que se comprueba en sus metadatos en lugar de prometerlo en prosa.</p>
+          <p><strong>Un cliente de Openness tiene que localizar los ensamblados en tiempo de ejecución</strong>, y el registro solo ayuda a medias. En un equipo con V20, V21 y V21.1 instalados, <code>HKLM\SOFTWARE\Siemens\Automation\Openness\20.0\PublicAPI\</code> publica <code>Siemens.Engineering</code> con su ruta para cada API que V20 sirve — mientras que <strong>las claves <code>21.0</code> y <code>21.1</code> dan la ruta de <code>Siemens.Engineering.Base</code> y de ningún otro ensamblado.</strong> Así que V20 se resuelve por nombre y, desde V21, <code>Siemens.Engineering.Step7</code> hay que deducirlo: lo que da una ruta publicada es la <em>estructura</em>, <code>…\Portal V20\PublicAPI\V20\</code>, y en la misma raíz de instalación, con la versión reescrita, están los demás. La raíz sale de la máquina y no de un <code>C:\Program Files</code> escrito a mano.</p>
+          <p><strong>V21 y V21.1 solo se distinguen por la versión del ensamblado</strong>: <code>21.0.0.0</code> y <code>21.1.0.0</code>, con los mismos nombres y el mismo token de clave pública, y V21.1 trae además una copia de la API de V21. El CLR cargaría uno por otro sin decir nada. Por eso <code>OpennessAssemblies</code> mira primero en la carpeta de su versión y lee la versión de cada fichero que encuentra antes de cargarlo: desde V21 tiene que ser aquella con la que se compiló el ejecutable, y la compilación de V17–V20 acepta también una anterior. Lo que descarta sale en el informe que enseña la ventana. Un fichero puesto a mano junto al ejecutable se usa tal cual.</p>
           <p>Cuando aun así falla, la ventana nombra lo que dijo el cargador <strong>y dónde buscó</strong> — qué claves existían, qué publicaba cada una, qué carpetas se probaron — y ese panel se desplaza, porque el relato es más largo que la ventana. Los dos fallos que conviene distinguir son "los ensamblados no están aquí" y "TIA rechazó la conexión", el segundo de los cuales suele significar que el usuario de Windows no está en el grupo <strong>Siemens TIA Openness</strong>.</p>
           </blockquote>
           <p>Se ejercitó aquí sin TIA Portal, ejecutando la biblioteca compartida real detrás de una sesión de sustitución: conectada a un proyecto guardado, conectada a uno nunca guardado, sin nada en ejecución, con varias instancias y con los ensamblados de Openness ausentes — leyendo cada vez la ventana renderizada, que es lo que confirma que el tema oscuro y el icono de marca se resolvieron y no cayeron en silencio a un valor por defecto.</p>
@@ -5885,7 +5953,9 @@ From   E:\exports\adt                                        [...]
     ├── BlockTemplate/        (net48, AnyCPU) — the template engine: reads, renders and checks a block template ← EXISTS
     ├── AddIn.V20/            (net48, x64) — references PublicAPI\V20.addIn (V17–V20) ← EXISTS
     ├── AddIn.V21/            (net48, x64) — references PublicAPI\V21\net48           ← EXISTS
-    ├── AddIn.Siemens/        (sources only, no project) — compiled into AddIn.V20 and AddIn.V21 ← EXISTS
+    ├── AddIn.V21.1/          (net48, x64) — references PublicAPI\V21.1\net48         ← EXISTS
+    ├── AddIn.Siemens/        (sources only, no project) — compiled into AddIn.V20, V21 and V21.1 ← EXISTS
+    ├── AddIn.Siemens.MessageBoxService/ (sources only, no project) — the notifier, compiled into AddIn.V21 and V21.1 ← EXISTS
     ├── Satellite.About/      (net48, WPF) — the About window                         ← EXISTS
     ├── Satellite.DataBlockSnapshot/  (net48, WPF) — captures a DB to .xlsx           ← EXISTS
     ├── Satellite.ConfigEditor/       (net48, WPF) — edits config.json                ← EXISTS
@@ -5893,18 +5963,24 @@ From   E:\exports\adt                                        [...]
     ├── Satellite.CoreUpdater/        (net48, WPF, LIBRARY) — the window, its port, Compare\, Download\, Sync\ ← EXISTS
     ├── Satellite.CoreUpdater.V20/    (net48, x64) — the same app, Openness V17–V20   ← EXISTS
     ├── Satellite.CoreUpdater.V21/    (net48, x64) — the same app, Openness V21       ← EXISTS
-    ├── Satellite.CoreUpdater.Siemens/ (sources only, no project) — compiled into Satellite.CoreUpdater.V20 and V21 ← EXISTS
+    ├── Satellite.CoreUpdater.V21.1/  (net48, x64) — the same app, Openness V21.1     ← EXISTS
+    ├── Satellite.CoreUpdater.Siemens/ (sources only, no project) — compiled into Satellite.CoreUpdater.V20, V21 and V21.1 ← EXISTS
+    ├── Satellite.CoreUpdater.Siemens.TitleProperty/ (sources only, no project) — reading a title, compiled into Satellite.CoreUpdater.V21 and V21.1 ← EXISTS
     ├── Openness.Shared/              (net48, AnyCPU) — the Openness client, NO Siemens  ← EXISTS
     ├── Openness.V20/                 (net48, x64) — the same client's Siemens half, V17–V20  ← EXISTS
-    ├── Openness.V21/                 (net48, x64) — Openness.V20's files, built against V21  ← EXISTS
+    ├── Openness.V21/                 (net48, x64) — the same client's Siemens half, V21      ← EXISTS
+    ├── Openness.V21.1/               (net48, x64) — the same client's Siemens half, V21.1    ← EXISTS
+    ├── Openness.Siemens/             (sources only, no project) — compiled into Openness.V20, V21 and V21.1 ← EXISTS
     ├── Satellite.ImportObjects/      (net48, WPF, LIBRARY) — imports files into a folder  ← EXISTS
     ├── Satellite.ImportObjects.V20/  (net48, x64) — the same app, Openness V17–V20  ← EXISTS
     ├── Satellite.ImportObjects.V21/  (net48, x64) — the same app, Openness V21      ← EXISTS
+    ├── Satellite.ImportObjects.V21.1/ (net48, x64) — the same app, Openness V21.1   ← EXISTS
+    ├── Satellite.ImportObjects.Siemens/ (sources only, no project) — the entry point, compiled into Satellite.ImportObjects.V20, V21 and V21.1 ← EXISTS
     ├── Satellite.&lt;Name&gt;/     (net48, WPF) — a UI app the Add-In launches
     └── Tool.&lt;Name&gt;/          (net48) — a command-line helper
 </code></pre>
           <blockquote>
-          <p><strong>Un satélite, tres proyectos, y es el primero de su clase.</strong> <code>Satellite.CoreUpdater</code> es una <strong>biblioteca</strong>: contiene la ventana y un puerto <code>ITiaSession</code>, y no referencia ningún ensamblado de Siemens. Los dos ejecutables que tiene al lado son delgados — un <code>Main</code> y un adaptador cada uno, sobre <code>Openness.V20</code> / <code>Openness.V21</code> y el resolvedor de ensamblados compartido — porque Openness es <code>Siemens.Engineering</code> (token <code>d29ec89bac048f84</code>) en V17–V20 y <code>Siemens.Engineering.Base</code> (token <code>29bfe5fdf4ba5d3b</code>) en V21, así que un mismo binario no puede servir a ambos. Se ha leído de la salida compilada, que es de donde debe salir una afirmación así: la biblioteca referencia <code>mscorlib</code>, <code>PresentationFramework</code>, WPF, <code>PLC-Framework.Openness.Shared</code> y <code>PLC-Framework.UI.Openness</code>, y <strong>ni un solo ensamblado de Siemens</strong>.</p>
+          <p><strong>Un satélite, cuatro proyectos, y es el primero de su clase.</strong> <code>Satellite.CoreUpdater</code> es una <strong>biblioteca</strong>: contiene la ventana y un puerto <code>ITiaSession</code>, y no referencia ningún ensamblado de Siemens. Los tres ejecutables que tiene al lado son delgados — el mismo <code>Main</code>, de <code>src/Satellite.CoreUpdater.Siemens/</code>, y un adaptador cada uno, sobre <code>Openness.V20</code>, <code>Openness.V21</code> u <code>Openness.V21.1</code> y el resolvedor de ensamblados compartido — porque Openness es <code>Siemens.Engineering</code> (token <code>d29ec89bac048f84</code>) en V17–V20 y <code>Siemens.Engineering.Base</code> (token <code>29bfe5fdf4ba5d3b</code>) en V21 y V21.1, que se distinguen por la versión, así que un mismo binario no puede servir a todos. Se ha leído de la salida compilada, que es de donde debe salir una afirmación así: la biblioteca referencia <code>mscorlib</code>, <code>PresentationFramework</code>, WPF, <code>PLC-Framework.Openness.Shared</code> y <code>PLC-Framework.UI.Openness</code>, y <strong>ni un solo ensamblado de Siemens</strong>.</p>
           </blockquote>
           <pre><code>src/S7PlcWebserverApi/
 ├── S7PlcWebserverApi.csproj  SDK-style net48, Newtonsoft.Json, System.Net.Http
@@ -6086,18 +6162,22 @@ From   E:\exports\adt                                        [...]
 ├── TiaAttachment.cs · RunningPortal.cs   what an attach came to, and what was running
 ├── TiaWorker.cs              the one thread Openness objects live on, generic over the session
 ├── ParentProcess.cs          the chain of processes this one descends from
-└── OpennessAssemblies.cs     TIA's assemblies found at run time, for either version
+├── ApiVersion.cs             the API an executable was built against, and which assemblies can stand for it
+└── OpennessAssemblies.cs     TIA's assemblies found at run time, for any version
 </code></pre>
           <blockquote>
-          <p><strong>Copiado de <code>Satellite.CoreUpdater</code>, que ya lo usa</strong> y no conserva su propio worker, búsqueda de proyecto, resultado de la conexión ni cadena de procesos (sus dos ejecutables ya usan <code>Openness.V20</code> / <code>Openness.V21</code> y este mismo resolvedor). Lo que lo distingue de las copias de las que salió es lo que lo hace compartible: el worker es genérico sobre la sesión y devuelve las respuestas mediante un delegado en lugar de un <code>Dispatcher</code> de WPF, el resolvedor recibe la versión de TIA como argumento en lugar de llevarla en dos ficheros casi idénticos, y la elección del TIA Portal salió de la mitad de Siemens a <code>TiaWanted.Pick</code>, donde se prueba sin ningún TIA Portal.</p>
+          <p><strong>Copiado de <code>Satellite.CoreUpdater</code>, que ya lo usa</strong> y no conserva su propio worker, búsqueda de proyecto, resultado de la conexión ni cadena de procesos (sus ejecutables usan el <code>Openness.V*</code> de su versión y este mismo resolvedor). Lo que lo distingue de las copias de las que salió es lo que lo hace compartible: el worker es genérico sobre la sesión y devuelve las respuestas mediante un delegado en lugar de un <code>Dispatcher</code> de WPF, el resolvedor recibe la versión de TIA como argumento en lugar de llevarla en dos ficheros casi idénticos, y la elección del TIA Portal salió de la mitad de Siemens a <code>TiaWanted.Pick</code>, donde se prueba sin ningún TIA Portal.</p>
           </blockquote>
-          <pre><code>src/Openness.V20/
-├── Openness.V20.csproj       SDK-style net48, x64, references Siemens.Engineering and Openness.Shared
+          <pre><code>src/Openness.Siemens/         sources only, no project: compiled into every version project
 ├── TiaClient.cs              the attach every satellite's session starts from, and the project's PLCs
 └── ImportSession.cs          IImportSession: the place found again, what exists, and three doors in
+
+src/Openness.VXX/
+├── Openness.VXX.csproj       SDK-style net48, x64, Siemens references + Openness.Shared, compiles Openness.Siemens
+└── TiaRelease.cs             which TIA Portal this build is for, as the registry and as the windows spell it
 </code></pre>
           <blockquote>
-          <p><strong><code>Openness.V21</code> no tiene fuentes propias.</strong> Su <code>.csproj</code> enlaza todos los <code>.cs</code> de <code>Openness.V20</code> y lo compila contra <code>Siemens.Engineering.Base</code> y <code>Step7</code> — la superficie es la misma en ambas versiones, los ensamblados no, y este es el primer sitio donde el repositorio usa enlace de fuentes en lugar de un duplicado. Un fichero que un día tenga que diferir se excluye del enlace y se escribe en <code>Openness.V21</code>.</p>
+          <p><strong>Los proyectos de versión tienen una sola fuente propia</strong>, <code>TiaRelease.cs</code>: dos constantes con la versión, que los ejecutables leen para buscar los ensamblados y para decir a qué TIA Portal corresponden. Por lo demás, cada uno compila <code>src/Openness.Siemens/</code> contra sus ensamblados: <code>Siemens.Engineering</code> en V20, <code>Siemens.Engineering.Base</code> y <code>Step7</code> en V21 y V21.1. La superficie es la misma en las tres versiones, los ensamblados no. Ningún proyecto de versión compila los ficheros de otro, así que un fichero que un día tenga que diferir sale de la carpeta común y se escribe en los proyectos de versión.</p>
           </blockquote>
           <pre><code>src/UI.Shared/
 ├── UI.Shared.csproj          SDK-style net48, UseWPF, references Core
@@ -6157,7 +6237,7 @@ From   E:\exports\adt                                        [...]
 </code></pre>
           <pre><code>src/Satellite.ImportObjects/
 ├── Satellite.ImportObjects.csproj  LIBRARY: references Core, UI.Shared, UI.Openness, Openness.Shared; System.Windows.Forms
-├── ImportObjectsApp.cs       the application both executables run: the place off the command line, then attach
+├── ImportObjectsApp.cs       the application every executable runs: the place off the command line, then attach
 ├── MainWindow.xaml(.cs)      the folder clicked, a Windows folder, its files in import order, one run; the attach panels and sizing come from UI.Openness
 ├── Files/FileRow.cs          one file as the list shows it, and what became of it
 └── Overwrite/                the one question: what would be overwritten, Yes to all / No to all
@@ -6175,7 +6255,7 @@ From   E:\exports\adt                                        [...]
           <p><code>App.xaml</code> <strong>no lleva <code>StartupUri</code></strong>. La ventana se crea en <code>OnStartup</code>, después de la comprobación de instancia única — si se deja <code>StartupUri</code>, WPF crea una <em>segunda</em> ventana cuando <code>OnStartup</code> termina, lo que parece exactamente una protección rota y no lo es.</p>
           </blockquote>
           <p>Los dos proyectos de versión tienen la misma forma, y el código que comparten vive en una carpeta de fuentes que cada uno compila:</p>
-          <pre><code>src/AddIn.Siemens/            sources only, no project: compiled into both version projects
+          <pre><code>src/AddIn.Siemens/            sources only, no project: compiled into every version project
 ├── AddInProvider.cs          ProjectTreeAddInProvider — entry point
 ├── AddInController.cs        ContextMenuAddIn — menu wiring
 └── Adapters/
@@ -6186,11 +6266,15 @@ From   E:\exports\adt                                        [...]
     ├── TiaCheckedObjects.cs  the walk the coding-style check reads
     └── TiaExportObjects.cs   the walk the export writes
 
+src/AddIn.Siemens.MessageBoxService/  sources only, no project: compiled into AddIn.V21 and V21.1
+└── Adapters/
+    └── TiaNotifier.cs        ITiaNotifier over a message box obtained as a service
+
 src/AddIn.VXX/
 ├── AddIn.VXX.csproj          SDK-style net48 x64, Siemens references + Publisher target, compiles AddIn.Siemens
 ├── AddInController.Version.cs TiaVersion and LogName of this version
 ├── Adapters/
-│   └── TiaNotifier.cs        ITiaNotifier against this version's message box
+│   └── TiaNotifier.cs        V20 only: ITiaNotifier over TiaPortal.GetMessageBox()
 └── Config.xml                PackageConfiguration for the Publisher
 </code></pre>
           <h4 id="es-architecture-naming-convention">Convención de nombres</h4>
@@ -6202,6 +6286,7 @@ src/AddIn.VXX/
           <th><code>AddIn.Shared</code></th>
           <th><code>AddIn.V20</code></th>
           <th><code>AddIn.V21</code></th>
+          <th><code>AddIn.V21.1</code></th>
           </tr>
           </thead>
           <tbody>
@@ -6211,6 +6296,7 @@ src/AddIn.VXX/
           <td><code>AddIn.Shared</code></td>
           <td><code>AddIn.V20</code></td>
           <td><code>AddIn.V21</code></td>
+          <td><code>AddIn.V21.1</code></td>
           </tr>
           <tr>
           <td><code>AssemblyName</code></td>
@@ -6218,6 +6304,7 @@ src/AddIn.VXX/
           <td><code>PLC-Framework.AddIn.Shared</code></td>
           <td><code>PLC-Framework.V20</code></td>
           <td><code>PLC-Framework.V21</code></td>
+          <td><code>PLC-Framework.V21.1</code></td>
           </tr>
           <tr>
           <td><code>RootNamespace</code></td>
@@ -6225,18 +6312,19 @@ src/AddIn.VXX/
           <td><code>AddIn.Shared</code></td>
           <td><code>AddIn</code></td>
           <td><code>AddIn</code></td>
+          <td><code>AddIn</code></td>
           </tr>
           </tbody>
           </table>
-          <p><code>AddIn.Siemens</code> es una carpeta de fuentes, no un proyecto: no tiene ensamblado ni <code>RootNamespace</code> propios, y sus ficheros conservan los espacios de nombres de los proyectos de versión que los compilan (<code>AddIn</code>, <code>AddIn.Adapters</code>). <code>Satellite.CoreUpdater.Siemens</code> es la misma clase de carpeta para la sesión de TIA Portal del actualizador del core, y sus ficheros conservan el espacio de nombres <code>Satellite.CoreUpdater.Tia</code>.</p>
+          <p><code>AddIn.Siemens</code> es una carpeta de fuentes, no un proyecto: no tiene ensamblado ni <code>RootNamespace</code> propios, y sus ficheros conservan los espacios de nombres de los proyectos de versión que los compilan (<code>AddIn</code>, <code>AddIn.Adapters</code>). <code>Satellite.CoreUpdater.Siemens</code> es la misma clase de carpeta para el <code>Main</code> y la sesión de TIA Portal del actualizador del core, y sus ficheros conservan los espacios de nombres <code>Satellite.CoreUpdater</code> y <code>Satellite.CoreUpdater.Tia</code>. <code>Satellite.ImportObjects.Siemens</code> contiene solo el <code>Main</code> de importar objetos, en <code>Satellite.ImportObjects</code>. <code>Openness.Siemens</code> es la del cliente de Openness, y sus ficheros conservan el espacio de nombres <code>Openness</code>. El código que solo pueden usar algunas versiones va en una carpeta que se llama por la parte de la API que usa, nunca por las versiones: <code>AddIn.Siemens.MessageBoxService</code> para un cuadro de mensajes que se obtiene como servicio, <code>Satellite.CoreUpdater.Siemens.TitleProperty</code> para un <code>Title</code> que se lee como propiedad. Cada proyecto de versión compila las que admite su TIA Portal.</p>
           <p>PascalCase en todo, sufijos de versión de TIA incluidos. Los guiones son válidos en un <code>AssemblyName</code> e inválidos en un espacio de nombres de C#, y por eso solo el ensamblado lleva el prefijo <code>PLC-Framework.</code>.</p>
-          <p>El espacio de nombres te dice la capa: <strong><code>AddIn.Shared.*</code> es independiente de la versión, <code>AddIn.*</code> es específico de una versión</strong>. Que los dos proyectos de versión compartan el espacio de nombres <code>AddIn</code> no provoca colisión — son ensamblados distintos que nada referencia a la vez, y TIA carga uno u otro.</p>
+          <p>El espacio de nombres te dice la capa: <strong><code>AddIn.Shared.*</code> es independiente de la versión, <code>AddIn.*</code> es específico de una versión</strong>. Que los proyectos de versión compartan el espacio de nombres <code>AddIn</code> no provoca colisión — son ensamblados distintos que nada referencia a la vez, y cada TIA carga el suyo.</p>
           <blockquote>
           <p><strong>No crees un espacio de nombres llamado <code>AddIn.Core</code>.</strong> Dentro de <code>namespace AddIn</code>, el identificador <code>Core</code> se resolvería entonces a <code>AddIn.Core</code> antes que al espacio de nombres global <code>Core</code>, así que <code>Core.SomeType</code> dejaría de compilar y el fallo se leería como un tipo que falta.</p>
           </blockquote>
           <h3 id="es-architecture-architecture-three-layers">Arquitectura: tres capas</h3>
           <p>La capa de un tipo la decide <strong>de qué depende</strong>, no quién lo llama hoy.</p>
-          <pre><code>Core  ←  AddIn.Shared  ←  AddIn.V20 / AddIn.V21  ←  TIA Portal
+          <pre><code>Core  ←  AddIn.Shared  ←  AddIn.V20 / V21 / V21.1  ←  TIA Portal
  │            │                    │
  │            │                    └── Adapters/  implement the ports against one TIA version
  │            └── use cases (Actions/), the ports they need, and the embedded assets\
@@ -6299,7 +6387,7 @@ src/AddIn.VXX/
           <tr>
           <td><code>Satellite.&lt;Name&gt;.VXX</code></td>
           <td>lo anterior <strong>más Openness</strong>, como <em>cliente</em></td>
-          <td><code>+ Siemens.Engineering</code> (V20) / <code>.Base</code> (V21)</td>
+          <td><code>+ Siemens.Engineering</code> (V20) / <code>.Base</code> (V21, V21.1)</td>
           </tr>
           <tr>
           <td><code>Openness.Shared</code></td>
@@ -6324,9 +6412,9 @@ CreateProjectHierarchyAction.Execute(
     result.Config.Hierarchy,
     TiaGroupNode.TargetsFor(deviceItem));
 </code></pre>
-          <p>El beneficio es medible: los dos ficheros <code>TiaNotifier.cs</code> difieren en exactamente una línea — la documentada en <a href="#es-openness-notes-known-v20--v21-divergences"><em>Diferencias conocidas entre V20 y V21</em></a> — y todo lo demás o es idéntico o vive una capa más abajo.</p>
+          <p>El beneficio es medible: los dos ficheros <code>TiaNotifier.cs</code>, el de V20 y el de V21 y V21.1, difieren en exactamente una línea — la documentada en <a href="#es-openness-notes-known-v20--v21-divergences"><em>Diferencias conocidas entre V20 y V21</em></a> — y todo lo demás o es idéntico o vive una capa más abajo.</p>
           <p>Los adaptadores son <code>internal sealed</code>: TIA solo instancia <code>AddInProvider</code> y <code>AddInController</code> por reflexión, así que solo esos dos tienen que ser <code>public</code>. Los tipos que cruzan un límite de ensamblado (<code>Icons</code>, los puertos, las acciones) son <code>public</code> porque tienen que serlo.</p>
-          <p>El <code>AssemblyName</code> <strong>debe coincidir</strong> con el elemento <code>&lt;Assembly&gt;</code> de <code>Config.xml</code> (<code>PLC-Framework.V20.dll</code> / <code>PLC-Framework.V21.dll</code>). Lo que TIA muestra en el menú no depende de él: viene del <code>string</code> que se pasa al constructor de <code>ContextMenuAddIn</code> y de <code>&lt;Product&gt;&lt;Name&gt;</code> en <code>Config.xml</code>.</p>
+          <p>El <code>AssemblyName</code> <strong>debe coincidir</strong> con el elemento <code>&lt;Assembly&gt;</code> de <code>Config.xml</code> (<code>PLC-Framework.V20.dll</code>, <code>PLC-Framework.V21.dll</code> or <code>PLC-Framework.V21.1.dll</code>). Lo que TIA muestra en el menú no depende de él: viene del <code>string</code> que se pasa al constructor de <code>ContextMenuAddIn</code> y de <code>&lt;Product&gt;&lt;Name&gt;</code> en <code>Config.xml</code>.</p>
           <h3 id="es-architecture-assets-and-icons">Recursos e iconos</h3>
           <p>Los recursos binarios viven una sola vez, en la raíz del repo, agrupados <strong>por funcionalidad</strong> y no por extensión, de modo que una funcionalidad puede mantener juntos su <code>.ico</code>, su <code>.svg</code> y cualquier otra cosa:</p>
           <pre><code>assets/
@@ -6360,7 +6448,7 @@ CreateProjectHierarchyAction.Execute(
           </thead>
           <tbody>
           <tr>
-          <td><code>AddIn.V20</code> / <code>AddIn.V21</code></td>
+          <td><code>AddIn.V20</code> / <code>AddIn.V21</code> / <code>AddIn.V21.1</code></td>
           <td><code>new Icon(stream)</code> → <code>System.Drawing.Icon</code>, lo que toma la API de menús de TIA</td>
           </tr>
           <tr>
@@ -6430,12 +6518,12 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           </tr>
           </tbody>
           </table>
-          <p>Son cinco filas para más de cinco sitios, porque las dos filas del Add-In son una fila cada una para dos versiones de TIA — V20 y V21 nunca comparten carpeta.</p>
+          <p>Son cinco filas para más de cinco sitios, porque las dos filas del Add-In son una fila cada una para todas las versiones de TIA — V20, V21 y V21.1 nunca comparten carpeta.</p>
           <blockquote>
           <p><strong><code>%ProgramData%</code> fue la primera respuesta, y era errónea</strong> (corregido el 2026-09-11). La razón que constaba — <em>"<code>%ProgramData%</code> concede a los usuarios normales lectura y ejecución pero no escritura"</em> — es simplemente falsa: su ACE de <code>Users</code> lleva <code>Write</code> con <code>ContainerInherit</code>, así que cada subcarpeta lo hereda. Medido en un Windows 11 de fábrica: un usuario estándar crea allí una carpeta, y un fichero dentro de ella, sin ninguna elevación. <strong>Un directorio donde cualquiera puede escribir y desde el que todos ejecutan es como se carga una DLL plantada</strong>, y esa es la razón por la que los binarios viven en <code>Program Files</code> — donde <code>Users</code> de verdad recibe lectura y ejecución y nada más. La lista blanca de aplicaciones coincide: las reglas por defecto de AppLocker permiten ejecutar desde <code>Program Files</code> y <code>Windows</code> y lo deniegan en otros sitios a los usuarios estándar, así que los satélites bajo <code>%ProgramData%</code> se negarían a arrancar en una estación bloqueada. El cambio no costó nada, porque el paso 2 ya tenía que ejecutarse elevado por la carpeta del Add-In de V20.</p>
           <p>Las decisiones que se habían construido sobre la premisa falsa — el <code>.env</code> y <code>config.template.json</code> pasando a <code>%LOCALAPPDATA%</code> — siguen en pie, con la razón corregida: un usuario puede <em>crear</em> un fichero bajo <code>%ProgramData%</code> pero no modificar uno escrito por el instalador o por otro ingeniero, la carpeta es compartida y dos ingenieros se sobrescribirían, y el token es personal.</p>
           </blockquote>
-          <p><strong>Las dos últimas son la misma elección que las dos primeras, hecha por Siemens en lugar de por nosotros</strong>: una carpeta por usuario donde cualquiera puede escribir, una por máquina donde solo puede un administrador. <strong>Cuál usa una versión es una propiedad de esa instalación de TIA, no del proyecto</strong> — en la VM, V20 es de toda la máquina y V21 por usuario —, así que <code>step2-deploy-vm.ps1</code> registra el ámbito por versión y no por ejecución. El paquete va exactamente en una de las dos, y el script avisa si lo encuentra en la otra, porque <strong>TIA lee ambas y lo cargaría dos veces</strong>.</p>
+          <p><strong>Las dos últimas son la misma elección que las dos primeras, hecha por Siemens en lugar de por nosotros</strong>: una carpeta por usuario donde cualquiera puede escribir, una por máquina donde solo puede un administrador. <strong>Cuál usa una versión es una propiedad de esa instalación de TIA, no del proyecto</strong> — en la VM, V20 es de toda la máquina, y V21 y V21.1 por usuario —, así que <code>step2-deploy-vm.ps1</code> registra el ámbito por versión y no por ejecución. El paquete va exactamente en una de las dos, y el script avisa si lo encuentra en la otra, porque <strong>TIA lee ambas y lo cargaría dos veces</strong>.</p>
           <p><code>PLC_FRAMEWORK_HOME</code> sustituye por completo la primera fila, que es como una ejecución de pruebas o la VM apuntan a una carpeta de staging sin instalar nada.</p>
           <p><strong><code>C:\Program Files\PLC-Framework\</code></strong> — lo que se instaló</p>
           <table>
@@ -6512,6 +6600,10 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <td><code>PLC-Framework.V21.addin</code></td>
           <td>lo mismo, con <code>PLC-Framework.V21.dll</code></td>
           </tr>
+          <tr>
+          <td><code>PLC-Framework.V21.1.addin</code></td>
+          <td>lo mismo, con <code>PLC-Framework.V21.1.dll</code></td>
+          </tr>
           </tbody>
           </table>
           <p><strong><code>&lt;TIA project&gt;\.plc-framework\</code></strong> — lo que pertenece al proyecto</p>
@@ -6585,14 +6677,14 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
 ├── PLC-Framework.Core.dll
 └── ...                              every executable shipped, and its DLLs
 </code></pre>
-          <p><strong>Por máquina, no por usuario</strong>: una instalación sirve a todos los ingenieros que inician sesión en la estación, y los Add-Ins de V20 y V21 resuelven la misma ruta. Crearla necesita derechos de administrador una vez; leerla después no — <code>Program Files</code> concede a <code>BUILTIN\Users</code> lectura y ejecución por defecto, y nada más, que es justo el objetivo.</p>
+          <p><strong>Por máquina, no por usuario</strong>: una instalación sirve a todos los ingenieros que inician sesión en la estación, y el Add-In de cada versión de TIA resuelve la misma ruta. Crearla necesita derechos de administrador una vez; leerla después no — <code>Program Files</code> concede a <code>BUILTIN\Users</code> lectura y ejecución por defecto, y nada más, que es justo el objetivo.</p>
           <p><strong>Una carpeta plana para todos los ejecutables.</strong> Se probó una división entre <code>satellites\</code> y <code>tools\</code> y se revirtió: el límite se difuminó de inmediato, y solo planteaba la pregunta de en qué mitad debía ir un ejecutable nuevo. El nivel <code>tools\</code> que sobrevivió también se fue cuando la raíz pasó a <code>Program Files</code> — una carpeta que solo contiene binarios no necesita una subcarpeta con su nombre, y <code>C:\Program Files\&lt;Product&gt;\app.exe</code> es la forma habitual de una aplicación instalada.</p>
           <blockquote>
           <p><strong>"Satélite" es un rol, no una ubicación.</strong> Nombra una aplicación WPF que el Add-In lanza desde el menú — frente a una utilidad de línea de comandos. Ambos viven en la misma carpeta. La palabra se queda en los nombres de proyecto (<code>Satellite.About</code>) y en las decisiones de arquitectura, porque describe lo que una cosa <em>es</em>; la carpeta solo dice dónde está.</p>
           <p><strong>El <code>.env</code> se fue de aquí</strong> el 2026-09-09, a <code>%LOCALAPPDATA%\PLC-Framework\.env</code>. Esta sección decía que un <code>.env</code> para toda la estación era lo correcto para una credencial de equipo compartida, "y un token personal pertenecería más bien a un lugar por usuario". Lo único que contenía resultó ser el token del repositorio del core, que es exactamente ese token personal, y la carpeta de instalación no admite escritura por el ingeniero que lo posee. <code>InstallPaths.EnvFile</code> cuelga ahora de <code>UserRoot</code>. Desde el 2026-12-23 el token también ha salido del <code>.env</code>, hacia el <code>secrets.json</code> cifrado que está a su lado. Los ejecutables se quedan: un binario instalado sí es de verdad por máquina.</p>
           </blockquote>
           <p><code>PLC_FRAMEWORK_HOME</code> sobrescribe la raíz, que es como apuntas una ejecución de pruebas — o la VM — a una carpeta de staging sin instalar ni necesitar elevación. <strong><code>step2-deploy-vm.ps1</code> también la respeta</strong>, con las mismas dos reglas que usa <code>InstallPaths.Root</code>; un instalador y un Add-In que discreparan sobre dónde vive el framework producirían un error de "no instalado" en una instalación que parece perfectamente bien.</p>
-          <p>No junto al <code>.addin</code>. <code>UserAddIns</code> es <strong>por versión de TIA</strong>, así que V20 y V21 necesitarían cada una su propia copia de un satélite que en realidad es por máquina, y es el directorio de Siemens y no el nuestro. Tampoco derivada de <code>Assembly.Location</code>: TIA carga el Add-In desde el paquete, así que no se puede confiar en esa ruta.</p>
+          <p>No junto al <code>.addin</code>. <code>UserAddIns</code> es <strong>por versión de TIA</strong>, así que V20, V21 y V21.1 necesitarían cada una su propia copia de un satélite que en realidad es por máquina, y es el directorio de Siemens y no el nuestro. Tampoco derivada de <code>Assembly.Location</code>: TIA carga el Add-In desde el paquete, así que no se puede confiar en esa ruta.</p>
           <p><strong>La ruta se lee de <code>ProgramW6432</code>, con <code>SpecialFolder.ProgramFiles</code> como alternativa</strong> — no al revés, y la razón es WOW64. <code>Core</code> se carga en TIA Portal, que es x64, <em>y</em> en los satélites, que son AnyCPU. En un host de 32 bits <code>SpecialFolder.ProgramFiles</code> responde <code>Program Files (x86)</code>, así que las dos mitades del framework resolverían <strong>instalaciones distintas</strong> sin que nada fallara a la vista. <code>ProgramW6432</code> lo establece el Windows de 64 bits para procesos de cualquier anchura, y no existe en un Windows de 32 bits, donde la alternativa es la correcta. Comprobado: los satélites se compilan como <code>ILOnly</code> sin <code>Preferred32Bit</code>, así que hoy las dos mitades coinciden — esto cierra la trampa en lugar de arreglar un fallo vivo.</p>
           <p>Ninguna API de Siemens ofrece una alternativa: ni <code>TiaPortal</code> ni el espacio de nombres <code>Siemens.Engineering.AddIn</code> exponen la ruta propia del Add-In ni la versión de TIA en ejecución.</p>
           <h4 id="es-architecture-theming-a-wpf-field-setters-cannot-reach-hover-and-focus">Aplicar el tema a un campo WPF: los Setters no llegan al hover ni al foco</h4>
@@ -6813,7 +6905,8 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           </tbody>
           </table>
           <p><strong>2495 tipos públicos y ni una sola colisión de nombres</strong> — cada nombre completo de tipo aparece en un único ensamblado, que es la razón estructural por la que V21 nunca necesita un <code>extern alias</code>. Los dieciséis son la versión <code>21.0.0.0</code> con el token de clave pública <code>29bfe5fdf4ba5d3b</code>.</p>
-          <p><strong>En V21 no hay ningún <code>Siemens.Engineering.dll</code>.</strong> De ahí la necesidad de dos proyectos separados.</p>
+          <p><strong>En V21 no hay ningún <code>Siemens.Engineering.dll</code>.</strong> De ahí la necesidad de un proyecto aparte del de V20.</p>
+          <p><strong>V21.1 mantiene la división de V21</strong>: los mismos dieciséis ensamblados con el mismo token de clave pública, en la versión <code>21.1.0.0</code>. Todo lo que llama este framework se compila contra las dos sin ningún cambio, y lo que este capítulo dice de V21 se leyó de V21. Aun así necesita proyectos propios, porque sus ensamblados, su carpeta de Add-Ins y su Publisher son suyos.</p>
           <h3 id="es-openness-notes-packaging-and-deployment">Empaquetado y despliegue</h3>
           <h4 id="es-openness-notes-1-the-publisher">1. El Publisher</h4>
           <p><code>Siemens.Engineering.AddIn.Publisher.exe</code> convierte la <code>.dll</code> compilada en el <code>.addin</code> que carga TIA. La sintaxis usa <strong>opciones</strong> (flags), no argumentos posicionales:</p>
@@ -6837,6 +6930,10 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <td><code>AddIn.V21</code></td>
           <td><code>.lib\Siemens\PublicAPI\V21\Siemens.Engineering.AddIn.Publisher.exe</code> — suelto en <code>V21\</code>, <strong>no</strong> dentro de <code>V21\net48\</code></td>
           </tr>
+          <tr>
+          <td><code>AddIn.V21.1</code></td>
+          <td><code>.lib\Siemens\PublicAPI\V21.1\Siemens.Engineering.AddIn.Publisher.exe</code> — también suelto en <code>V21.1\</code>. Rechaza un <code>Config.xml</code> con el espacio de nombres de V21: tiene que ser <code>…/AddIn/Publisher/V21.1</code></td>
+          </tr>
           </tbody>
           </table>
           <p><strong>Trampa</strong>: el Publisher resuelve la ruta <code>&lt;Assembly&gt;</code> de la configuración <strong>relativa a la ubicación del propio fichero de configuración</strong>, no al directorio de trabajo. Aquí se resuelve copiando <code>Config.xml</code> junto a la DLL antes de invocarlo:</p>
@@ -6847,9 +6944,9 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
 </code></pre>
           <p>La <code>Condition</code> evita que un clon en una máquina sin las DLL de Siemens rompa toda la compilación: la <code>.dll</code> se compila igualmente y solo se omite el empaquetado. <code>--console</code> vuelca el detalle de la validación en la salida de la compilación, de modo que un fallo de esquema nombra el elemento culpable.</p>
           <h4 id="es-openness-notes-2-configxml">2. <code>Config.xml</code></h4>
-          <p>Cada Add-In necesita el suyo, validado contra <code>Siemens.Engineering.AddIn.Publisher.xsd</code> (presente en <code>V20.addIn\</code> y en <code>V21\</code>). Reglas del esquema:</p>
+          <p>Cada Add-In necesita el suyo, validado contra <code>Siemens.Engineering.AddIn.Publisher.xsd</code> (presente en <code>V20.addIn\</code>, en <code>V21\</code> y en <code>V21.1\</code>). Reglas del esquema:</p>
           <ul>
-          <li>El <code>xmlns</code> es <strong>propio de cada versión</strong>: <code>http://www.siemens.com/automation/Openness/AddIn/Publisher/V20</code> (y <code>.../V21</code>). Copiar el de V20 y cambiar solo la versión del producto <strong>no funciona</strong>.</li>
+          <li>El <code>xmlns</code> es <strong>propio de cada versión</strong>: <code>http://www.siemens.com/automation/Openness/AddIn/Publisher/V20</code> (y <code>.../V21</code>, <code>.../V21.1</code>). Copiar el de V20 y cambiar solo la versión del producto <strong>no funciona</strong>.</li>
           <li>Obligatorios: <code>Product</code>, <code>FeatureAssembly</code> y <code>RequiredPermissions</code>. Dentro de este último, <code>TIAPermissions</code> con <code>TIA.ReadOnly</code> <strong>o</strong> <code>TIA.ReadWrite</code> — uno, no los dos.</li>
           <li>Todo lo demás es opcional y <strong>el orden no importa</strong> (<code>xs:all</code>).</li>
           <li><code>&lt;Product&gt;&lt;Version&gt;</code> tiene que cumplir <code>^(\d+\.)?(\d+\.)?(\d+\.)?(\d+)$</code> — no vale <code>1.0.0-beta</code>.</li>
@@ -7130,6 +7227,7 @@ Simatic ML file: Data at the root level is invalid. Line 1, position 1.
           <p>Tres cosas que hace el adaptador con él, cada una porque la alternativa es peor:</p>
           <ul>
           <li><strong>Un estado de ocupado que no se puede abrir no detiene la comprobación.</strong> TIA puede tener ya el acceso exclusivo, o negarlo en una sesión sin interfaz de usuario; el trabajo se ejecuta entonces con un progreso que no dice nada, lo cual es mejor que negarse a lo que pidió el operador.</li>
+          <li><strong>Ningún aviso mientras se tiene el acceso exclusivo.</strong> TIA V21 dejó de responder una vez tras el mensaje final de una exportación, que se mostraba antes de soltar el acceso; que esa sea la causa es probable, no está demostrado. La exportación y la comprobación de estilo le dan a su trabajo un <code>HeldNotifier</code>, que guarda los mensajes y los muestra cuando <code>ITiaBusy.While</code> ha terminado.</li>
           <li><strong>La cancelación se consulta en cada objeto, y el texto se fija cada veinticinco.</strong> <code>IsCancellationRequested</code> es la lectura de una propiedad; <code>Text</code> es una llamada al host, y un nombre que se sustituye treinta veces por segundo no lo lee nadie.</li>
           <li><strong>Cancelar no envía ningún informe.</strong> La ventana ya está abierta y esperando, y cerrarle la entrada sin nada es lo que le dice que la comprobación no terminó. Un informe de los objetos alcanzados antes de pulsar Cancel sería un informe con un agujero silencioso.</li>
           </ul>
@@ -7214,7 +7312,7 @@ Path.GetDirectoryName(&quot;&quot;)                 -&gt; throws ArgumentExcepti
 </code></pre>
           <p>Los nodos que no son IP — la dirección de un nodo PROFIBUS es un número como <code>2</code> — se filtran por su forma, de modo que el desplegable solo ofrece cosas a las que merece la pena apuntar con un navegador.</p>
           <h4 id="es-openness-notes-walking-a-plc-for-the-coding-style-check">Recorrer un PLC para la comprobación del estilo de codificación</h4>
-          <p><code>Adapters/TiaCheckedObjects.cs</code> convierte lo que se haya seleccionado en los <code>CheckedObject</code> que lee <code>Core.Checks.CodingStyleChecker</code>, y <code>CheckCodingStyleAction</code> ejecuta la comprobación. Leído de ambos ensamblados por reflexión, <strong>la superficie que toca es idéntica en V20 y en V21</strong>, así que el fichero es uno solo, en <code>src/AddIn.Siemens/</code>, y se compila dos veces solo por la identidad del ensamblado. <strong>Ejecutado dentro de TIA Portal V20 y V21 en la VM (2026-09-15)</strong>, que es lo que resuelve las tres cosas a las que no llegaba ninguna prueba de aquí: que <code>Export</code> escribe la interfaz que espera el lector, que la confianza parcial permite de verdad que el Add-In cree una carpeta dentro del proyecto y escriba en ella, y que toda la cadena — entrada de menú, recorrido, exportación, ventana del informe — se sostiene.</p>
+          <p><code>Adapters/TiaCheckedObjects.cs</code> convierte lo que se haya seleccionado en los <code>CheckedObject</code> que lee <code>Core.Checks.CodingStyleChecker</code>, y <code>CheckCodingStyleAction</code> ejecuta la comprobación. Leído de ambos ensamblados por reflexión, <strong>la superficie que toca es idéntica en V20 y en V21</strong>, así que el fichero es uno solo, en <code>src/AddIn.Siemens/</code>, y se compila una vez por versión solo por la identidad del ensamblado. <strong>Ejecutado dentro de TIA Portal V20 y V21 en la VM (2026-09-15)</strong>, que es lo que resuelve las tres cosas a las que no llegaba ninguna prueba de aquí: que <code>Export</code> escribe la interfaz que espera el lector, que la confianza parcial permite de verdad que el Add-In cree una carpeta dentro del proyecto y escriba en ella, y que toda la cadena — entrada de menú, recorrido, exportación, ventana del informe — se sostiene.</p>
           <p>"Check coding style" está registrada en doce tipos de nodo, un <code>AddActionItemWithIcon&lt;T&gt;</code> para cada uno, y solo se muestra el que coincide con la selección — "Export objects" en los mismos doce:</p>
           <table>
           <thead>
@@ -7529,7 +7627,7 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           <li>Los <strong>ensamblados de Siemens Openness</strong>, que no están en este repositorio. Consulta <em>Dependencias de Siemens</em> en <a href="#es-openness-notes">Notas sobre Openness</a> para saber qué hace falta y dónde se esperan.</li>
           </ul>
           <blockquote>
-          <p>El <code>.vsix</code> oficial de Siemens (plantilla de proyecto de Add-In) <strong>no se usa</strong> aquí: genera un proyecto de estilo clásico con una única versión de la API fijada en el código, y hacen falta dos proyectos con referencias distintas. Un <code>.csproj</code> de estilo SDK escrito a mano es más corto y más flexible.</p>
+          <p>El <code>.vsix</code> oficial de Siemens (plantilla de proyecto de Add-In) <strong>no se usa</strong> aquí: genera un proyecto de estilo clásico con una única versión de la API fijada en el código, y hace falta un proyecto por versión, cada uno con sus referencias. Un <code>.csproj</code> de estilo SDK escrito a mano es más corto y más flexible.</p>
           </blockquote>
           <h3 id="es-development-working-environment-two-machines">Entorno de trabajo: dos máquinas</h3>
           <table>
@@ -7549,7 +7647,7 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           <tr>
           <td>VM</td>
           <td>depurar y probar: cargar el Add-In en TIA</td>
-          <td>V20 y V21 instalados</td>
+          <td>V20, V21 y V21.1 instalados</td>
           </tr>
           </tbody>
           </table>
@@ -7610,7 +7708,7 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           </tbody>
           </table>
           <p>Referencias de <code>AddIn.V20</code>: <code>Siemens.Engineering.AddIn</code> · <code>.AddIn.Permissions</code> · <code>.AddIn.Utilities</code> · <code>Siemens.Engineering.Hmi</code></p>
-          <p>Referencias de <code>AddIn.V21</code>: <code>Siemens.Engineering.AddIn.Base</code> · <code>Siemens.Engineering.Base</code> · <code>.AddIn.Permissions</code> · <code>.AddIn.Utilities</code></p>
+          <p>Referencias de <code>AddIn.V21</code> y <code>AddIn.V21.1</code>: <code>Siemens.Engineering.AddIn.Base</code> · <code>Siemens.Engineering.Base</code> · <code>Siemens.Engineering.Step7</code> · <code>.AddIn.Permissions</code> · <code>.AddIn.Utilities</code></p>
           <h5 id="es-development-v20-do-not-add-siemensengineeringdll">V20: no añadas <code>Siemens.Engineering.dll</code></h5>
           <p>Como <code>Siemens.Engineering.AddIn.dll</code> ya lleva todo el modelo de objetos, referenciar <strong>los dos</strong> ensamblados rompe la compilación: definen copias distintas e incompatibles de <code>Siemens.Engineering.IEngineeringObject</code>, que se vuelve ambiguo y obliga a usar <code>extern alias TiaAddIn;</code> más <code>using AddInEngineering = TiaAddIn::Siemens.Engineering;</code>, con cada genérico de menú tipado sobre <code>AddInEngineering.IEngineeringObject</code>.</p>
           <p><strong>Todo eso se puede evitar</strong>: no añadas <code>Siemens.Engineering.dll</code> hasta que un tipo concreto deje de compilar.</p>
@@ -7619,6 +7717,18 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           <blockquote>
           <p><strong>Faltan dos ensamblados referenciados en <code>V21\net48\</code>.</strong> <code>Siemens.Engineering.Contract</code> lo referencian <strong>13 de los 16</strong> —no solo <code>AddIn.Base</code>— y <code>Siemens.Engineering.ClientAdapter.Interfaces</code> lo referencia <code>Base</code>. Ninguno ha bloqueado una compilación hasta ahora, porque el compilador solo necesita un ensamblado referenciado cuando uno de sus tipos aparece en una firma que el código toca de verdad. El fallo que hay que reconocer es <em>"is defined in an assembly that is not referenced"</em>, y la solución es copiar la DLL desde una instalación de TIA V21: Openness no la incluye.</p>
           </blockquote>
+          <h4 id="es-development-adding-a-tia-portal-version">Añadir una versión de TIA Portal</h4>
+          <p>Una versión de TIA Portal con ensamblados de Openness propios lleva un paquete propio, aunque sea una versión menor. El código ya es común, así que casi todo el trabajo son ficheros de proyecto; V21.1 es el ejemplo que seguir.</p>
+          <ol>
+          <li><strong>Mide primero, en una máquina con ese TIA</strong>: de qué carpeta lee los Add-Ins, qué claves escribe en <code>HKLM\SOFTWARE\Siemens\Automation\Openness</code> y la versión de sus ensamblados. Los nombres de los ensamblados no distinguen las versiones: V21 y V21.1 usan los mismos, con otro número de versión.</li>
+          <li>Pon su API en <code>$(SiemensPublicApi)\V&lt;version&gt;\</code>, fuera del repositorio.</li>
+          <li>Crea <code>Openness.V&lt;version&gt;</code>, <code>Satellite.CoreUpdater.V&lt;version&gt;</code>, <code>Satellite.ImportObjects.V&lt;version&gt;</code> y <code>AddIn.V&lt;version&gt;</code> a partir de los de la versión más cercana, y añádelos a la solución. Cambian el nombre del ensamblado, la ruta de la API y las referencias de proyecto, además de <code>TiaRelease.cs</code> en el primero, y de <code>AddInController.Version.cs</code> y <code>Config.xml</code> (su <code>xmlns</code>, <code>Id</code>, descripción y <code>FeatureAssembly</code>) en el último.</li>
+          <li>Elige las fuentes comunes que compila. Una carpeta que acaba en <code>.Siemens</code> sirve a todas las versiones; una que lleva detrás el nombre de una API, como <code>AddIn.Siemens.MessageBoxService</code>, sirve solo a un TIA que tenga esa API. <strong>Un proyecto de versión nunca compila los ficheros de otro</strong>: lo que solo hace la versión nueva se queda en su proyecto.</li>
+          <li>Da al Add-In un nombre de log en <code>Core/Logging/LogPaths.cs</code>.</li>
+          <li>Instálalo: <code>Targets</code> en <code>scripts\paths.ps1</code>, <code>$satellites</code> y <code>$versions</code> en <code>step1-stage-host.ps1</code>, y en <code>uninstall.ps1</code> un parámetro nuevo, añadido en tres sitios: los parámetros, <code>$asked</code> y el filtro que llena <code>$chosen</code>. Sin los dos últimos, abre el menú o no quita nada.</li>
+          <li>Nómbrala en los README, en esta página, en los formularios de incidencias y en el comentario de <code>Directory.Build.props</code>: su <code>Config.xml</code> es un fichero más que cambiar cuando sube el número de versión.</li>
+          </ol>
+          <p>Se compila sin ese TIA. Si aparece el menú, y si cada satélite se conecta a su propio TIA Portal con dos versiones abiertas, solo lo puede decir una máquina que lo tenga.</p>
           <h4 id="es-development-deploying-to-the-vm">Desplegar en la VM</h4>
           <p>Dos scripts, uno en cada máquina, porque la copia tiene que hacerse donde está el destino, y un tercero que convierte la misma carga en un archivo de versión.</p>
           <pre><code>development PC:   scripts\deploy\step1-stage-host.ps1       builds, then gathers into .deploy\
@@ -7636,11 +7746,11 @@ running scripts is disabled on this system.
           <p><code>-ExecutionPolicy</code> en la línea de comandos se aplica solo a ese proceso, no necesita elevación y deja intacta la política de la máquina; <code>%~dp0</code> resuelve el script junto al <code>.cmd</code>, así que funciona desde cualquier directorio de trabajo; <code>%*</code> pasa <code>-ToolsOnly</code> y <code>-AddInsOnly</code> tal cual. <strong>Usa esto en lugar de <code>Set-ExecutionPolicy</code></strong>: un script de despliegue es un mal motivo para relajar un ajuste de seguridad de toda la máquina, y la máquina siguiente necesitaría el mismo cambio a mano.</p>
           <p><code>step1-stage-host.ps1</code> escribe en <code>.deploy\</code> y <strong>no</strong> en <code>bin\Debug\net48</code>, que es toda la razón de que exista: TIA mantiene abierto el <code>.addin</code> a través de la carpeta compartida, así que el Publisher no puede sobrescribir el fichero que la VM está leyendo y la compilación muere con <code>MSB3073</code>. Dos copias del artefacto, y la compilación solo toca una de ellas.</p>
           <pre><code>.deploy\
-├── bin\                     the three satellites, merged flat as InstallPaths.Root expects
-└── addins\                  PLC-Framework.V20.addin, PLC-Framework.V21.addin
+├── bin\                     the satellites, merged flat as InstallPaths.Root expects
+└── addins\                  PLC-Framework.V20.addin, PLC-Framework.V21.addin, PLC-Framework.V21.1.addin
 </code></pre>
           <p><strong>El instalador no se copia aquí.</strong> Se copiaba, durante un tiempo, para que <code>.deploy\</code> fuera una carpeta autónoma que llevar a un disco local; pero la UNC de más abajo sí pasa a la sesión elevada, así que esa alternativa nunca se ejecutó, y preparar los ficheros para la VM es un trabajo distinto de empaquetar una versión. Emparejar un instalador con esta carga es tarea del script de versión, que da a los ficheros el nombre que espera un desconocido y no el que reciben los dos pasos del mantenedor.</p>
-          <p>Los tres satélites comparten <code>Core.dll</code> y <code>UI.Shared.dll</code>, y las copias son idénticas porque se compilaron juntas, que es lo que permite que una sola carpeta sirva a todos. Los ficheros <code>.pdb</code> se excluyen; vuelve a añadir <code>/XF</code> si hay que perseguir un fallo en la VM.</p>
+          <p>Los satélites comparten <code>Core.dll</code> y <code>UI.Shared.dll</code>, y las copias son idénticas porque se compilaron juntas, que es lo que permite que una sola carpeta sirva a todos. Los ficheros <code>.pdb</code> se excluyen; vuelve a añadir <code>/XF</code> si hay que perseguir un fallo en la VM.</p>
           <h5 id="es-development-reaching-the-repo-from-an-elevated-session">Llegar al repo desde una sesión elevada</h5>
           <p>La VM monta una carpeta del anfitrión —el anfitrión no sabe nada de la VM— y la ruta de todos los días es la unidad asignada <code>Z:</code>. <strong>Esa ruta muere en cuanto necesitas elevación</strong>, y la carpeta de Add-Ins de toda la máquina la necesita:</p>
           <pre><code>PS C:\WINDOWS\system32&gt; cd Z:\...\TIA-Portal-Add-Ins\scripts
@@ -7658,23 +7768,25 @@ C:\PLC-Framework-deploy\scripts\deploy\step2-deploy-vm.cmd                      
           <p><strong>Un desplegador copiado a mano se queda obsoleto en silencio</strong> —la misma enfermedad que probar una compilación antigua, un nivel más arriba, salvo que nada imprime la antigüedad del instalador—. Copia las dos carpetas de nuevo tras cada compilación en lugar de dejar el script de la semana pasada.</p>
           <p><code>StagingFolder</code> averigua de qué caso se trata <strong>buscando la carga en lugar de que se lo digan</strong>: <code>bin\</code> y <code>addins\</code> junto al script significan que es una copia preparada que lleva su propio instalador; en caso contrario, la carpeta de preparación es <code>.deploy\</code>, un nivel por encima de <code>scripts\</code>. Hoy solo ocurre el segundo caso, y el primero es el que usará el paquete de versión.</p>
           <p><code>step2-deploy-vm.ps1</code> copia <code>tools\</code> con <code>/PURGE</code>, para que un ejecutable renombrado no se quede ahí, y coloca cada paquete en la carpeta de Add-Ins de su versión de TIA. Dos opciones para los casos habituales: <code>-ToolsOnly</code> cuando TIA está abierto y retiene los paquetes, <code>-AddInsOnly</code> cuando solo ha cambiado el Add-In.</p>
-          <p><strong>La carpeta de Add-Ins se elige por versión de TIA, no por ejecución</strong>, porque así es como está montada realmente la VM, y una sola opción para ambas solo podría acertar con una de ellas:</p>
+          <p><strong>La carpeta de Add-Ins se elige por versión de TIA, no por ejecución</strong>, porque así es como está montada realmente la VM, y una sola opción para todas se equivocaría al menos con una:</p>
           <pre><code class="language-powershell">$targets = @(
-    @{ Package = &quot;PLC-Framework.V20.addin&quot;; Portal = &quot;Portal V20&quot;; Scope = &quot;Machine&quot; },
-    @{ Package = &quot;PLC-Framework.V21.addin&quot;; Portal = &quot;Portal V21&quot;; Scope = &quot;User&quot;    }
+    @{ Package = &quot;PLC-Framework.V20.addin&quot;;   Portal = &quot;Portal V20&quot;;   Scope = &quot;Machine&quot; },
+    @{ Package = &quot;PLC-Framework.V21.addin&quot;;   Portal = &quot;Portal V21&quot;;   Scope = &quot;User&quot;    },
+    @{ Package = &quot;PLC-Framework.V21.1.addin&quot;; Portal = &quot;Portal V21.1&quot;; Scope = &quot;User&quot;    }
 )
 </code></pre>
-          <pre><code>V20  -&gt;  C:\Program Files\Siemens\Automation\Portal V20\AddIns\        needs elevation
-V21  -&gt;  %AppData%\Siemens\Automation\Portal V21\UserAddIns\           needs nothing
+          <pre><code>V20    -&gt;  C:\Program Files\Siemens\Automation\Portal V20\AddIns\      needs elevation
+V21    -&gt;  %AppData%\Siemens\Automation\Portal V21\UserAddIns\         needs nothing
+V21.1  -&gt;  %AppData%\Siemens\Automation\Portal V21.1\UserAddIns\       needs nothing
 </code></pre>
-          <p>Así que la ejecución de todos los días es <code>step2-deploy-vm.cmd</code> <strong>como administrador</strong>, y V21 va incluido en la misma pasada. <code>-Scope Machine</code> o <code>-Scope User</code> se aplica a <em>ambas</em> versiones, para una estación configurada de otra manera; <code>-InstallRoot</code> mueve la raíz de toda la máquina cuando TIA no está bajo <code>%ProgramFiles%</code>. Cuatro cosas que hace el script en lugar de dejar que Windows las explique mal:</p>
+          <p>Así que la ejecución de todos los días es <code>step2-deploy-vm.cmd</code> <strong>como administrador</strong>, y V21 y V21.1 van incluidos en la misma pasada. <code>-Scope Machine</code> o <code>-Scope User</code> se aplica a <em>todas</em> las versiones, para una estación configurada de otra manera; <code>-InstallRoot</code> mueve la raíz de toda la máquina cuando TIA no está bajo <code>%ProgramFiles%</code>. Cuatro cosas que hace el script en lugar de dejar que Windows las explique mal:</p>
           <ul>
           <li><strong>Pregunta si puede escribir, no si está elevado</strong>, una sola vez y al principio. La elevación es solo un indicio: un TIA instalado fuera de <code>Program Files</code> es escribible sin ella, y rechazar esa ejecución sería un error. La prueba crea la carpeta y un fichero temporal dentro, trabajo que había que hacer de todos modos. Si se deja a la copia, el rechazo llega como un <code>Access denied</code>, que se lee exactamente igual que la <em>otra</em> cosa que falla aquí: un paquete bloqueado por un TIA en ejecución. Se pregunta solo para las versiones presentes, porque mandarte a buscar un administrador para un TIA que la estación no tiene sería simplemente mentir. Y si la sesión ya está elevada y aun así se rechaza, lo dice en lugar de repetir un consejo que ya se ha seguido.</li>
           <li><strong>Que falte la carpeta <code>Portal V2x</code> significa que TIA no está instalado ahí; que falte <code>AddIns</code> o <code>UserAddIns</code> dentro de ella es solo una carpeta por crear.</strong> El padre es de Siemens —la instalación en un ámbito, la carpeta de ajustes por usuario en el otro— y la hoja es nuestra: ninguna existe hasta que se instala un Add-In. Una sola regla sirve para los dos ámbitos, y leer una hoja ausente como "TIA no está instalado" sería un error en cualquiera de ellos.</li>
           <li><strong>Informa del paquete que está en la otra carpeta.</strong> TIA lee las dos, así que una copia sobrante tras cambiar una versión de ámbito significa que el Add-In se carga dos veces y el que se prueba es el que TIA alcance primero. Imprime la ruta completa del fichero que hay que borrar en lugar de borrarlo: esa carpeta puede contener la decisión de otra persona.</li>
           <li><strong>Imprime cada destino antes de intentar nada.</strong> Es también la única forma de detectar una ejecución elevada cuyo <code>%AppData%</code> pertenece al administrador y no al ingeniero con el que se ejecuta TIA: la ruta impresa dice <code>C:\Users\&lt;somebody else&gt;\…</code> y el paquete cae donde TIA nunca va a mirar. Nada más en la ejecución lo diría.</li>
           </ul>
-          <p>Probado aquí sin TIA instalado, redirigiendo <code>%AppData%</code> y apuntando <code>-InstallRoot</code> a una instalación simulada con la forma de la VM: V20 para toda la máquina, V21 por usuario. Los dos paquetes cayeron en su propia carpeta con la hoja creada, y por separado: el rechazo de escritura que lista solo las versiones presentes, el aviso de duplicado que salta para una versión y no para la otra, la opción <code>-Scope User</code> y el informe de no instalado.</p>
+          <p>Probado aquí sin TIA instalado, redirigiendo <code>%AppData%</code> y apuntando <code>-InstallRoot</code> a una instalación simulada con la forma de la VM: V20 para toda la máquina, V21 y V21.1 por usuario. Los tres paquetes cayeron en su propia carpeta con la hoja creada, y por separado: el rechazo de escritura que lista solo las versiones presentes, el aviso de duplicado que salta para una versión y no para la otra, la opción <code>-Scope User</code> y el informe de no instalado.</p>
           <p><strong>Imprime la carpeta de destino y la antigüedad de todo lo que instala —"2 min ago"— y esa es la idea.</strong> El fallo que conviene evitar es probar una compilación obsoleta y pasar una tarde depurando algo que ya estaba arreglado, y ese fallo nunca se anuncia. "Está desplegado" tiene que ser algo que se pueda leer, y como <code>-Scope</code> e <code>-InstallRoot</code> pueden mover el destino, también tiene que poder leerse <em>dónde</em> se desplegó, en lugar de reconstruirlo después a partir de las opciones. Ambos datos se imprimen antes de intentar nada, así que un paquete que no se preparó muestra igualmente la carpeta a la que habría ido.</p>
           <p>Dos cosas de las que informa en lugar de fallar, porque ambas son corrientes: una versión de TIA que no está instalada, y un paquete bloqueado por un TIA en ejecución. La segunda dice qué TIA hay que cerrar.</p>
           <blockquote>
@@ -7696,7 +7808,7 @@ V21  -&gt;  %AppData%\Siemens\Automation\Portal V21\UserAddIns\           needs 
 ├── install.cmd               what somebody unpacking it should double-click
 ├── uninstall.cmd
 ├── bin/                      the satellites and their DLLs
-├── addins/                   the two .addin packages
+├── addins/                   the .addin packages, one per TIA version
 ├── .installer/               install.ps1, uninstall.ps1, paths.ps1
 └── README.md  LICENSE  THIRD-PARTY-NOTICES.md
 </code></pre>

@@ -29,6 +29,7 @@ namespace Core.Logging
     {
         public const string AddInV20 = "add-in-v20";
         public const string AddInV21 = "add-in-v21";
+        public const string AddInV21_1 = "add-in-v21.1";
         public const string CoreUpdater = "core-updater";
         public const string ConfigEditor = "config-editor";
         public const string CodingStyleReport = "coding-style-report";
@@ -49,8 +50,8 @@ namespace Core.Logging
         /// **Four megabytes, where one was enough while a file held a single project.** Now
         /// every project's work shares one file per application, so the same megabyte holds a
         /// shorter history of each. A line measured 99 bytes and a walk of a four-hundred
-        /// object PLC writes one per object, so this is about a hundred such walks. Six
-        /// applications, each with its previous copy, is 48 MB in the worst case there is.
+        /// object PLC writes one per object, so this is about a hundred such walks. Eight
+        /// files, each with its previous copy, are 64 MB in the worst case there is.
         /// </summary>
         public const long Limit = 4 * 1024 * 1024;
 

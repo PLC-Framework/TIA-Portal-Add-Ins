@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Reflection;
 
@@ -16,25 +15,31 @@ namespace Openness.Shared
     /// executable - projects reference them with `Private=False` because redistributing them is
     /// not allowed - and only the installation knows where they are.
     ///
-    /// **One copy for both TIA versions**, where the core updater keeps one per executable that
-    /// differ only in two constants. Nothing here touches a Siemens type: the version is what
-    /// the executable says it was built against, handed in by <see cref="Install"/>.
+    /// **One copy for every TIA version.** Nothing here touches a Siemens type: the version is
+    /// what the executable says it was built against, handed in by <see cref="Install"/>.
     ///
-    /// **The registry publishes V20 and not V21**, which is the whole shape of this class. Read
-    /// off a real station, where both are installed:
+    /// **The registry publishes V20 whole and V21 by half**, which is the shape of this class. Read
+    /// off a real station, where three are installed:
     ///
     /// <code>
-    /// HKLM\SOFTWARE\Siemens\Automation\Openness         has: 20.0, 21.0, AllowList
+    /// HKLM\SOFTWARE\Siemens\Automation\Openness         has: 20.0, 21.0, 21.1, AllowList
     ///     20.0\PublicAPI\20.0.0.0   PublicKeyToken, Siemens.Engineering, Siemens.Engineering.Hmi,
     ///                               AssemblyVersion, EngineeringVersion
     ///     20.0\PublicAPI\17.0.0.0   the same, for each older API it still serves
-    ///     21.0\PublicAPI\21.0.0.0   EngineeringVersion            - and nothing else
+    ///     21.0\PublicAPI\21.0.0.0   a path for Siemens.Engineering.Base, and for no other
+    ///     21.1\PublicAPI\21.1.0.0   the same
+    ///     21.1\PublicAPI\21.0.0.0   the same, for a copy of V21's API that V21.1 brings
     /// </code>
     ///
-    /// So V20 resolves by name and **V21 has nothing to resolve from**. What V20 does publish is
-    /// the *layout* - `…\Portal V20\PublicAPI\V20\Siemens.Engineering.dll` - and that transfers:
-    /// the same installation root, with the version segments rewritten, is where V21's
-    /// assemblies are. The root comes from the machine, not from a hardcoded `C:\Program Files`.
+    /// So V20 resolves by name, and from V21 on `Siemens.Engineering.Step7` has to be derived. What
+    /// a published path gives is the *layout* - `...\Portal V20\PublicAPI\V20\` - and that
+    /// transfers: the same installation root, with the version segments rewritten, is where this
+    /// version's assemblies are. The root comes from the machine, not from a hardcoded
+    /// `C:\Program Files`.
+    ///
+    /// **A file is asked its version before it is loaded** (<see cref="ApiVersion.Accepts"/>),
+    /// unless somebody put it beside the executable: V21 and V21.1 share names and public key
+    /// token, so nothing else would stop the wrong one.
     ///
     /// **It is installed before anything Siemens is touched**, and the caller keeps that true by
     /// putting the first such use behind a method the JIT has not reached yet. Resolving runs
@@ -56,11 +61,8 @@ namespace Openness.Shared
         private static readonly List<string> Looked = new List<string>();
         private static readonly object Gate = new object();
 
-        /// <summary>The registry's spelling of the version - <c>20.0</c> - once installed.</summary>
-        private static string _version;
-
-        /// <summary>The same version as a path segment - <c>V20</c>.</summary>
-        private static string _segment;
+        /// <summary>The version the executable was built against, once installed.</summary>
+        private static ApiVersion _built;
 
         /// <summary>
         /// Starts resolving Siemens assemblies for one TIA version. **Once per process**: a
@@ -68,21 +70,19 @@ namespace Openness.Shared
         /// assemblies or the other's and never both.
         /// </summary>
         /// <param name="version">
-        /// As the registry spells it: <c>20.0</c> for the V17-V20 build, <c>21.0</c> for V21.
-        /// Preferred when a station has several installed, because a build must not bind to
-        /// another version's assemblies - different public key tokens, so the load would fail
-        /// anyway, later and with a worse message.
+        /// As the registry spells it: <c>20.0</c> for the V17-V20 build, <c>21.0</c> for V21,
+        /// <c>21.1</c> for V21.1. On a station with several installed, only that version's
+        /// assemblies are taken.
         /// </param>
         public static void Install(string version)
         {
-            int major = Major(version);
+            ApiVersion built = ApiVersion.Parse(version);
 
             lock (Gate)
             {
-                if (_version != null) return;
+                if (_built != null) return;
 
-                _version = version.Trim();
-                _segment = "V" + major.ToString(CultureInfo.InvariantCulture);
+                _built = built;
             }
 
             AppDomain.CurrentDomain.AssemblyResolve += Resolve;
@@ -104,16 +104,6 @@ namespace Openness.Shared
                 return "Where the Openness assemblies were looked for:" + Environment.NewLine +
                        "    " + string.Join(Environment.NewLine + "    ", Looked.ToArray());
             }
-        }
-
-        private static int Major(string version)
-        {
-            System.Version parsed;
-
-            if (string.IsNullOrWhiteSpace(version) || !System.Version.TryParse(version.Trim(), out parsed) || parsed.Major < 1)
-                throw new ArgumentException("A TIA version as the registry spells it, such as 20.0 or 21.0.", nameof(version));
-
-            return parsed.Major;
         }
 
         private static void Note(string line)
@@ -150,7 +140,8 @@ namespace Openness.Shared
         private static string Find(string assembly)
         {
             // Beside the executable first: that is where a station with an unusual
-            // installation can be helped by hand, and where a test can put a stand-in.
+            // installation can be helped by hand, and where a test can put a stand-in. Whoever put
+            // a file there chose it, so its version is not questioned.
             string beside = Beside(assembly);
             if (beside != null) return beside;
 
@@ -185,14 +176,13 @@ namespace Openness.Shared
                     string[] versions = root.GetSubKeyNames();
                     Note(@"HKLM\" + Root + " has: " + string.Join(", ", versions));
 
-                    // This version first; the others only so their paths reach `published`,
-                    // since binding to them would fail on the public key token anyway.
-                    string found = InVersion(root, _version, assembly, published);
+                    // This version first; the others only so their paths reach `published`.
+                    string found = InVersion(root, _built.Registry, assembly, published);
                     if (found != null) return found;
 
                     foreach (string version in versions)
                     {
-                        if (string.Equals(version, _version, StringComparison.OrdinalIgnoreCase)) continue;
+                        if (string.Equals(version, _built.Registry, StringComparison.OrdinalIgnoreCase)) continue;
 
                         InVersion(root, version, assembly, published);
                     }
@@ -239,7 +229,7 @@ namespace Openness.Shared
                             bool names = string.Equals(value, assembly, StringComparison.OrdinalIgnoreCase) ||
                                          value.StartsWith(assembly + ",", StringComparison.OrdinalIgnoreCase);
 
-                            if (found == null && names && File.Exists(path)) found = path;
+                            if (found == null && names && File.Exists(path) && Accepted(path)) found = path;
                         }
                     }
                 }
@@ -289,26 +279,17 @@ namespace Openness.Shared
         }
 
         /// <summary>
-        /// Every folder worth probing: the ones the registry names, the ones their layout implies
-        /// for *this* version, and the ordinary installation path as a last resort.
+        /// Every folder worth probing: this version's own first - under every installation root the
+        /// registry's paths reveal, then under the ordinary one - and after them the folders the
+        /// registry names, which may be another version's.
         /// </summary>
         private static List<string> Folders(List<string> published)
         {
+            List<string> named = new List<string>();
+            foreach (string path in published) Add(named, Containing(path));
+
             List<string> folders = new List<string>();
-
-            foreach (string path in published) Add(folders, Containing(path));
-
-            foreach (string folder in new List<string>(folders))
-            {
-                string root = InstallationRoot(folder);
-                if (root == null) continue;
-
-                // `PublicAPI\V20\` is what V20's layout implies; `PublicAPI\` itself is there
-                // because the segment is only known to repeat for V20, and a probe costs a
-                // file-exists call.
-                Add(folders, Path.Combine(root, "Portal " + _segment, "PublicAPI", _segment));
-                Add(folders, Path.Combine(root, "Portal " + _segment, "PublicAPI"));
-            }
+            foreach (string folder in named) AddOwn(folders, InstallationRoot(folder));
 
             foreach (string programFiles in new[]
                      {
@@ -318,13 +299,27 @@ namespace Openness.Shared
             {
                 if (string.IsNullOrWhiteSpace(programFiles)) continue;
 
-                string root = Path.Combine(programFiles, "Siemens", "Automation");
-
-                Add(folders, Path.Combine(root, "Portal " + _segment, "PublicAPI", _segment));
-                Add(folders, Path.Combine(root, "Portal " + _segment, "PublicAPI"));
+                AddOwn(folders, Path.Combine(programFiles, "Siemens", "Automation"));
             }
 
+            foreach (string folder in named) Add(folders, folder);
+
             return folders;
+        }
+
+        /// <summary>
+        /// Where an installation root keeps this version's API. `PublicAPI\V20\` is what the
+        /// layout implies; `PublicAPI\` itself is there because an installation may not repeat the
+        /// segment, and a probe costs a file-exists call.
+        /// </summary>
+        private static void AddOwn(List<string> folders, string root)
+        {
+            if (root == null) return;
+
+            string api = Path.Combine(root, "Portal " + _built.Segment, "PublicAPI");
+
+            Add(folders, Path.Combine(api, _built.Segment));
+            Add(folders, api);
         }
 
         /// <summary>
@@ -377,11 +372,32 @@ namespace Openness.Shared
                     bool there = File.Exists(path);
                     Note((there ? "found   " : "probed  ") + path);
 
-                    if (there) return path;
+                    if (there && Accepted(path)) return path;
                 }
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Whether a file found is an assembly this build can use, read without loading it. One
+        /// that is not is written down, so the report says why it was passed over.
+        /// </summary>
+        private static bool Accepted(string path)
+        {
+            try
+            {
+                System.Version found = AssemblyName.GetAssemblyName(path).Version;
+                if (_built.Accepts(found)) return true;
+
+                Note("passed over " + path + ": it is " + found + ", not " + _built.Registry);
+            }
+            catch (Exception exception)
+            {
+                Note("passed over " + path + ": " + exception.Message);
+            }
+
+            return false;
         }
 
         /// <summary>

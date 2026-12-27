@@ -3,8 +3,9 @@ namespace Openness.Shared
     /// <summary>
     /// What every satellite asks of a running TIA Portal first: to attach to the right one.
     /// A satellite's own port extends this with what it then does - read a PLC, import into a
-    /// folder - and one class per TIA version implements it, in <c>Openness.V20</c> and
-    /// <c>Openness.V21</c>, because Openness is two assemblies with different public key tokens.
+    /// folder - and one source in <c>src/Openness.Siemens/</c> implements this
+    /// half, compiled into the <c>Openness.V*</c> project of each TIA version, because the
+    /// Openness assemblies have another name or another version in each.
     ///
     /// **Every call happens on one thread**, the one <see cref="TiaWorker{TSession}"/> owns.
     /// Openness objects belong to the thread that obtained them, and this interface is written

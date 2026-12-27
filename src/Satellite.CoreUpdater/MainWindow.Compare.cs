@@ -166,13 +166,12 @@ namespace Satellite.CoreUpdater
         private void NoCore(string reason, string status)
         {
             Empty(ProjectTree);
-            Empty(RepositoryTree);
+            Repository(null);
 
             _compared = null;
             _shown = null;
 
             SyncButton.IsEnabled = false;
-            DownloadButton.IsEnabled = false;
 
             RepositorySays(reason);
 

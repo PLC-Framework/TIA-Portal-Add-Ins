@@ -44,7 +44,7 @@ namespace AddIn.Shared.Adapters
         /// with an Add-In that throws is unchanged, and recording a crash is not a reason to
         /// pretend it did not happen - the rule every satellite already follows.
         /// </summary>
-        /// <param name="component">The log's name - one per TIA version, since the two Add-Ins are two packages.</param>
+        /// <param name="component">The log's name - one per TIA version, since each Add-In is a package of its own.</param>
         /// <param name="entry">The menu text, as the operator read it.</param>
         /// <param name="selection">What was selected, already described by the version project, which alone can read it.</param>
         public static void Run(

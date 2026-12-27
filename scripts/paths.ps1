@@ -49,19 +49,22 @@ function AddInFolder($portal, $scope, $installRoot)
     return Join-Path $env:AppData "Siemens\Automation\$portal\UserAddIns"
 }
 
-# The scope belongs to the TIA VERSION, not to the run, so a single setting for both could
-# only ever describe one of them:
+# The scope belongs to the TIA VERSION, not to the run, so a single setting for all of them
+# would be wrong for at least one:
 #
-#   V20   <ProgramFiles>\Siemens\Automation\Portal V20\AddIns       machine-wide
-#   V21   %AppData%\Siemens\Automation\Portal V21\UserAddIns        per user
+#   V20     <ProgramFiles>\Siemens\Automation\Portal V20\AddIns       machine-wide
+#   V21     %AppData%\Siemens\Automation\Portal V21\UserAddIns        per user
+#   V21.1   %AppData%\Siemens\Automation\Portal V21.1\UserAddIns      per user
 #
-# Stated by the maintainer as how TIA installs, not measured across machines - so if an
-# Add-In fails to appear on a station, this table is the first thing to doubt.
+# V20 and V21 are stated by the maintainer as how TIA installs, V21.1 was read off one machine
+# (2026-12-24), and none was measured across machines - so if an Add-In fails to appear on a
+# station, this table is the first thing to doubt.
 function Targets
 {
     return @(
-        @{ Package = "PLC-Framework.V20.addin"; Portal = "Portal V20"; Scope = "Machine" },
-        @{ Package = "PLC-Framework.V21.addin"; Portal = "Portal V21"; Scope = "User"    }
+        @{ Package = "PLC-Framework.V20.addin";   Portal = "Portal V20";   Scope = "Machine" },
+        @{ Package = "PLC-Framework.V21.addin";   Portal = "Portal V21";   Scope = "User"    },
+        @{ Package = "PLC-Framework.V21.1.addin"; Portal = "Portal V21.1"; Scope = "User"    }
     )
 }
 

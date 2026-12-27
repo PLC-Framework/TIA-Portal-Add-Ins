@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- x64, unlike the satellites that never touch TIA: this process loads TIA Portal's own
+         64-bit Openness assemblies into itself. -->
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>Satellite.ImportObjects</RootNamespace>
+    <AssemblyName>PLC-Framework.Satellite.ImportObjects.V21.1</AssemblyName>
+    <ApplicationIcon>..\..\assets\Brand\favicon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- Shared source: the same entry point for every TIA version. It is compiled into each version
+       project because it names a session built against that version's Siemens assemblies. -->
+  <ItemGroup>
+    <Compile Include="..\Satellite.ImportObjects.Siemens\**\*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Satellite.ImportObjects\Satellite.ImportObjects.csproj" />
+    <ProjectReference Include="..\Openness.V21.1\Openness.V21.1.csproj" />
+  </ItemGroup>
+
+</Project>
