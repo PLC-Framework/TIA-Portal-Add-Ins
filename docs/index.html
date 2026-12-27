@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>36</td><td>2026-12-27</td><td>A project in a folder with accents reaches the apps opened from TIA Portal with its real path.</td></tr>
               <tr><td>35</td><td>2026-12-27</td><td><code>install.cmd</code> and <code>uninstall.cmd</code> wait for a key before closing when they are opened without switches.</td></tr>
               <tr><td>34</td><td>2026-12-27</td><td>The installer says what it could not copy and fails instead of waiting, and neither it nor the uninstaller touches a folder that is not the framework's.</td></tr>
               <tr><td>33</td><td>2026-12-27</td><td>The one-editor-per-file guard of the Config. Editor also covers a project chosen in its window.</td></tr>
@@ -1513,7 +1514,7 @@ From   E:\exports\adt                                        [...]
 │                             and HelloWorldAction, kept but no longer wired into the menu
 ├── Handoff/                  the payload types: HandoffPayload, HandoffPlc, ConfigEditorPayload —
 │                             public and top level, because partial trust refuses to serialize
-│                             anything else
+│                             anything else — and HandoffText, which writes them in ASCII alone
 └── Adapters/                 ports: ITiaNotifier, IGroupNode, IProcessLauncher, ITiaBusy
                               (TIA's own busy state, with cancellation), HierarchyTargets,
                               PlcSelection, ExportScratch (one run's tmp\ folder, given back
@@ -2423,6 +2424,7 @@ Packaging assembly 'plc-framework.addin.shared ...'
           <p>The filter is purely by extension — the very same PE file renamed to <code>.dll</code> gets packaged — but that is not a workaround worth taking. The part lands under <code>LocalAssemblyCache/</code>, and TIA loads it as an assembly <strong>inside its own process</strong>; it never becomes a file on disk that could be started.</p>
           <p>Launching an external executable is the sanctioned path, and Siemens equips it: <code>Siemens.Engineering.AddIn.Utilities</code> ships a full mirror of <code>System.Diagnostics.Process</code> — <code>Start(fileName, arguments)</code>, a 20-property <code>ProcessStartInfo</code>, <code>RedirectStandardInput/Output/Error</code>, <code>OutputDataReceived</code>, <code>Exited</code>, <code>WaitForExit</code>, even <code>Start(fileName, userName, password, domain)</code> — and <code>ProcessStartPermission</code> exists in the closed permission list for exactly this.</p>
           <p>That redirection is worth remembering: it is a ready-made IPC channel between the Add-In and a satellite, simpler than named pipes.</p>
+          <p><strong>The wrapper does not write that input in UTF-8</strong>, and nothing says so. Measured on the VM in V20 and V21.1 with a project under <code>Förderband señal</code>: the satellite, which reads UTF-8, was handed a folder that does not exist, while the same path passed as an argument arrived whole. Everything handed over is JSON, so <code>HandoffText.Ascii</code> writes each character outside ASCII as its <code>\uXXXX</code>, which reads the same in any encoding.</p>
           <p><strong>A quoted path on a command line must not end in a backslash</strong>, which is exactly the shape a folder has. Measured with a program that prints the arguments it was handed:</p>
           <pre><code>&quot;E:\proyectos\TestSlave\&quot; second      -&gt;   [E:\proyectos\TestSlave&quot; second]
 &quot;E:\proyectos\TestSlave&quot;  second      -&gt;   [E:\proyectos\TestSlave]  [second]
@@ -4678,6 +4680,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>36</td><td>2026-12-27</td><td>Un proyecto en una carpeta con acentos llega con su ruta real a las aplicaciones que se abren desde TIA Portal.</td></tr>
               <tr><td>35</td><td>2026-12-27</td><td><code>install.cmd</code> y <code>uninstall.cmd</code> esperan una tecla antes de cerrarse cuando se abren sin opciones.</td></tr>
               <tr><td>34</td><td>2026-12-27</td><td>El instalador dice lo que no ha podido copiar y falla en vez de esperar, y ni él ni el desinstalador tocan una carpeta que no es del framework.</td></tr>
               <tr><td>33</td><td>2026-12-27</td><td>La protección de un editor por fichero del Config. Editor cubre también el proyecto que se elige en su ventana.</td></tr>
@@ -6143,7 +6146,7 @@ From   E:\exports\adt                                        [...]
 │                             and HelloWorldAction, kept but no longer wired into the menu
 ├── Handoff/                  the payload types: HandoffPayload, HandoffPlc, ConfigEditorPayload —
 │                             public and top level, because partial trust refuses to serialize
-│                             anything else
+│                             anything else — and HandoffText, which writes them in ASCII alone
 └── Adapters/                 ports: ITiaNotifier, IGroupNode, IProcessLauncher, ITiaBusy
                               (TIA's own busy state, with cancellation), HierarchyTargets,
                               PlcSelection, ExportScratch (one run's tmp\ folder, given back
@@ -7053,6 +7056,7 @@ Packaging assembly 'plc-framework.addin.shared ...'
           <p>El filtro es puramente por extensión — el mismo fichero PE renombrado a <code>.dll</code> sí se empaqueta — pero eso no es un atajo que merezca la pena. La parte acaba bajo <code>LocalAssemblyCache/</code>, y TIA la carga como un ensamblado <strong>dentro de su propio proceso</strong>; nunca llega a ser un fichero en disco que se pueda arrancar.</p>
           <p>Lanzar un ejecutable externo es la vía prevista, y Siemens la equipa: <code>Siemens.Engineering.AddIn.Utilities</code> incluye un espejo completo de <code>System.Diagnostics.Process</code> — <code>Start(fileName, arguments)</code>, un <code>ProcessStartInfo</code> de 20 propiedades, <code>RedirectStandardInput/Output/Error</code>, <code>OutputDataReceived</code>, <code>Exited</code>, <code>WaitForExit</code>, incluso <code>Start(fileName, userName, password, domain)</code> — y <code>ProcessStartPermission</code> existe en la lista cerrada de permisos precisamente para esto.</p>
           <p>Conviene recordar esa redirección: es un canal de IPC ya hecho entre el Add-In y un satélite, más sencillo que las canalizaciones con nombre.</p>
+          <p><strong>El envoltorio no escribe esa entrada en UTF-8</strong>, y nada lo dice. Medido en la VM en V20 y V21.1 con un proyecto bajo <code>Förderband señal</code>: al satélite, que lee UTF-8, le llegó una carpeta que no existe, mientras que la misma ruta pasada como argumento llegó entera. Todo lo que se entrega es JSON, así que <code>HandoffText.Ascii</code> escribe cada carácter que no es ASCII como su <code>\uXXXX</code>, que se lee igual en cualquier codificación.</p>
           <p><strong>Una ruta entrecomillada en una línea de comandos no debe acabar en barra invertida</strong>, que es justo la forma que tiene una carpeta. Medido con un programa que imprime los argumentos que recibe:</p>
           <pre><code>&quot;E:\proyectos\TestSlave\&quot; second      -&gt;   [E:\proyectos\TestSlave&quot; second]
 &quot;E:\proyectos\TestSlave&quot;  second      -&gt;   [E:\proyectos\TestSlave]  [second]

@@ -28,6 +28,9 @@ namespace AddIn.Shared.Adapters
         /// This is how a satellite is told what to work on. Nothing touches disk, so there
         /// is no temporary file to clean up, no permission question about where to put it,
         /// and no stale handoff left behind by a run that crashed.
+        ///
+        /// **It has to be JSON**, here and in the shape below: it is written in ASCII with JSON's
+        /// own escapes, see <see cref="Handoff.HandoffText"/>.
         /// </summary>
         string Start(string fileName, string standardInput);
 
