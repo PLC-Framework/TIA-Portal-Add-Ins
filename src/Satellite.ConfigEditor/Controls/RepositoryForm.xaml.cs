@@ -381,8 +381,10 @@ namespace Satellite.ConfigEditor.Controls
             // A token that is typed is only read if the file refers to it.
             if (Token.Length > 0) Write(TokenKey, TokenReference);
 
-            // A stored one with something added is still that one, and stays with its server.
-            _typed = Token.Length > 0 && (_storedToken.Length == 0 || !Token.Contains(_storedToken));
+            // A stored one with something added is still that one, and stays with its server. So is
+            // one that only loses the spaces around it, which nothing that reads it counts.
+            string stored = _storedToken.Trim();
+            _typed = Token.Length > 0 && (stored.Length == 0 || !Token.Contains(stored));
 
             ShowNote();
             Changed?.Invoke(this, EventArgs.Empty);

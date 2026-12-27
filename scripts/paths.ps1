@@ -53,7 +53,7 @@ function FolderProblem($folder)
     catch { return "cannot be read: " + $_.Exception.Message }
 
     if ($items.Count -eq 0) { return }
-    if (@($items | Where-Object { $_.Name -like "PLC-Framework.*.exe" }).Count -gt 0) { return }
+    if (@($items | Where-Object { -not $_.PSIsContainer -and $_.Name -like "PLC-Framework.*.exe" }).Count -gt 0) { return }
 
     return "holds files and no PLC-Framework application, so it does not look like ours."
 }
