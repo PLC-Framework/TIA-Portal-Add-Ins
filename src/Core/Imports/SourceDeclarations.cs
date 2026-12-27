@@ -35,10 +35,12 @@ namespace Core.Imports
         // FUNCTION_BLOCK comes before FUNCTION, which would otherwise never be reached: an
         // underscore is not a separator. The name may be on a later line (audit H09,
         // 2026-12-17): TIA reads it there too, so a declaration split that way must not go
-        // uncounted.
+        // uncounted. Any other quoted name is matched whole and thrown away, so an END_ inside
+        // one is not taken for the end of a declaration.
         private static readonly Regex Declaration = new Regex(
             @"(?:^[ \t]*|\bEND_(?:FUNCTION_BLOCK|FUNCTION|ORGANIZATION_BLOCK|DATA_BLOCK|TYPE)\b[\s;]*)" +
-            @"(?<keyword>FUNCTION_BLOCK|FUNCTION|ORGANIZATION_BLOCK|DATA_BLOCK|TYPE)\s+(?:""(?<quoted>[^""\r\n]+)""|(?<bare>[^\W\d]\w*))",
+            @"(?<keyword>FUNCTION_BLOCK|FUNCTION|ORGANIZATION_BLOCK|DATA_BLOCK|TYPE)\s+(?:""(?<quoted>[^""\r\n]+)""|(?<bare>[^\W\d]\w*))" +
+            @"|""[^""\r\n]*""",
             RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         /// <summary>Every declaration in the text, in its order. Empty when there is none.</summary>
@@ -49,10 +51,13 @@ namespace Core.Imports
 
             foreach (Match match in Declaration.Matches(Uncommented(text)))
             {
+                if (!match.Groups["keyword"].Success) continue;
+
                 string name = match.Groups["quoted"].Success ? match.Groups["quoted"].Value : match.Groups["bare"].Value;
+                if (string.IsNullOrWhiteSpace(name)) continue;
+
                 // Blanks alone: a name read as ANSI may end in a no-break space that is part of it.
                 name = name.Trim(' ', '\t');
-                if (name.Length == 0) continue;
 
                 found.Add(new DeclaredObject(name, KindOf(match.Groups["keyword"].Value)));
             }
