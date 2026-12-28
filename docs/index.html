@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>47</td><td>2026-12-28</td><td>The installer puts the JSON schemas beside the applications, in <code>C:\Program Files\PLC-Framework\schemas\</code>, and a template's manifest can name the one there: it needs no network and no change in VS Code.</td></tr>
               <tr><td>46</td><td>2026-12-28</td><td>New section in <em>Reference</em>, <a href="#en-template-manifest">Template manifests</a>: what the format may say, and the JSON Schema this site publishes to check a manifest while it is typed.</td></tr>
               <tr><td>45</td><td>2026-12-28</td><td>A template's manifest gains the type <code>enumeration</code>, a fixed choice, whose <code>values</code> are what it offers. A <code>list</code> starts with its <code>values</code>, no longer a <code>default</code>, and needs a <code>min</code> and a <code>max</code>. No application uses it yet.</td></tr>
               <tr><td>44</td><td>2026-12-28</td><td>The variables of a template's manifest are stricter: <code>boolean</code>, <code>integer</code> and <code>float</code> replace <code>bool</code> and <code>numeric</code>, a number needs a <code>min</code> and a <code>max</code>, and a <code>string</code> needs both or a <code>pattern</code>. One that its own rules leave no room to be empty has to be filled in before anything is generated. No application uses it yet.</td></tr>
@@ -138,7 +139,7 @@
           <p>Administrator is needed because the V20 package goes inside TIA's own installation. The script checks whether it can actually <em>write</em> there rather than whether you are elevated, so a TIA installed somewhere unusual still works, and it asks for elevation by name instead of failing with an <code>Access denied</code> that reads like something else.</p>
           <p><strong>To undo it, run <code>uninstall.cmd</code></strong> — that one does ask, because deleting is where you want a say. It lists only what it finds and keeps your per-user data unless you tick it.</p>
           <p>The rest of this section is what the installer does, for anyone who would rather do it by hand or needs to check its work.</p>
-          <p>Two things go onto the machine:</p>
+          <p>Three things go onto the machine:</p>
           <table>
           <thead>
           <tr>
@@ -154,6 +155,10 @@
           <tr>
           <td>The satellite executables and their DLLs</td>
           <td><code>C:\Program Files\PLC-Framework\</code>, flat</td>
+          </tr>
+          <tr>
+          <td>The JSON schemas a template's manifest can name</td>
+          <td><code>C:\Program Files\PLC-Framework\schemas\</code></td>
           </tr>
           </tbody>
           </table>
@@ -1973,9 +1978,13 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <td><code>*.exe</code>, <code>*.dll</code></td>
           <td><code>InstallPaths.Root</code>, flat. <strong>Every</strong> executable shipped — satellites and command-line helpers alike — each with its DLLs and <code>.exe.config</code>. Copied in as a whole build output, not as a lone <code>.exe</code></td>
           </tr>
+          <tr>
+          <td><code>schemas\*.schema.json</code></td>
+          <td>The JSON schemas of <code>docs\schemas\</code>. No application reads them: they are for the editor a file is written in</td>
+          </tr>
           </tbody>
           </table>
-          <p><strong>No <code>tools\</code> subfolder.</strong> It existed while the root was <code>%ProgramData%\PLC-Framework\</code> and might have shared space with data; under <code>Program Files</code> the folder holds nothing but binaries, so a level named after them said nothing the folder did not already say. <code>C:\Program Files\&lt;Product&gt;\app.exe</code> is the ordinary shape of an installed application.</p>
+          <p><strong>No <code>tools\</code> subfolder.</strong> It existed while the root was <code>%ProgramData%\PLC-Framework\</code> and might have shared space with data; under <code>Program Files</code> the folder is for binaries, so a level named after them said nothing the folder did not already say. <code>C:\Program Files\&lt;Product&gt;\app.exe</code> is the ordinary shape of an installed application.</p>
           <p><strong><code>%LOCALAPPDATA%\PLC-Framework\</code></strong> — what the applications write</p>
           <table>
           <thead>
@@ -2110,10 +2119,11 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <pre><code>C:\Program Files\PLC-Framework\      ← Core.InstallPaths.Root
 ├── PLC-Framework.Satellite.About.exe
 ├── PLC-Framework.Core.dll
-└── ...                              every executable shipped, and its DLLs
+├── ...                              every executable shipped, and its DLLs
+└── schemas\                         the JSON schemas, for the editor a file is written in
 </code></pre>
           <p><strong>Per machine, not per user</strong>: one install serves every engineer who logs into the station, and the Add-In of every TIA version resolves the same path. Creating it needs administrator rights once; reading it afterwards does not — <code>Program Files</code> grants <code>BUILTIN\Users</code> read and execute by default, and nothing more, which is the point.</p>
-          <p><strong>One flat folder for every executable.</strong> A split between <code>satellites\</code> and <code>tools\</code> was tried and reverted: the boundary blurred immediately, and it only raised the question of which half a new executable belonged in. The surviving <code>tools\</code> level went too when the root moved to <code>Program Files</code> — a folder holding nothing but binaries does not need a subfolder named after them, and <code>C:\Program Files\&lt;Product&gt;\app.exe</code> is the ordinary shape of an installed application.</p>
+          <p><strong>One flat folder for every executable.</strong> A split between <code>satellites\</code> and <code>tools\</code> was tried and reverted: the boundary blurred immediately, and it only raised the question of which half a new executable belonged in. The surviving <code>tools\</code> level went too when the root moved to <code>Program Files</code> — a folder of binaries does not need a subfolder named after them, and <code>C:\Program Files\&lt;Product&gt;\app.exe</code> is the ordinary shape of an installed application.</p>
           <blockquote>
           <p><strong>"Satellite" is a role, not a location.</strong> It names a WPF app the Add-In launches from the menu — as opposed to a command-line helper. Both live in the same folder. The word stays in project names (<code>Satellite.About</code>) and in the architecture decisions, because it describes what a thing <em>is</em>; the folder only says where it sits.</p>
           <p><strong>The <code>.env</code> moved out of here</strong> on 2026-09-09, to <code>%LOCALAPPDATA%\PLC-Framework\.env</code>. This section used to say a station-wide <code>.env</code> was right for a shared team credential, "and a personal token would belong somewhere per-user instead". The only thing in it turned out to be the core repository's token, which is exactly that personal token, and the install folder is not writable by the engineer who owns it. <code>InstallPaths.EnvFile</code> now hangs off <code>UserRoot</code>. The token has left the <code>.env</code> as well since 2026-12-23, for the encrypted <code>secrets.json</code> beside it. The executables stay: an installed binary genuinely is per machine.</p>
@@ -3184,6 +3194,7 @@ running scripts is disabled on this system.
           <p><code>stage.ps1</code> writes to <code>.deploy\</code> and <strong>not</strong> to <code>bin\Debug\net48</code>, which is the whole reason it exists: TIA holds the <code>.addin</code> open through the shared folder, so the Publisher cannot overwrite the file the VM is reading and the build dies with <code>MSB3073</code>. Two copies of the artefact, and the build only ever touches one of them.</p>
           <pre><code>.deploy\
 ├── bin\                     the satellites, merged flat as InstallPaths.Root expects
+│   └── schemas\             the JSON schemas of docs\schemas\
 └── addins\                  PLC-Framework.V20.addin, PLC-Framework.V21.addin, PLC-Framework.V21.1.addin
 </code></pre>
           <p><strong>The installer is not copied in here.</strong> It was, briefly, so that <code>.deploy\</code> was one self-contained folder to carry to a local disk — but the UNC below does cross, so that fallback never ran, and staging for the VM is a different job from packaging a release. Pairing an installer with this payload is the release script's work.</p>
@@ -3899,8 +3910,12 @@ END_FUNCTION
           <p>A name is a letter or <code>_</code>, then letters, digits and <code>_</code>. It is neither <code>types</code> nor <code>uid</code>, which the template uses itself, nor a word of Scriban's own, such as <code>if</code> or <code>string</code>.</p>
           <p><strong>A variable may start empty whatever its limits say</strong>: they are applied to what the operator fills in. A text that may stay empty says so with <code>"min": 0</code>, or with a <code>pattern</code> that takes an empty text.</p>
           <h4 id="en-template-manifest-checking-it-while-you-type">Checking it while you type</h4>
-          <p><code>docs\schemas\template-manifest.v1.schema.json</code> states these rules as a JSON Schema, and this site publishes it at the address the example names. An editor that reads <code>$schema</code> underlines what is wrong, and offers the keys each type has.</p>
-          <p><strong>VS Code downloads a schema only from the sites it trusts</strong>, and this one is not among them. Add it once, in the user's <code>settings.json</code>:</p>
+          <p><code>docs\schemas\template-manifest.v1.schema.json</code> states these rules as a JSON Schema. An editor that reads <code>$schema</code> underlines what is wrong, and offers the keys each type has. The schema is at two addresses, and either will do:</p>
+          <ul>
+          <li><strong>Installed</strong>: <code>file:///C:/Program%20Files/PLC-Framework/schemas/template-manifest.v1.schema.json</code>. It needs no network and no change in the editor, but only a PC with the applications installed, in their usual folder and from a version later than 2.0.0, has it.</li>
+          <li><strong>Published</strong>: the one in the example, on this site. It works on any PC with a connection.</li>
+          </ul>
+          <p><strong>VS Code downloads a schema only from the sites it trusts</strong>, and this one is not among them. To use the published address, add it once, in the user's <code>settings.json</code>:</p>
           <pre><code class="language-jsonc">&quot;json.schemaDownload.trustedDomains&quot;: {
     &quot;https://plc-framework.github.io/&quot;: true
 }
@@ -4833,6 +4848,7 @@ node tests\schemas\check-template-manifest-schema.js
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>47</td><td>2026-12-28</td><td>El instalador pone los JSON Schema junto a las aplicaciones, en <code>C:\Program Files\PLC-Framework\schemas\</code>, y el manifiesto de una plantilla puede usar el de ahí: no necesita red ni cambiar nada en VS Code.</td></tr>
               <tr><td>46</td><td>2026-12-28</td><td>Apartado nuevo en <em>Referencia</em>, <a href="#es-template-manifest">Manifiestos de plantilla</a>: qué puede decir el formato, y el JSON Schema que publica este sitio para comprobar un manifiesto mientras se escribe.</td></tr>
               <tr><td>45</td><td>2026-12-28</td><td>El manifiesto de una plantilla admite el tipo <code>enumeration</code>, una elección fija cuyas opciones son sus <code>values</code>. Una <code>list</code> empieza con sus <code>values</code>, ya no con un <code>default</code>, y necesita <code>min</code> y <code>max</code>. Todavía no lo usa ninguna aplicación.</td></tr>
               <tr><td>44</td><td>2026-12-28</td><td>Las variables del manifiesto de una plantilla son más estrictas: <code>boolean</code>, <code>integer</code> y <code>float</code> sustituyen a <code>bool</code> y <code>numeric</code>, un número necesita <code>min</code> y <code>max</code>, y un <code>string</code>, los dos o un <code>pattern</code>. La que no puede quedar vacía según sus propias reglas hay que rellenarla antes de generar nada. Todavía no lo usa ninguna aplicación.</td></tr>
@@ -4923,7 +4939,7 @@ node tests\schemas\check-template-manifest-schema.js
           <p>Hace falta ser administrador porque el paquete V20 va dentro de la instalación del propio TIA. El script comprueba si realmente puede <em>escribir</em> ahí, en lugar de comprobar si estás elevado, así que un TIA instalado en un sitio poco habitual sigue funcionando, y pide la elevación por su nombre en vez de fallar con un <code>Access denied</code> que parece otra cosa.</p>
           <p><strong>Para deshacerlo, ejecuta <code>uninstall.cmd</code></strong>: ese sí pregunta, porque borrar es donde conviene que tengas voz. Lista solo lo que encuentra y conserva tus datos de usuario salvo que lo marques.</p>
           <p>El resto de esta sección es lo que hace el instalador, para quien prefiera hacerlo a mano o necesite comprobar su trabajo.</p>
-          <p>Dos cosas se instalan en el equipo:</p>
+          <p>Tres cosas se instalan en el equipo:</p>
           <table>
           <thead>
           <tr>
@@ -4939,6 +4955,10 @@ node tests\schemas\check-template-manifest-schema.js
           <tr>
           <td>Los ejecutables de los satélites y sus DLL</td>
           <td><code>C:\Program Files\PLC-Framework\</code>, sin subcarpetas</td>
+          </tr>
+          <tr>
+          <td>Los JSON Schema que puede usar el manifiesto de una plantilla</td>
+          <td><code>C:\Program Files\PLC-Framework\schemas\</code></td>
           </tr>
           </tbody>
           </table>
@@ -6758,9 +6778,13 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <td><code>*.exe</code>, <code>*.dll</code></td>
           <td><code>InstallPaths.Root</code>, plano. <strong>Todos</strong> los ejecutables que se entregan — satélites y utilidades de línea de comandos por igual —, cada uno con sus DLL y su <code>.exe.config</code>. Se copian como una salida de compilación completa, no como un <code>.exe</code> suelto</td>
           </tr>
+          <tr>
+          <td><code>schemas\*.schema.json</code></td>
+          <td>Los JSON Schema de <code>docs\schemas\</code>. Ninguna aplicación los lee: son para el editor en el que se escribe un fichero</td>
+          </tr>
           </tbody>
           </table>
-          <p><strong>Sin subcarpeta <code>tools\</code>.</strong> Existía mientras la raíz era <code>%ProgramData%\PLC-Framework\</code> y podía compartir espacio con datos; bajo <code>Program Files</code> la carpeta solo contiene binarios, así que un nivel con su nombre no decía nada que la carpeta no dijera ya. <code>C:\Program Files\&lt;Product&gt;\app.exe</code> es la forma habitual de una aplicación instalada.</p>
+          <p><strong>Sin subcarpeta <code>tools\</code>.</strong> Existía mientras la raíz era <code>%ProgramData%\PLC-Framework\</code> y podía compartir espacio con datos; bajo <code>Program Files</code> la carpeta es para los binarios, así que un nivel con su nombre no decía nada que la carpeta no dijera ya. <code>C:\Program Files\&lt;Product&gt;\app.exe</code> es la forma habitual de una aplicación instalada.</p>
           <p><strong><code>%LOCALAPPDATA%\PLC-Framework\</code></strong> — lo que escriben las aplicaciones</p>
           <table>
           <thead>
@@ -6895,10 +6919,11 @@ public const string IconPath = &quot;Brand/favicon.ico&quot;;
           <pre><code>C:\Program Files\PLC-Framework\      ← Core.InstallPaths.Root
 ├── PLC-Framework.Satellite.About.exe
 ├── PLC-Framework.Core.dll
-└── ...                              every executable shipped, and its DLLs
+├── ...                              every executable shipped, and its DLLs
+└── schemas\                         the JSON schemas, for the editor a file is written in
 </code></pre>
           <p><strong>Por máquina, no por usuario</strong>: una instalación sirve a todos los ingenieros que inician sesión en la estación, y el Add-In de cada versión de TIA resuelve la misma ruta. Crearla necesita derechos de administrador una vez; leerla después no — <code>Program Files</code> concede a <code>BUILTIN\Users</code> lectura y ejecución por defecto, y nada más, que es justo el objetivo.</p>
-          <p><strong>Una carpeta plana para todos los ejecutables.</strong> Se probó una división entre <code>satellites\</code> y <code>tools\</code> y se revirtió: el límite se difuminó de inmediato, y solo planteaba la pregunta de en qué mitad debía ir un ejecutable nuevo. El nivel <code>tools\</code> que sobrevivió también se fue cuando la raíz pasó a <code>Program Files</code> — una carpeta que solo contiene binarios no necesita una subcarpeta con su nombre, y <code>C:\Program Files\&lt;Product&gt;\app.exe</code> es la forma habitual de una aplicación instalada.</p>
+          <p><strong>Una carpeta plana para todos los ejecutables.</strong> Se probó una división entre <code>satellites\</code> y <code>tools\</code> y se revirtió: el límite se difuminó de inmediato, y solo planteaba la pregunta de en qué mitad debía ir un ejecutable nuevo. El nivel <code>tools\</code> que sobrevivió también se fue cuando la raíz pasó a <code>Program Files</code> — una carpeta de binarios no necesita una subcarpeta con su nombre, y <code>C:\Program Files\&lt;Product&gt;\app.exe</code> es la forma habitual de una aplicación instalada.</p>
           <blockquote>
           <p><strong>"Satélite" es un rol, no una ubicación.</strong> Nombra una aplicación WPF que el Add-In lanza desde el menú — frente a una utilidad de línea de comandos. Ambos viven en la misma carpeta. La palabra se queda en los nombres de proyecto (<code>Satellite.About</code>) y en las decisiones de arquitectura, porque describe lo que una cosa <em>es</em>; la carpeta solo dice dónde está.</p>
           <p><strong>El <code>.env</code> se fue de aquí</strong> el 2026-09-09, a <code>%LOCALAPPDATA%\PLC-Framework\.env</code>. Esta sección decía que un <code>.env</code> para toda la estación era lo correcto para una credencial de equipo compartida, "y un token personal pertenecería más bien a un lugar por usuario". Lo único que contenía resultó ser el token del repositorio del core, que es exactamente ese token personal, y la carpeta de instalación no admite escritura por el ingeniero que lo posee. <code>InstallPaths.EnvFile</code> cuelga ahora de <code>UserRoot</code>. Desde el 2026-12-23 el token también ha salido del <code>.env</code>, hacia el <code>secrets.json</code> cifrado que está a su lado. Los ejecutables se quedan: un binario instalado sí es de verdad por máquina.</p>
@@ -7969,6 +7994,7 @@ running scripts is disabled on this system.
           <p><code>stage.ps1</code> escribe en <code>.deploy\</code> y <strong>no</strong> en <code>bin\Debug\net48</code>, que es toda la razón de que exista: TIA mantiene abierto el <code>.addin</code> a través de la carpeta compartida, así que el Publisher no puede sobrescribir el fichero que la VM está leyendo y la compilación muere con <code>MSB3073</code>. Dos copias del artefacto, y la compilación solo toca una de ellas.</p>
           <pre><code>.deploy\
 ├── bin\                     the satellites, merged flat as InstallPaths.Root expects
+│   └── schemas\             the JSON schemas of docs\schemas\
 └── addins\                  PLC-Framework.V20.addin, PLC-Framework.V21.addin, PLC-Framework.V21.1.addin
 </code></pre>
           <p><strong>El instalador no se copia aquí.</strong> Se copiaba, durante un tiempo, para que <code>.deploy\</code> fuera una carpeta autónoma que llevar a un disco local; pero la UNC de más abajo sí pasa a la sesión elevada, así que esa alternativa nunca se ejecutó, y preparar los ficheros para la VM es un trabajo distinto de empaquetar una versión. Emparejar un instalador con esta carga es tarea del script de versión.</p>
@@ -8684,8 +8710,12 @@ END_FUNCTION
           <p>Un nombre es una letra o <code>_</code>, y después letras, cifras y <code>_</code>. No puede ser <code>types</code> ni <code>uid</code>, que usa la propia plantilla, ni una palabra de Scriban, como <code>if</code> o <code>string</code>.</p>
           <p><strong>Una variable puede empezar vacía digan lo que digan sus límites</strong>: se aplican a lo que rellena el operador. Un texto que puede quedarse vacío lo dice con <code>"min": 0</code>, o con un <code>pattern</code> que admite un texto vacío.</p>
           <h4 id="es-template-manifest-checking-it-while-you-type">Comprobarlo mientras se escribe</h4>
-          <p><code>docs\schemas\template-manifest.v1.schema.json</code> expresa estas reglas como un JSON Schema, y este sitio lo publica en la dirección que aparece en el ejemplo. Un editor que lee <code>$schema</code> subraya lo que está mal y propone las claves que tiene cada tipo.</p>
-          <p><strong>VS Code solo descarga esquemas de los sitios en los que confía</strong>, y este no está entre ellos. Añádelo una vez, en el <code>settings.json</code> del usuario:</p>
+          <p><code>docs\schemas\template-manifest.v1.schema.json</code> expresa estas reglas como un JSON Schema. Un editor que lee <code>$schema</code> subraya lo que está mal y propone las claves que tiene cada tipo. El esquema está en dos direcciones, y sirve cualquiera de las dos:</p>
+          <ul>
+          <li><strong>Instalado</strong>: <code>file:///C:/Program%20Files/PLC-Framework/schemas/template-manifest.v1.schema.json</code>. No necesita red ni cambiar nada en el editor, pero solo está en un PC que tiene las aplicaciones instaladas, en su carpeta habitual y de una versión posterior a la 2.0.0.</li>
+          <li><strong>Publicado</strong>: la del ejemplo, en este sitio. Funciona en cualquier PC con conexión.</li>
+          </ul>
+          <p><strong>VS Code solo descarga esquemas de los sitios en los que confía</strong>, y este no está entre ellos. Para usar la dirección publicada, añádelo una vez, en el <code>settings.json</code> del usuario:</p>
           <pre><code class="language-jsonc">&quot;json.schemaDownload.trustedDomains&quot;: {
     &quot;https://plc-framework.github.io/&quot;: true
 }

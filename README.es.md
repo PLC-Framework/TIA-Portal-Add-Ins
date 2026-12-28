@@ -50,7 +50,7 @@ Una sola página, en inglés y en español, en **[plc-framework.github.io/TIA-Po
 5. [Arquitectura](docs/index.html?lang=es#architecture): las capas, la convención de nombres y dónde se instala cada cosa
 6. [Notas sobre Openness](docs/index.html?lang=es#openness-notes): la API de Add-Ins tal como la declaran los ensamblados, las diferencias entre V20 y V21, el Publisher y la confianza parcial
 7. [Desarrollo](docs/index.html?lang=es#development): compilación, pruebas y cómo se publican las versiones
-8. [Referencia](docs/index.html?lang=es#reference): la [API del servidor web de S7-1x00](docs/index.html?lang=es#s7-1x00-webserver-api) medida contra dos CPU reales, los [ficheros de exportación de S7](docs/index.html?lang=es#s7-exports) y el modelo de objetos de Openness de [V20](docs/index.html?lang=es#tia-portal-v20-openness-object-model) y de [V21](docs/index.html?lang=es#tia-portal-v21-openness-object-model)
+8. [Referencia](docs/index.html?lang=es#reference): la [API del servidor web de S7-1x00](docs/index.html?lang=es#s7-1x00-webserver-api) medida contra dos CPU reales, los [ficheros de exportación de S7](docs/index.html?lang=es#s7-exports), los [manifiestos de plantilla](docs/index.html?lang=es#template-manifest) y el modelo de objetos de Openness de [V20](docs/index.html?lang=es#tia-portal-v20-openness-object-model) y de [V21](docs/index.html?lang=es#tia-portal-v21-openness-object-model)
 
 ## Cómo se hizo
 
