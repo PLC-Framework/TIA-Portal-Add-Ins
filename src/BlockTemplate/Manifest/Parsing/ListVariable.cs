@@ -9,7 +9,7 @@ namespace BlockTemplate.Manifest.Parsing
 {
     /// <summary>
     /// A <c>list</c> variable: strings, as many as its <c>min</c> and <c>max</c> say. With no
-    /// default it starts empty, which its own <c>min</c> may refuse.
+    /// default, or an empty one, it starts empty whatever its <c>min</c>: the operator fills it in.
     /// </summary>
     internal static class ListVariable
     {
@@ -37,10 +37,9 @@ namespace BlockTemplate.Manifest.Parsing
 
             if (!ranged) return null;
 
-            if (RangeText.Outside(entries.Count, min, max))
+            if (entries.Count > 0 && RangeText.Outside(entries.Count, min, max))
             {
-                problems.Add(ManifestJson.Absent(token) ? entry : token,
-                             at + ".default holds " + entries.Count + " entries, outside its own " + RangeText.Of(min, max) + ".");
+                problems.Add(token, at + ".default holds " + entries.Count + " entries, outside its own " + RangeText.Of(min, max) + ".");
                 return null;
             }
 

@@ -6,8 +6,8 @@ namespace BlockTemplate.Manifest.Parsing
 {
     /// <summary>
     /// An <c>integer</c> or a <c>float</c> variable: a number inside its <c>min</c> and <c>max</c>,
-    /// both required, every digit kept as the file writes it. With no default it starts at its
-    /// <c>min</c>.
+    /// both required, every digit kept as the file writes it. With no default it starts with no
+    /// number, not at its <c>min</c>: the operator fills it in.
     /// </summary>
     internal static class NumberVariable
     {
@@ -37,18 +37,23 @@ namespace BlockTemplate.Manifest.Parsing
                                             decimal? min, decimal? max, bool ranged)
         {
             JToken token = entry["default"];
-            decimal? value = ManifestJson.Absent(token) ? min : Number(problems, token, at + ".default", type);
+            decimal? value = null;
 
-            if (value == null || !ranged) return null;
-
-            if (RangeText.Outside(value.Value, min, max))
+            if (!ManifestJson.Absent(token))
             {
-                problems.Add(ManifestJson.Absent(token) ? entry : token,
-                             at + ".default is " + RangeText.Show(value.Value) + ", outside its own " + RangeText.Of(min, max) + ".");
+                value = Number(problems, token, at + ".default", type);
+                if (value == null) return null;
+            }
+
+            if (!ranged) return null;
+
+            if (value.HasValue && RangeText.Outside(value.Value, min, max))
+            {
+                problems.Add(token, at + ".default is " + RangeText.Show(value.Value) + ", outside its own " + RangeText.Of(min, max) + ".");
                 return null;
             }
 
-            return new TemplateVariable(id, type, min, max, value.Value);
+            return new TemplateVariable(id, type, min, max, value);
         }
     }
 }

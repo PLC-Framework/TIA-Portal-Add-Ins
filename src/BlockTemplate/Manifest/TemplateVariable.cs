@@ -2,7 +2,8 @@ namespace BlockTemplate.Manifest
 {
     /// <summary>
     /// One entry of the manifest's <c>variables</c>: a value the operator fills in on the form,
-    /// with a type that decides the field and a default it starts from.
+    /// with a type that decides the field and a default it starts from - or none, and then what
+    /// its rules ask for has to be filled in before anything is rendered.
     /// </summary>
     public sealed class TemplateVariable
     {
@@ -31,9 +32,9 @@ namespace BlockTemplate.Manifest
 
         /// <summary>
         /// What the field starts with: an <c>IReadOnlyList&lt;string&gt;</c> for a list, a
-        /// <see cref="bool"/>, a <see cref="decimal"/> or a <see cref="string"/>. **Never null**:
-        /// a file that sets none gets an empty list, <c>false</c>, the minimum or zero, or an
-        /// empty string.
+        /// <see cref="bool"/>, a <see cref="decimal"/> or a <see cref="string"/>. A file that sets
+        /// none gets an empty list, <c>false</c>, **null for a number**, or an empty string. An empty
+        /// one may be outside its own range: it says nothing yet, and is held to it when rendering.
         /// </summary>
         public object Default { get; }
     }

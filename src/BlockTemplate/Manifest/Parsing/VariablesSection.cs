@@ -9,8 +9,9 @@ namespace BlockTemplate.Manifest.Parsing
 {
     /// <summary>
     /// The manifest's <c>variables</c>: typed - a list of strings, a boolean, an integer, a float
-    /// or a string - with a default that must fit its own <c>min</c> and <c>max</c>. A list's bounds
-    /// count entries; a number's are values, and required; a boolean or a string has neither.
+    /// or a string - with a default that must fit its own <c>min</c> and <c>max</c>, unless it is
+    /// empty: that one is held to them when rendering. A list's bounds count entries; a number's are
+    /// values, and required; a boolean or a string has neither.
     ///
     /// **What every kind shares is read here** - the name, the type and the bounds - and the rest by
     /// a type of its own: <see cref="ListVariable"/>, <see cref="NumberVariable"/> and
