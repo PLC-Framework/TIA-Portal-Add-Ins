@@ -122,9 +122,8 @@ function IsElevated
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-# The .cmd sitting beside whichever .ps1 is running. The two scripts ship under different
-# names - step2-deploy-vm.cmd in the repo, install.cmd in the release - so a message that
-# named one of them would be wrong in the other. Deriving it costs a line and is never wrong.
+# The .cmd that launches whichever .ps1 is running, named after it: derived rather than typed in
+# each script, so a message names the right one of the two.
 function Launcher($scriptPath)
 {
     return [IO.Path]::GetFileNameWithoutExtension($scriptPath) + ".cmd"

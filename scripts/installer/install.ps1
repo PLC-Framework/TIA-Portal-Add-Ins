@@ -1,4 +1,5 @@
-# Installs what step1-stage-host.ps1 gathered. Run this INSIDE THE VM.
+# Installs what stage.ps1 gathered. Run in the VM from the repo, or wherever somebody
+# unpacks the release archive.
 #
 # It reports the timestamp of everything it installs, and that is not decoration: the
 # failure this exists to prevent is testing a stale build and spending an afternoon
@@ -8,7 +9,7 @@
 
 [CmdletBinding()]
 param(
-    # Only the Add-Ins, when nothing but a satellite changed.
+    # Only the Add-Ins, when nothing else changed.
     [switch]$AddInsOnly,
 
     # Only the satellites, when TIA is open and holding the packages.
@@ -31,39 +32,22 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# paths.ps1 holds everything the installer and the uninstaller must agree on, but finding it
-# cannot itself depend on it - so this one walk is written out here.
-function FindUpPaths($from)
-{
-    $dir = $from
-    while ($dir) {
-        $candidate = Join-Path $dir "paths.ps1"
-        if (Test-Path $candidate) { return $candidate }
-
-        $parent = Split-Path $dir -Parent
-        if ($parent -eq $dir) { break }
-        $dir = $parent
-    }
-
-    throw "paths.ps1 not found at or above $from."
-}
-
-# Shared with the uninstaller, which has to look in exactly the places this writes to.
-# Beside this script in the release archive, one level up in the repo. Loaded here, before
-# anything that needs it: StagingFolder below calls FindUp, which lives in there.
-. (FindUpPaths $PSScriptRoot)
+# Shared with the uninstaller, which has to look in exactly the places this writes to. It sits
+# beside both, here and in the release archive. Loaded before StagingFolder, which calls FindUp
+# from it.
+. (Join-Path $PSScriptRoot "paths.ps1")
 
 # Three places this runs from, and it works out which by LOOKING FOR THE PAYLOAD rather than
 # by being told:
 #
-#   from the repo        scripts\deploy\step2-deploy-vm.ps1  ->  the repo's .deploy\
-#   beside the payload   <anywhere>\install.ps1              ->  this very folder
-#   from the archive     <pkg>\.installer\install.ps1        ->  one level up
+#   from the repo        scripts\installer\install.ps1   ->  the repo's .deploy\
+#   beside the payload   <anywhere>\install.ps1          ->  this very folder
+#   from the archive     <pkg>\.installer\install.ps1    ->  one level up
 #
 # The last one is the release layout: the two .cmd launchers stay in plain sight and the
 # PowerShell goes out of the way, so what somebody sees on unpacking is what they should
 # double-click. Looking rather than being told means the same file serves every case with no
-# switch to get wrong - and it has already survived two rearrangements on that basis.
+# switch to get wrong - and it has survived every rearrangement so far on that basis.
 function StagingFolder
 {
     foreach ($candidate in @($PSScriptRoot, (Split-Path $PSScriptRoot -Parent))) {
@@ -80,11 +64,10 @@ function StagingFolder
 $deploy = StagingFolder
 
 if (-not (Test-Path $deploy)) {
-    throw "Nothing staged at $deploy. Run scripts\deploy\step1-stage-host.ps1 on the development PC first."
+    throw "Nothing staged at $deploy. Run scripts\release\stage.ps1 on the development PC first."
 }
 
-# What to tell somebody to right-click. This file ships under two names - step2-deploy-vm
-# in the repo, install in the release - so a hardcoded one would be wrong in the other.
+# What to tell somebody to right-click: the .cmd named like this script.
 $launcher = Launcher $PSCommandPath
 
 # Packages that did not get to their folder. Said one by one, and in the exit code at the end.

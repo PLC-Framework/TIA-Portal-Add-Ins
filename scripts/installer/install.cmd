@@ -12,7 +12,7 @@ rem cannot see a mapped drive - it belongs to the logon session that made it - s
 rem open this file by its UNC path.
 rem
 rem %* passes the switches through, -ToolsOnly for instance.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0step2-deploy-vm.ps1" %*
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1" %*
 set "code=%ERRORLEVEL%"
 
 rem Opened from Explorer the window closes with the script, and what it said goes with it.

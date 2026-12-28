@@ -25,15 +25,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# paths.ps1 sits beside this script in the release archive and one level up in the repo, so
-# it is looked for rather than assumed - and finding it cannot depend on itself.
-$dir = $PSScriptRoot
-while ($dir -and -not (Test-Path (Join-Path $dir "paths.ps1"))) {
-    $parent = Split-Path $dir -Parent
-    if ($parent -eq $dir) { throw "paths.ps1 not found at or above $PSScriptRoot." }
-    $dir = $parent
-}
-. (Join-Path $dir "paths.ps1")
+# Shared with the installer, which writes to exactly the places this has to look in. It sits
+# beside both, here and in the release archive.
+. (Join-Path $PSScriptRoot "paths.ps1")
 
 $launcher = Launcher $PSCommandPath
 

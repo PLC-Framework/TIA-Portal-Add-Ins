@@ -15,7 +15,7 @@
 //
 //     npm install --prefix .vnode ajv@8
 //     set NODE_PATH=%CD%\.vnode\node_modules
-//     node scripts\schemas\check-config-schema.js
+//     node tests\schemas\check-config-schema.js
 //
 // Newtonsoft.Json.Schema would have been the in-house choice - the repo already carries
 // Newtonsoft.Json - and it is commercially licensed beyond 1000 validations an hour, which
@@ -24,9 +24,8 @@ const fs = require("fs");
 const path = require("path");
 const Ajv = require("ajv");
 
-// Found by the solution file rather than by counting folders up from here. This script has
-// already moved once - scripts\ into scripts\schemas\ - and a hardcoded "..\.." breaks
-// silently the next time, resolving to a folder that simply has no config.json in it.
+// Found by the solution file rather than by counting folders up from here, so that moving this
+// test does not break it: it has already moved twice.
 function repoRoot(from) {
     let dir = from;
 

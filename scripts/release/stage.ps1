@@ -16,7 +16,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-. (Join-Path (Split-Path $PSScriptRoot -Parent) "paths.ps1")
+. (Join-Path (Split-Path $PSScriptRoot -Parent) "installer\paths.ps1")
 
 $repo    = RepoRoot $PSScriptRoot
 $deploy  = Join-Path $repo ".deploy"
@@ -93,18 +93,17 @@ foreach ($v in $versions) {
 # mapped drive nor the UNC behind it reaches an elevated session - .deploy\ was then one
 # self-contained folder to copy to a local disk. The UNC does cross on the VM this is built
 # against, so that fallback never runs, and staging for the VM is a different job from
-# packaging a release. The release script is what pairs an installer with this payload, and
-# it names the files what a stranger expects to see.
+# packaging a release. The release script is what pairs an installer with this payload.
 #
-# If a station ever does need the local-copy route, copy scripts\ across as well: step2
-# resolves the payload relative to itself and stops with "Nothing staged" without it.
+# If a station ever does need the local-copy route, copy scripts\ across as well: the installer
+# looks for the payload from where it is, and stops when one of the two is missing.
 Write-Host "`nstaged in $deploy" -ForegroundColor Green
 Write-Host "on the VM, in an ELEVATED PowerShell - V20 installs under Program Files:" -ForegroundColor Cyan
-Write-Host '   & "\\vmware-host\Shared Folders\<share>\TIA-Portal-Add-Ins\scripts\deploy\step2-deploy-vm.cmd"'
+Write-Host '   & "\\vmware-host\Shared Folders\<share>\TIA-Portal-Add-Ins\scripts\installer\install.cmd"'
 Write-Host ""
 Write-Host "   By UNC, not by the Z: mapping: a mapped drive belongs to the logon session" -ForegroundColor DarkGray
 Write-Host "   that created it, so an elevated one does not have it. Where a station's UNC" -ForegroundColor DarkGray
 Write-Host "   does not cross either, copy BOTH .deploy\ and scripts\ to a local disk," -ForegroundColor DarkGray
-Write-Host "   keeping them side by side, and run step2 from the copy." -ForegroundColor DarkGray
+Write-Host "   keeping them side by side, and run install.cmd from the copy." -ForegroundColor DarkGray
 
 exit 0
