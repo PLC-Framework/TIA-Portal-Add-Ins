@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>46</td><td>2026-12-28</td><td>New section in <em>Reference</em>, <a href="#en-template-manifest">Template manifests</a>: what the format may say, and the JSON Schema this site publishes to check a manifest while it is typed.</td></tr>
               <tr><td>45</td><td>2026-12-28</td><td>A template's manifest gains the type <code>enumeration</code>, a fixed choice, whose <code>values</code> are what it offers. A <code>list</code> starts with its <code>values</code>, no longer a <code>default</code>, and needs a <code>min</code> and a <code>max</code>. No application uses it yet.</td></tr>
               <tr><td>44</td><td>2026-12-28</td><td>The variables of a template's manifest are stricter: <code>boolean</code>, <code>integer</code> and <code>float</code> replace <code>bool</code> and <code>numeric</code>, a number needs a <code>min</code> and a <code>max</code>, and a <code>string</code> needs both or a <code>pattern</code>. One that its own rules leave no room to be empty has to be filled in before anything is generated. No application uses it yet.</td></tr>
               <tr><td>43</td><td>2026-12-28</td><td>The template engine reads each kind of variable in a type of its own: the file tree in <em>Architecture</em> shows them. Nothing changes in what a manifest may say.</td></tr>
@@ -1369,7 +1370,7 @@ From   E:\exports\adt                                        [...]
           <h3 id="en-architecture-layout">Layout</h3>
           <pre><code>TIA-Portal-Add-Ins.slnx
 ├── assets/                   shared binary assets, grouped by feature (see below)
-├── docs/                     this documentation: one page and its diagrams
+├── docs/                     this documentation: one page, its diagrams and the JSON schemas it publishes
 └── src/
     ├── Core/                 (net48, AnyCPU) — model, no host types at all          ← EXISTS
     ├── AddIn.Shared/         (net48, AnyCPU) — the Add-In layer, NO Siemens          ← EXISTS
@@ -3780,6 +3781,145 @@ END_FUNCTION
           </tbody>
           </table>
           <p><strong>These are the maintainer's own project files</strong>, kept in <code>.example\</code> beside the sources because a reader for this format is worth no more than the real files it was tested against. <strong>That folder is not versioned</strong> — <code>.gitignore</code> names it — so a clone has this page and not the files: what is written here is the record of what they showed. They carry no Siemens code — only a project's names and structure.</p>
+          <h3 id="en-template-manifest">Template manifests</h3>
+          <p>A block template is a file with gaps, and a <strong>manifest</strong>: the <code>.json</code> beside it that says what fills them. This is what a manifest may say. <strong>No application uses it yet</strong>: the engine that reads it is built, and the window that will use it is not.</p>
+          <pre><code class="language-jsonc">{
+    // Comments and trailing commas are accepted.
+    &quot;$schema&quot;: &quot;https://plc-framework.github.io/TIA-Portal-Add-Ins/schemas/template-manifest.v1.schema.json&quot;,
+    &quot;version&quot;: 1,
+
+    &quot;tiaVersions&quot;: [
+        { &quot;version&quot;: &quot;20&quot;,   &quot;variables&quot;: [{ &quot;name&quot;: &quot;supervisions&quot;, &quot;value&quot;: &quot;3&quot; }] },
+        { &quot;version&quot;: &quot;21.1&quot;, &quot;variables&quot;: [{ &quot;name&quot;: &quot;supervisions&quot;, &quot;value&quot;: &quot;4&quot; }] },
+    ],
+
+    &quot;variables&quot;: [
+        { &quot;name&quot;: &quot;name&quot;,    &quot;type&quot;: &quot;string&quot;,      &quot;min&quot;: 1, &quot;max&quot;: 24 },
+        { &quot;name&quot;: &quot;edition&quot;, &quot;type&quot;: &quot;string&quot;,      &quot;pattern&quot;: &quot;^\\d+\\.\\d+$&quot;, &quot;default&quot;: &quot;0.1&quot; },
+        { &quot;name&quot;: &quot;sensors&quot;, &quot;type&quot;: &quot;list&quot;,        &quot;min&quot;: 1, &quot;max&quot;: 10, &quot;values&quot;: [&quot;occupied&quot;] },
+        { &quot;name&quot;: &quot;retries&quot;, &quot;type&quot;: &quot;integer&quot;,     &quot;min&quot;: 0, &quot;max&quot;: 5, &quot;default&quot;: 3 },
+        { &quot;name&quot;: &quot;speed&quot;,   &quot;type&quot;: &quot;float&quot;,       &quot;min&quot;: 0, &quot;max&quot;: 1.5 },
+        { &quot;name&quot;: &quot;logged&quot;,  &quot;type&quot;: &quot;boolean&quot;,     &quot;default&quot;: true },
+        { &quot;name&quot;: &quot;mode&quot;,    &quot;type&quot;: &quot;enumeration&quot;, &quot;values&quot;: [&quot;auto&quot;, &quot;manual&quot;] },
+    ],
+
+    &quot;generatedTypes&quot;: [
+        { &quot;name&quot;: &quot;settings&quot;, &quot;prefix&quot;: &quot;&quot;, &quot;suffix&quot;: &quot;Settings&quot; },
+    ],
+}
+</code></pre>
+          <h4 id="en-template-manifest-the-root">The root</h4>
+          <table>
+          <thead>
+          <tr>
+          <th>Key</th>
+          <th>Required</th>
+          <th>What it says</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr>
+          <td><code>$schema</code></td>
+          <td>yes</td>
+          <td>where the JSON Schema of this format is. The engine wants it there and never opens it</td>
+          </tr>
+          <tr>
+          <td><code>version</code></td>
+          <td>yes</td>
+          <td>the format, <code>1</code>. The template's own edition is in its file name</td>
+          </tr>
+          <tr>
+          <td><code>tiaVersions</code></td>
+          <td>no</td>
+          <td>what differs between TIA Portal versions, which the operator never sees. Every version sets the same names, and is written in quotes: <code>"20"</code>, <code>"21.1"</code></td>
+          </tr>
+          <tr>
+          <td><code>variables</code></td>
+          <td>no</td>
+          <td>what the operator fills in</td>
+          </tr>
+          <tr>
+          <td><code>generatedTypes</code></td>
+          <td>no</td>
+          <td>the PLC data types made with the block, each named <code>prefix + name + suffix</code>. They need a <code>string</code> variable called <code>name</code>, which then cannot be left empty</td>
+          </tr>
+          </tbody>
+          </table>
+          <p>A key that is not in these tables is an error, so a misspelt one never goes unnoticed. An optional key written as <code>null</code> is the same as one left out.</p>
+          <h4 id="en-template-manifest-the-variables">The variables</h4>
+          <p>Each has a <code>name</code>, which the template writes as <code>{{ name }}</code>, and a <code>type</code>, which decides its other keys:</p>
+          <table>
+          <thead>
+          <tr>
+          <th><code>type</code></th>
+          <th>Required</th>
+          <th>Optional</th>
+          <th>What it is</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr>
+          <td><code>string</code></td>
+          <td><code>min</code> and <code>max</code>, or <code>pattern</code></td>
+          <td><code>default</code></td>
+          <td>a text: held to a number of characters, or to a .NET regular expression that the whole text has to match</td>
+          </tr>
+          <tr>
+          <td><code>integer</code></td>
+          <td><code>min</code>, <code>max</code></td>
+          <td><code>default</code></td>
+          <td>a whole number, written with no decimals and no exponent</td>
+          </tr>
+          <tr>
+          <td><code>float</code></td>
+          <td><code>min</code>, <code>max</code></td>
+          <td><code>default</code></td>
+          <td>a number the template always writes with decimals: <code>5</code> as <code>5.0</code></td>
+          </tr>
+          <tr>
+          <td><code>boolean</code></td>
+          <td>—</td>
+          <td><code>default</code></td>
+          <td><code>true</code> or <code>false</code>; left out, <code>false</code></td>
+          </tr>
+          <tr>
+          <td><code>list</code></td>
+          <td><code>min</code>, <code>max</code></td>
+          <td><code>values</code></td>
+          <td>texts, as many as <code>min</code> and <code>max</code> say, starting with <code>values</code></td>
+          </tr>
+          <tr>
+          <td><code>enumeration</code></td>
+          <td><code>values</code></td>
+          <td>—</td>
+          <td>one of its <code>values</code>, starting at the first</td>
+          </tr>
+          </tbody>
+          </table>
+          <p>A name is a letter or <code>_</code>, then letters, digits and <code>_</code>. It is neither <code>types</code> nor <code>uid</code>, which the template uses itself, nor a word of Scriban's own, such as <code>if</code> or <code>string</code>.</p>
+          <p><strong>A variable may start empty whatever its limits say</strong>: they are applied to what the operator fills in. A text that may stay empty says so with <code>"min": 0</code>, or with a <code>pattern</code> that takes an empty text.</p>
+          <h4 id="en-template-manifest-checking-it-while-you-type">Checking it while you type</h4>
+          <p><code>docs\schemas\template-manifest.v1.schema.json</code> states these rules as a JSON Schema, and this site publishes it at the address the example names. An editor that reads <code>$schema</code> underlines what is wrong, and offers the keys each type has.</p>
+          <p><strong>VS Code downloads a schema only from the sites it trusts</strong>, and this one is not among them. Add it once, in the user's <code>settings.json</code>:</p>
+          <pre><code class="language-jsonc">&quot;json.schemaDownload.trustedDomains&quot;: {
+    &quot;https://plc-framework.github.io/&quot;: true
+}
+</code></pre>
+          <p><strong>The engine has the last word.</strong> JSON Schema cannot express these rules, so the editor passes over a file that breaks one, and the engine refuses it:</p>
+          <ul>
+          <li>a name used twice, whatever its case, or a TIA value named as a variable;</li>
+          <li>a <code>min</code> above its <code>max</code>, or a <code>default</code> or a list of <code>values</code> outside them;</li>
+          <li>a <code>pattern</code> that is not a regular expression, or a <code>default</code> that does not match it;</li>
+          <li>two TIA versions that do not set the same names;</li>
+          <li>two generated types that would get the same name;</li>
+          <li>an <code>integer</code> written as <code>5.0</code> or <code>1e1</code>, which an editor reads as <code>5</code> and <code>10</code>;</li>
+          <li>a number too large, or with too many digits, to be kept exactly, such as <code>1e100</code>.</li>
+          </ul>
+          <h4 id="en-template-manifest-keeping-the-schema-in-step">Keeping the schema in step</h4>
+          <p><code>tests\schemas\check-template-manifest-schema.js</code> holds the schema to manifests it must accept, manifests it must reject, and manifests that break a rule beyond it, which it must accept too. It runs with the <code>ajv</code> that <a href="#en-configuration-keeping-the-three-in-step">the test of <code>config.json</code>'s schema</a> installs, from the root:</p>
+          <pre><code>set NODE_PATH=%CD%\.vnode\node_modules
+node tests\schemas\check-template-manifest-schema.js
+</code></pre>
           <h3 id="en-tia-portal-v20-openness-object-model">TIA Portal V20 — Openness object model</h3>
           <p><strong>Read out of the assembly, not out of the documentation.</strong> Every class, base type and navigation property below came from <code>Siemens.Engineering.AddIn.dll</code> through <code>Assembly.GetExportedTypes()</code>. That is how two base classes turned up that Siemens' own published diagram leaves off the page entirely.</p>
           <table>
@@ -4693,6 +4833,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>46</td><td>2026-12-28</td><td>Apartado nuevo en <em>Referencia</em>, <a href="#es-template-manifest">Manifiestos de plantilla</a>: qué puede decir el formato, y el JSON Schema que publica este sitio para comprobar un manifiesto mientras se escribe.</td></tr>
               <tr><td>45</td><td>2026-12-28</td><td>El manifiesto de una plantilla admite el tipo <code>enumeration</code>, una elección fija cuyas opciones son sus <code>values</code>. Una <code>list</code> empieza con sus <code>values</code>, ya no con un <code>default</code>, y necesita <code>min</code> y <code>max</code>. Todavía no lo usa ninguna aplicación.</td></tr>
               <tr><td>44</td><td>2026-12-28</td><td>Las variables del manifiesto de una plantilla son más estrictas: <code>boolean</code>, <code>integer</code> y <code>float</code> sustituyen a <code>bool</code> y <code>numeric</code>, un número necesita <code>min</code> y <code>max</code>, y un <code>string</code>, los dos o un <code>pattern</code>. La que no puede quedar vacía según sus propias reglas hay que rellenarla antes de generar nada. Todavía no lo usa ninguna aplicación.</td></tr>
               <tr><td>43</td><td>2026-12-28</td><td>El motor de plantillas lee cada tipo de variable en una clase propia: el árbol de ficheros de <em>Arquitectura</em> las muestra. No cambia nada de lo que puede decir un manifiesto.</td></tr>
@@ -6014,7 +6155,7 @@ From   E:\exports\adt                                        [...]
           <h3 id="es-architecture-layout">Estructura</h3>
           <pre><code>TIA-Portal-Add-Ins.slnx
 ├── assets/                   shared binary assets, grouped by feature (see below)
-├── docs/                     this documentation: one page and its diagrams
+├── docs/                     this documentation: one page, its diagrams and the JSON schemas it publishes
 └── src/
     ├── Core/                 (net48, AnyCPU) — model, no host types at all          ← EXISTS
     ├── AddIn.Shared/         (net48, AnyCPU) — the Add-In layer, NO Siemens          ← EXISTS
@@ -8425,6 +8566,145 @@ END_FUNCTION
           </tbody>
           </table>
           <p><strong>Estos son ficheros de proyecto del propio mantenedor</strong>, guardados en <code>.example\</code> junto a las fuentes porque un lector de este formato no vale más que los ficheros reales con los que se probó. <strong>Esa carpeta no está versionada</strong> — el <code>.gitignore</code> la nombra — así que un clon tiene este capítulo y no los ficheros: lo que está escrito aquí es el registro de lo que mostraron. No contienen código de Siemens, solo los nombres y la estructura de un proyecto.</p>
+          <h3 id="es-template-manifest">Manifiestos de plantilla</h3>
+          <p>Una plantilla de bloque es un fichero con huecos y un <strong>manifiesto</strong>: el <code>.json</code> que tiene al lado y que dice con qué se rellenan. Esto es lo que puede decir un manifiesto. <strong>Ninguna aplicación lo usa todavía</strong>: el motor que lo lee está hecho, y la ventana que lo usará no.</p>
+          <pre><code class="language-jsonc">{
+    // Se aceptan comentarios y comas finales.
+    &quot;$schema&quot;: &quot;https://plc-framework.github.io/TIA-Portal-Add-Ins/schemas/template-manifest.v1.schema.json&quot;,
+    &quot;version&quot;: 1,
+
+    &quot;tiaVersions&quot;: [
+        { &quot;version&quot;: &quot;20&quot;,   &quot;variables&quot;: [{ &quot;name&quot;: &quot;supervisions&quot;, &quot;value&quot;: &quot;3&quot; }] },
+        { &quot;version&quot;: &quot;21.1&quot;, &quot;variables&quot;: [{ &quot;name&quot;: &quot;supervisions&quot;, &quot;value&quot;: &quot;4&quot; }] },
+    ],
+
+    &quot;variables&quot;: [
+        { &quot;name&quot;: &quot;name&quot;,    &quot;type&quot;: &quot;string&quot;,      &quot;min&quot;: 1, &quot;max&quot;: 24 },
+        { &quot;name&quot;: &quot;edition&quot;, &quot;type&quot;: &quot;string&quot;,      &quot;pattern&quot;: &quot;^\\d+\\.\\d+$&quot;, &quot;default&quot;: &quot;0.1&quot; },
+        { &quot;name&quot;: &quot;sensors&quot;, &quot;type&quot;: &quot;list&quot;,        &quot;min&quot;: 1, &quot;max&quot;: 10, &quot;values&quot;: [&quot;occupied&quot;] },
+        { &quot;name&quot;: &quot;retries&quot;, &quot;type&quot;: &quot;integer&quot;,     &quot;min&quot;: 0, &quot;max&quot;: 5, &quot;default&quot;: 3 },
+        { &quot;name&quot;: &quot;speed&quot;,   &quot;type&quot;: &quot;float&quot;,       &quot;min&quot;: 0, &quot;max&quot;: 1.5 },
+        { &quot;name&quot;: &quot;logged&quot;,  &quot;type&quot;: &quot;boolean&quot;,     &quot;default&quot;: true },
+        { &quot;name&quot;: &quot;mode&quot;,    &quot;type&quot;: &quot;enumeration&quot;, &quot;values&quot;: [&quot;auto&quot;, &quot;manual&quot;] },
+    ],
+
+    &quot;generatedTypes&quot;: [
+        { &quot;name&quot;: &quot;settings&quot;, &quot;prefix&quot;: &quot;&quot;, &quot;suffix&quot;: &quot;Settings&quot; },
+    ],
+}
+</code></pre>
+          <h4 id="es-template-manifest-the-root">La raíz</h4>
+          <table>
+          <thead>
+          <tr>
+          <th>Clave</th>
+          <th>Obligatoria</th>
+          <th>Qué dice</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr>
+          <td><code>$schema</code></td>
+          <td>sí</td>
+          <td>dónde está el JSON Schema de este formato. El motor exige que esté y nunca lo abre</td>
+          </tr>
+          <tr>
+          <td><code>version</code></td>
+          <td>sí</td>
+          <td>el formato, <code>1</code>. La edición de la plantilla está en el nombre de su fichero</td>
+          </tr>
+          <tr>
+          <td><code>tiaVersions</code></td>
+          <td>no</td>
+          <td>lo que cambia entre versiones de TIA Portal, que el operador nunca ve. Todas las versiones dan valor a los mismos nombres, y la versión se escribe entre comillas: <code>"20"</code>, <code>"21.1"</code></td>
+          </tr>
+          <tr>
+          <td><code>variables</code></td>
+          <td>no</td>
+          <td>lo que rellena el operador</td>
+          </tr>
+          <tr>
+          <td><code>generatedTypes</code></td>
+          <td>no</td>
+          <td>los tipos de datos PLC que se crean con el bloque, cada uno con el nombre <code>prefix + name + suffix</code>. Necesitan una variable <code>string</code> llamada <code>name</code>, que entonces no puede quedarse vacía</td>
+          </tr>
+          </tbody>
+          </table>
+          <p>Una clave que no está en estas tablas es un error, así que una mal escrita nunca pasa inadvertida. Una clave opcional escrita como <code>null</code> es lo mismo que no ponerla.</p>
+          <h4 id="es-template-manifest-the-variables">Las variables</h4>
+          <p>Cada una tiene un <code>name</code>, que la plantilla escribe como <code>{{ name }}</code>, y un <code>type</code>, que decide el resto de sus claves:</p>
+          <table>
+          <thead>
+          <tr>
+          <th><code>type</code></th>
+          <th>Obligatorias</th>
+          <th>Opcionales</th>
+          <th>Qué es</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr>
+          <td><code>string</code></td>
+          <td><code>min</code> y <code>max</code>, o <code>pattern</code></td>
+          <td><code>default</code></td>
+          <td>un texto: limitado a un número de caracteres, o a una expresión regular de .NET que tiene que cumplir el texto entero</td>
+          </tr>
+          <tr>
+          <td><code>integer</code></td>
+          <td><code>min</code>, <code>max</code></td>
+          <td><code>default</code></td>
+          <td>un número entero, escrito sin decimales y sin exponente</td>
+          </tr>
+          <tr>
+          <td><code>float</code></td>
+          <td><code>min</code>, <code>max</code></td>
+          <td><code>default</code></td>
+          <td>un número que la plantilla escribe siempre con decimales: <code>5</code> como <code>5.0</code></td>
+          </tr>
+          <tr>
+          <td><code>boolean</code></td>
+          <td>—</td>
+          <td><code>default</code></td>
+          <td><code>true</code> o <code>false</code>; si no se pone, <code>false</code></td>
+          </tr>
+          <tr>
+          <td><code>list</code></td>
+          <td><code>min</code>, <code>max</code></td>
+          <td><code>values</code></td>
+          <td>textos, tantos como digan <code>min</code> y <code>max</code>, que empiezan siendo <code>values</code></td>
+          </tr>
+          <tr>
+          <td><code>enumeration</code></td>
+          <td><code>values</code></td>
+          <td>—</td>
+          <td>uno de sus <code>values</code>, empezando por el primero</td>
+          </tr>
+          </tbody>
+          </table>
+          <p>Un nombre es una letra o <code>_</code>, y después letras, cifras y <code>_</code>. No puede ser <code>types</code> ni <code>uid</code>, que usa la propia plantilla, ni una palabra de Scriban, como <code>if</code> o <code>string</code>.</p>
+          <p><strong>Una variable puede empezar vacía digan lo que digan sus límites</strong>: se aplican a lo que rellena el operador. Un texto que puede quedarse vacío lo dice con <code>"min": 0</code>, o con un <code>pattern</code> que admite un texto vacío.</p>
+          <h4 id="es-template-manifest-checking-it-while-you-type">Comprobarlo mientras se escribe</h4>
+          <p><code>docs\schemas\template-manifest.v1.schema.json</code> expresa estas reglas como un JSON Schema, y este sitio lo publica en la dirección que aparece en el ejemplo. Un editor que lee <code>$schema</code> subraya lo que está mal y propone las claves que tiene cada tipo.</p>
+          <p><strong>VS Code solo descarga esquemas de los sitios en los que confía</strong>, y este no está entre ellos. Añádelo una vez, en el <code>settings.json</code> del usuario:</p>
+          <pre><code class="language-jsonc">&quot;json.schemaDownload.trustedDomains&quot;: {
+    &quot;https://plc-framework.github.io/&quot;: true
+}
+</code></pre>
+          <p><strong>El motor tiene la última palabra.</strong> JSON Schema no puede expresar estas reglas, así que el editor no avisa cuando un fichero incumple una, y el motor lo rechaza:</p>
+          <ul>
+          <li>un nombre repetido, sin distinguir mayúsculas, o un valor de TIA que se llama como una variable;</li>
+          <li>un <code>min</code> mayor que su <code>max</code>, o un <code>default</code> o una lista de <code>values</code> fuera de ellos;</li>
+          <li>un <code>pattern</code> que no es una expresión regular, o un <code>default</code> que no la cumple;</li>
+          <li>dos versiones de TIA que no dan valor a los mismos nombres;</li>
+          <li>dos tipos generados que se llamarían igual;</li>
+          <li>un <code>integer</code> escrito como <code>5.0</code> o <code>1e1</code>, que un editor lee como <code>5</code> y <code>10</code>;</li>
+          <li>un número demasiado grande, o con demasiadas cifras, para guardarlo exacto, como <code>1e100</code>.</li>
+          </ul>
+          <h4 id="es-template-manifest-keeping-the-schema-in-step">Mantener el esquema al día</h4>
+          <p><code>tests\schemas\check-template-manifest-schema.js</code> comprueba el esquema con manifiestos que tiene que aceptar, manifiestos que tiene que rechazar y manifiestos que incumplen una regla que no puede expresar, que también tiene que aceptar. Usa el <code>ajv</code> que instala <a href="#es-configuration-keeping-the-three-in-step">la prueba del esquema de <code>config.json</code></a>, desde la raíz:</p>
+          <pre><code>set NODE_PATH=%CD%\.vnode\node_modules
+node tests\schemas\check-template-manifest-schema.js
+</code></pre>
           <h3 id="es-tia-portal-v20-openness-object-model">TIA Portal V20 — Modelo de objetos de Openness</h3>
           <p><strong>Leído del ensamblado, no de la documentación.</strong> Cada clase, tipo base y propiedad de navegación de más abajo salió de <code>Siemens.Engineering.AddIn.dll</code> mediante <code>Assembly.GetExportedTypes()</code>. Así aparecieron dos clases base que el diagrama publicado por Siemens deja fuera por completo.</p>
           <table>
