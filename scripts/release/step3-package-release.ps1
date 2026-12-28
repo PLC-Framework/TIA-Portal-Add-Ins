@@ -34,7 +34,7 @@ if (-not $version) { throw "No <Version> found in $props." }
 $version = $version.ToString().Trim()
 
 # The v belongs on the archive, where a person reads it. It cannot go in Directory.Build.props
-# - NuGet refuses to parse it - nor in the two Config.xml, whose schema allows digits and
+# - NuGet refuses to parse it - nor in the three Config.xml, whose schema allows digits and
 # dots only. So it is added here and nowhere else.
 #
 # And so is the host. PLC-Framework is the product; TIA Portal is one host it plugs into, and
@@ -54,7 +54,7 @@ if (-not $SkipStage) {
 
 foreach ($needed in @("bin", "addins")) {
     if (-not (Test-Path (Join-Path $deploy $needed))) {
-        throw "Nothing staged at $deploy. Run scripts\step1-stage-host.ps1 first."
+        throw "Nothing staged at $deploy. Run scripts\deploy\step1-stage-host.ps1 first."
     }
 }
 
