@@ -1,4 +1,4 @@
-# Builds the release archive from what step1 staged. Run this on the development PC.
+# Builds the release archive from what stage.ps1 staged. Run this on the development PC.
 #
 # THIS CANNOT RUN IN CI, and that is not an oversight to fix. The .addin packages are made
 # by Siemens' Publisher against Openness assemblies that are licensed and cannot be
@@ -48,13 +48,13 @@ Write-Host "packaging $name" -ForegroundColor Cyan
 # ------------------------------------------------------------------------- the payload
 
 if (-not $SkipStage) {
-    & (Join-Path $scripts "deploy\step1-stage-host.ps1") | Out-Null
+    & (Join-Path $PSScriptRoot "stage.ps1") | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Staging failed; nothing was packaged." }
 }
 
 foreach ($needed in @("bin", "addins")) {
     if (-not (Test-Path (Join-Path $deploy $needed))) {
-        throw "Nothing staged at $deploy. Run scripts\deploy\step1-stage-host.ps1 first."
+        throw "Nothing staged at $deploy. Run scripts\release\stage.ps1 first."
     }
 }
 

@@ -48,7 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
-              <tr><td>40</td><td>2026-12-28</td><td>The scripts are laid out by who runs them: <code>scripts\installer\</code> holds the installer and the uninstaller, under the names the release archive gives them.</td></tr>
+              <tr><td>40</td><td>2026-12-28</td><td>The scripts are laid out by who runs them: <code>scripts\installer\</code> holds the installer and the uninstaller, under the names the release archive gives them, and <code>scripts\release\</code> what only the development PC runs.</td></tr>
               <tr><td>39</td><td>2026-12-28</td><td>The deployment sections say what the scripts do today: where the files staged in <code>bin\</code> go, and how the release archive finds its own.</td></tr>
               <tr><td>38</td><td>2026-12-27</td><td><strong>Import objects</strong> asks before importing a source that declares a block by its number, and a <code>TITLE</code> with a comment sign in it no longer hides the blocks after it.</td></tr>
               <tr><td>37</td><td>2026-12-27</td><td><strong>Import objects</strong> names every object a source declares: two blocks on one line, and names with accents in a source with no byte-order mark.</td></tr>
@@ -3152,17 +3152,17 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           <li>Create <code>Openness.V&lt;version&gt;</code>, <code>Satellite.CoreUpdater.V&lt;version&gt;</code>, <code>Satellite.ImportObjects.V&lt;version&gt;</code> and <code>AddIn.V&lt;version&gt;</code> from the nearest version's, and add them to the solution. What changes is the assembly name, the API path and the project references, plus <code>TiaRelease.cs</code> in the first, and <code>AddInController.Version.cs</code> and <code>Config.xml</code> (its <code>xmlns</code>, <code>Id</code>, description and <code>FeatureAssembly</code>) in the last.</li>
           <li>Choose the shared sources it compiles. A folder that ends in <code>.Siemens</code> serves every version; one with an API's name after it, such as <code>AddIn.Siemens.MessageBoxService</code>, serves only a TIA that has that API. <strong>A version project never compiles another one's files</strong>: what only the new version does stays in its project.</li>
           <li>Give the Add-In a log name in <code>Core/Logging/LogPaths.cs</code>.</li>
-          <li>Install it: <code>Targets</code> in <code>scripts\installer\paths.ps1</code>, <code>$satellites</code> and <code>$versions</code> in <code>step1-stage-host.ps1</code>, and in <code>uninstall.ps1</code> a switch, added in three places: the parameters, <code>$asked</code> and the filter that fills <code>$chosen</code>. Without the last two it opens the menu or removes nothing.</li>
+          <li>Install it: <code>Targets</code> in <code>scripts\installer\paths.ps1</code>, <code>$satellites</code> and <code>$versions</code> in <code>stage.ps1</code>, and in <code>uninstall.ps1</code> a switch, added in three places: the parameters, <code>$asked</code> and the filter that fills <code>$chosen</code>. Without the last two it opens the menu or removes nothing.</li>
           <li>Name it in the README files, on this page, in the issue forms and in the comment of <code>Directory.Build.props</code>: its <code>Config.xml</code> is one more file to change when the release number goes up.</li>
           </ol>
           <p>It compiles without that TIA. Whether the menu appears, and whether each satellite attaches to its own TIA Portal with two versions open, only a machine that has it can say.</p>
           <h4 id="en-development-deploying-to-the-vm">Deploying to the VM</h4>
           <p>Two scripts, one on each machine, because the copy has to happen where the destination is, and a third that turns the same payload into a release archive.</p>
-          <pre><code>development PC:   scripts\deploy\step1-stage-host.ps1       builds, then gathers into .deploy\
-VM:               scripts\installer\install.cmd              installs what was gathered
-development PC:   scripts\release\step3-package-release.ps1  wraps it as PLC-Framework-for-TIA-vX.Y.Z.zip
+          <pre><code>development PC:   scripts\release\stage.ps1      builds, then gathers into .deploy\
+VM:               scripts\installer\install.cmd  installs what was gathered
+development PC:   scripts\release\package.ps1    wraps it as PLC-Framework-for-TIA-vX.Y.Z.zip
 </code></pre>
-          <p>That is the order, and the folder says the machine: <code>installer\</code> runs where TIA is, the other two on the development PC. Getting either wrong is the easy mistake: the installer on the host would install into the development PC, and staging on the VM has no Siemens tools to build with.</p>
+          <p>That is the order, and the folder says the machine: <code>installer\</code> runs where TIA is, <code>release\</code> on the development PC. Getting either wrong is the easy mistake: the installer on the host would install into the development PC, and staging on the VM has no Siemens tools to build with.</p>
           <p><strong>The installer is launched through a <code>.cmd</code>, and that is not cosmetic.</strong> Windows refuses to run a <code>.ps1</code> twice over here:</p>
           <pre><code>.\install.ps1 : File &lt;share&gt;\...\install.ps1 cannot be loaded because
 running scripts is disabled on this system.
@@ -3171,7 +3171,7 @@ running scripts is disabled on this system.
           <pre><code class="language-bat">powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;%~dp0install.ps1&quot; %*
 </code></pre>
           <p><code>-ExecutionPolicy</code> on the command line applies to that one process, needs no elevation and leaves the machine's policy alone; <code>%~dp0</code> resolves the script beside the <code>.cmd</code>, so it works from any working directory; <code>%*</code> passes <code>-ToolsOnly</code> and <code>-AddInsOnly</code> straight through. <strong>Prefer this to <code>Set-ExecutionPolicy</code></strong>: a deployment script is a poor reason to loosen a machine-wide security setting, and the next machine would need the same change made by hand.</p>
-          <p><code>step1-stage-host.ps1</code> writes to <code>.deploy\</code> and <strong>not</strong> to <code>bin\Debug\net48</code>, which is the whole reason it exists: TIA holds the <code>.addin</code> open through the shared folder, so the Publisher cannot overwrite the file the VM is reading and the build dies with <code>MSB3073</code>. Two copies of the artefact, and the build only ever touches one of them.</p>
+          <p><code>stage.ps1</code> writes to <code>.deploy\</code> and <strong>not</strong> to <code>bin\Debug\net48</code>, which is the whole reason it exists: TIA holds the <code>.addin</code> open through the shared folder, so the Publisher cannot overwrite the file the VM is reading and the build dies with <code>MSB3073</code>. Two copies of the artefact, and the build only ever touches one of them.</p>
           <pre><code>.deploy\
 ├── bin\                     the satellites, merged flat as InstallPaths.Root expects
 └── addins\                  PLC-Framework.V20.addin, PLC-Framework.V21.addin, PLC-Framework.V21.1.addin
@@ -3229,14 +3229,13 @@ V21.1  -&gt;  %AppData%\Siemens\Automation\Portal V21.1\UserAddIns\       needs 
           <h4 id="en-development-how-scripts-is-laid-out">How <code>scripts\</code> is laid out</h4>
           <pre><code>scripts/
 |-- installer/    install, uninstall and the paths they share - what the release archive carries
-|-- deploy/       step1 (stage on the dev PC)
-|-- release/      step3 (build the archive)
+|-- release/      stage (build and gather), package (make the archive) - development PC only
 `-- schemas/      the JSON Schema drift test
 </code></pre>
           <p><strong><code>paths.ps1</code> sits beside the two scripts that must agree</strong>, <code>install.ps1</code> and <code>uninstall.ps1</code>, and each loads it from its own folder: <code>installer\</code> in the repository and <code>.installer\</code> in the release archive hold the same three files. The scripts of the development PC load it from there too.</p>
           <p>What depends on where the repository or the payload is gets <strong>searched for</strong>, never assumed: <code>StagingFolder</code> searches for <code>bin\</code>/<code>addins\</code>, <code>RepoRoot</code> searches for the <code>.slnx</code>, and the schema test does the same in JavaScript. <strong>Four path calculations broke the first time these files moved</strong>, each of them silently - resolving to a folder that simply had nothing in it. None can break that way again, which is worth more than the loop costs.</p>
           <h4 id="en-development-cutting-a-release">Cutting a release</h4>
-          <p><code>scripts\release\step3-package-release.ps1</code> builds the archive a stranger downloads. It reads the version from <code>Directory.Build.props</code>, which every project shares, and names the archive <code>PLC-Framework-for-TIA-v&lt;version&gt;.zip</code>. <strong>The <code>v</code> is added here and nowhere else</strong>: NuGet refuses to parse <code>v1.0.0</code> as a version, and the Publisher's schema allows digits and dots only, so the prefix can only live where a person reads it. The three <code>Config.xml</code> state the version too, and are raised by hand with it.</p>
+          <p><code>scripts\release\package.ps1</code> builds the archive a stranger downloads. It reads the version from <code>Directory.Build.props</code>, which every project shares, and names the archive <code>PLC-Framework-for-TIA-v&lt;version&gt;.zip</code>. <strong>The <code>v</code> is added here and nowhere else</strong>: NuGet refuses to parse <code>v1.0.0</code> as a version, and the Publisher's schema allows digits and dots only, so the prefix can only live where a person reads it. The three <code>Config.xml</code> state the version too, and are raised by hand with it.</p>
           <pre><code>PLC-Framework-for-TIA-v1.0.0/
 ├── install.cmd               what somebody unpacking it should double-click
 ├── uninstall.cmd
@@ -4686,7 +4685,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
-              <tr><td>40</td><td>2026-12-28</td><td>Los scripts se ordenan según quién los ejecuta: <code>scripts\installer\</code> contiene el instalador y el desinstalador, con los nombres que llevan en el archivo de versión.</td></tr>
+              <tr><td>40</td><td>2026-12-28</td><td>Los scripts se ordenan según quién los ejecuta: <code>scripts\installer\</code> contiene el instalador y el desinstalador, con los nombres que llevan en el archivo de versión, y <code>scripts\release\</code> lo que solo ejecuta el PC de desarrollo.</td></tr>
               <tr><td>39</td><td>2026-12-28</td><td>Las secciones de despliegue dicen lo que los scripts hacen hoy: adónde van los ficheros preparados en <code>bin\</code>, y cómo encuentra los suyos el paquete de versión.</td></tr>
               <tr><td>38</td><td>2026-12-27</td><td><strong>Import objects</strong> pregunta antes de importar una fuente que declara un bloque por su número, y un <code>TITLE</code> con un signo de comentario ya no esconde los bloques que lo siguen.</td></tr>
               <tr><td>37</td><td>2026-12-27</td><td><strong>Import objects</strong> nombra todos los objetos que declara una fuente: dos bloques en una línea, y los nombres con acentos en una fuente sin marca de orden de bytes.</td></tr>
@@ -7790,17 +7789,17 @@ _tiaPortal.GetService&lt;MessageBoxProvider&gt;()
           <li>Crea <code>Openness.V&lt;version&gt;</code>, <code>Satellite.CoreUpdater.V&lt;version&gt;</code>, <code>Satellite.ImportObjects.V&lt;version&gt;</code> y <code>AddIn.V&lt;version&gt;</code> a partir de los de la versión más cercana, y añádelos a la solución. Cambian el nombre del ensamblado, la ruta de la API y las referencias de proyecto, además de <code>TiaRelease.cs</code> en el primero, y de <code>AddInController.Version.cs</code> y <code>Config.xml</code> (su <code>xmlns</code>, <code>Id</code>, descripción y <code>FeatureAssembly</code>) en el último.</li>
           <li>Elige las fuentes comunes que compila. Una carpeta que acaba en <code>.Siemens</code> sirve a todas las versiones; una que lleva detrás el nombre de una API, como <code>AddIn.Siemens.MessageBoxService</code>, sirve solo a un TIA que tenga esa API. <strong>Un proyecto de versión nunca compila los ficheros de otro</strong>: lo que solo hace la versión nueva se queda en su proyecto.</li>
           <li>Da al Add-In un nombre de log en <code>Core/Logging/LogPaths.cs</code>.</li>
-          <li>Instálalo: <code>Targets</code> en <code>scripts\installer\paths.ps1</code>, <code>$satellites</code> y <code>$versions</code> en <code>step1-stage-host.ps1</code>, y en <code>uninstall.ps1</code> un parámetro nuevo, añadido en tres sitios: los parámetros, <code>$asked</code> y el filtro que llena <code>$chosen</code>. Sin los dos últimos, abre el menú o no quita nada.</li>
+          <li>Instálalo: <code>Targets</code> en <code>scripts\installer\paths.ps1</code>, <code>$satellites</code> y <code>$versions</code> en <code>stage.ps1</code>, y en <code>uninstall.ps1</code> un parámetro nuevo, añadido en tres sitios: los parámetros, <code>$asked</code> y el filtro que llena <code>$chosen</code>. Sin los dos últimos, abre el menú o no quita nada.</li>
           <li>Nómbrala en los README, en esta página, en los formularios de incidencias y en el comentario de <code>Directory.Build.props</code>: su <code>Config.xml</code> es un fichero más que cambiar cuando sube el número de versión.</li>
           </ol>
           <p>Se compila sin ese TIA. Si aparece el menú, y si cada satélite se conecta a su propio TIA Portal con dos versiones abiertas, solo lo puede decir una máquina que lo tenga.</p>
           <h4 id="es-development-deploying-to-the-vm">Desplegar en la VM</h4>
           <p>Dos scripts, uno en cada máquina, porque la copia tiene que hacerse donde está el destino, y un tercero que convierte la misma carga en un archivo de versión.</p>
-          <pre><code>development PC:   scripts\deploy\step1-stage-host.ps1       builds, then gathers into .deploy\
-VM:               scripts\installer\install.cmd              installs what was gathered
-development PC:   scripts\release\step3-package-release.ps1  wraps it as PLC-Framework-for-TIA-vX.Y.Z.zip
+          <pre><code>development PC:   scripts\release\stage.ps1      builds, then gathers into .deploy\
+VM:               scripts\installer\install.cmd  installs what was gathered
+development PC:   scripts\release\package.ps1    wraps it as PLC-Framework-for-TIA-vX.Y.Z.zip
 </code></pre>
-          <p>Ese es el orden, y la carpeta dice la máquina: <code>installer\</code> se ejecuta donde está TIA, las otras dos en el PC de desarrollo. Equivocarse en cualquiera de los dos es el error fácil: el instalador en el anfitrión instalaría en el PC de desarrollo, y la preparación en la VM no tiene las herramientas de Siemens con las que compilar.</p>
+          <p>Ese es el orden, y la carpeta dice la máquina: <code>installer\</code> se ejecuta donde está TIA, <code>release\</code> en el PC de desarrollo. Equivocarse en cualquiera de los dos es el error fácil: el instalador en el anfitrión instalaría en el PC de desarrollo, y la preparación en la VM no tiene las herramientas de Siemens con las que compilar.</p>
           <p><strong>El instalador se lanza a través de un <code>.cmd</code>, y no es por estética.</strong> Aquí Windows se niega a ejecutar un <code>.ps1</code> por partida doble:</p>
           <pre><code>.\install.ps1 : File &lt;share&gt;\...\install.ps1 cannot be loaded because
 running scripts is disabled on this system.
@@ -7809,7 +7808,7 @@ running scripts is disabled on this system.
           <pre><code class="language-bat">powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;%~dp0install.ps1&quot; %*
 </code></pre>
           <p><code>-ExecutionPolicy</code> en la línea de comandos se aplica solo a ese proceso, no necesita elevación y deja intacta la política de la máquina; <code>%~dp0</code> resuelve el script junto al <code>.cmd</code>, así que funciona desde cualquier directorio de trabajo; <code>%*</code> pasa <code>-ToolsOnly</code> y <code>-AddInsOnly</code> tal cual. <strong>Usa esto en lugar de <code>Set-ExecutionPolicy</code></strong>: un script de despliegue es un mal motivo para relajar un ajuste de seguridad de toda la máquina, y la máquina siguiente necesitaría el mismo cambio a mano.</p>
-          <p><code>step1-stage-host.ps1</code> escribe en <code>.deploy\</code> y <strong>no</strong> en <code>bin\Debug\net48</code>, que es toda la razón de que exista: TIA mantiene abierto el <code>.addin</code> a través de la carpeta compartida, así que el Publisher no puede sobrescribir el fichero que la VM está leyendo y la compilación muere con <code>MSB3073</code>. Dos copias del artefacto, y la compilación solo toca una de ellas.</p>
+          <p><code>stage.ps1</code> escribe en <code>.deploy\</code> y <strong>no</strong> en <code>bin\Debug\net48</code>, que es toda la razón de que exista: TIA mantiene abierto el <code>.addin</code> a través de la carpeta compartida, así que el Publisher no puede sobrescribir el fichero que la VM está leyendo y la compilación muere con <code>MSB3073</code>. Dos copias del artefacto, y la compilación solo toca una de ellas.</p>
           <pre><code>.deploy\
 ├── bin\                     the satellites, merged flat as InstallPaths.Root expects
 └── addins\                  PLC-Framework.V20.addin, PLC-Framework.V21.addin, PLC-Framework.V21.1.addin
@@ -7867,14 +7866,13 @@ V21.1  -&gt;  %AppData%\Siemens\Automation\Portal V21.1\UserAddIns\       needs 
           <h4 id="es-development-how-scripts-is-laid-out">Cómo está organizado <code>scripts\</code></h4>
           <pre><code>scripts/
 |-- installer/    install, uninstall and the paths they share - what the release archive carries
-|-- deploy/       step1 (stage on the dev PC)
-|-- release/      step3 (build the archive)
+|-- release/      stage (build and gather), package (make the archive) - development PC only
 `-- schemas/      the JSON Schema drift test
 </code></pre>
           <p><strong><code>paths.ps1</code> está junto a los dos scripts que tienen que coincidir</strong>, <code>install.ps1</code> y <code>uninstall.ps1</code>, y cada uno lo carga de su propia carpeta: <code>installer\</code> en el repositorio e <code>.installer\</code> en el archivo de versión contienen los mismos tres ficheros. Los scripts del PC de desarrollo también lo cargan de ahí.</p>
           <p>Lo que depende de dónde está el repositorio o la carga <strong>se busca</strong>, nunca se supone: <code>StagingFolder</code> busca <code>bin\</code>/<code>addins\</code>, <code>RepoRoot</code> busca el <code>.slnx</code>, y la prueba del esquema hace lo mismo en JavaScript. <strong>Cuatro cálculos de rutas se rompieron la primera vez que se movieron estos ficheros</strong>, todos en silencio: se resolvían a una carpeta que simplemente no tenía nada dentro. Ninguno puede volver a romperse así, lo que vale más de lo que cuesta el bucle.</p>
           <h4 id="es-development-cutting-a-release">Publicar una versión</h4>
-          <p><code>scripts\release\step3-package-release.ps1</code> genera el archivo que descarga un desconocido. Lee la versión de <code>Directory.Build.props</code>, que comparten todos los proyectos, y llama al archivo <code>PLC-Framework-for-TIA-v&lt;version&gt;.zip</code>. <strong>La <code>v</code> se añade aquí y en ningún otro sitio</strong>: NuGet se niega a interpretar <code>v1.0.0</code> como una versión, y el esquema del Publisher admite solo dígitos y puntos, así que el prefijo solo puede vivir donde lo lee una persona. Los tres <code>Config.xml</code> también declaran la versión, y se suben a mano con ella.</p>
+          <p><code>scripts\release\package.ps1</code> genera el archivo que descarga un desconocido. Lee la versión de <code>Directory.Build.props</code>, que comparten todos los proyectos, y llama al archivo <code>PLC-Framework-for-TIA-v&lt;version&gt;.zip</code>. <strong>La <code>v</code> se añade aquí y en ningún otro sitio</strong>: NuGet se niega a interpretar <code>v1.0.0</code> como una versión, y el esquema del Publisher admite solo dígitos y puntos, así que el prefijo solo puede vivir donde lo lee una persona. Los tres <code>Config.xml</code> también declaran la versión, y se suben a mano con ella.</p>
           <pre><code>PLC-Framework-for-TIA-v1.0.0/
 ├── install.cmd               what somebody unpacking it should double-click
 ├── uninstall.cmd

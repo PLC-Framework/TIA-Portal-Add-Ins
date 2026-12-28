@@ -1,4 +1,4 @@
-# Installs what step1-stage-host.ps1 gathered. Run in the VM from the repo, or wherever somebody
+# Installs what stage.ps1 gathered. Run in the VM from the repo, or wherever somebody
 # unpacks the release archive.
 #
 # It reports the timestamp of everything it installs, and that is not decoration: the
@@ -64,7 +64,7 @@ function StagingFolder
 $deploy = StagingFolder
 
 if (-not (Test-Path $deploy)) {
-    throw "Nothing staged at $deploy. Run scripts\deploy\step1-stage-host.ps1 on the development PC first."
+    throw "Nothing staged at $deploy. Run scripts\release\stage.ps1 on the development PC first."
 }
 
 # What to tell somebody to right-click: the .cmd named like this script.
