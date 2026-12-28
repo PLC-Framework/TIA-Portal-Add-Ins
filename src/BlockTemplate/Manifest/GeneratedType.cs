@@ -25,7 +25,7 @@ namespace BlockTemplate.Manifest
 
         public string Suffix { get; }
 
-        /// <summary>The type's name for an object whose header says <paramref name="name"/>.</summary>
+        /// <summary>The type's name for an object called <paramref name="name"/>.</summary>
         public string NameFor(string name) => Prefix + name + Suffix;
     }
 }

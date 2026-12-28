@@ -8,17 +8,14 @@ namespace BlockTemplate.Manifest
     /// <summary>
     /// The names a template and its manifest share with the engine - each spelled once, here.
     ///
-    /// **They belong to the manifest's side**: a variable may not take <c>header</c> because the
-    /// template reaches the header through it, and that is a rule of what a manifest may say. Until
+    /// **They belong to the manifest's side**: a variable may not take <c>types</c> because the
+    /// template reaches the generated types through it, and that is a rule of what a manifest may say. Until
     /// 2026-10-01 the parser read them off the renderer's constants and the renderer read its range
     /// wording off the parser - a cycle between the two halves, removed when the engine was put in
     /// order.
     /// </summary>
     public static class TemplateNames
     {
-        /// <summary>Where the template reads the header's fields: <c>header.author</c>.</summary>
-        public const string Header = "header";
-
         /// <summary>Where the template reads each generated type's full name: <c>types.settings</c>.</summary>
         public const string Types = "types";
 
@@ -26,18 +23,13 @@ namespace BlockTemplate.Manifest
         public const string Uid = "uid";
 
         /// <summary>
-        /// The one header field the engine needs: a generated type is named
-        /// <c>prefix + header.name + suffix</c>, so it is required as soon as there are types.
+        /// The one variable the engine knows by name: a generated type is named
+        /// <c>prefix + name + suffix</c>, so it is required as soon as there are types.
         /// </summary>
-        public const string NameField = "name";
-
-        /// <summary>The one header field the engine starts somewhere: at <see cref="FirstVersion"/>.</summary>
-        public const string VersionField = "version";
-
-        public const string FirstVersion = "0.1";
+        public const string NameVariable = "name";
 
         /// <summary>The names a variable or a TIA version's value may not take, since the template itself uses them.</summary>
-        internal static readonly IReadOnlyList<string> Reserved = new[] { Header, Types, Uid };
+        internal static readonly IReadOnlyList<string> Reserved = new[] { Types, Uid };
 
         /// <summary>A name a template can write bare - <c>{{ sensors }}</c>: a letter or _ first, then letters, digits and _.</summary>
         internal static readonly Regex Word = new Regex("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant);

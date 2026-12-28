@@ -14,25 +14,22 @@ namespace BlockTemplate.Manifest
     public sealed class TemplateManifest
     {
         internal TemplateManifest(
-            IReadOnlyList<string> header, IReadOnlyList<TiaVersion> tiaVersions,
-            IReadOnlyList<TemplateVariable> variables, IReadOnlyList<GeneratedType> generatedTypes)
+            IReadOnlyList<TiaVersion> tiaVersions, IReadOnlyList<TemplateVariable> variables,
+            IReadOnlyList<GeneratedType> generatedTypes)
         {
-            Header = header;
             TiaVersions = tiaVersions;
             Variables = variables;
             GeneratedTypes = generatedTypes;
         }
 
-        /// <summary>
-        /// The header's field names, in the order the form shows them. **An open list, not a set
-        /// of known fields** (the maintainer's design): what a future TIA version adds to a block's
-        /// header is a line in a template, not a change here. Each reaches the template as
-        /// <c>header.&lt;name&gt;</c>, or <c>header["another-value"]</c> when the name is not a word.
-        /// </summary>
-        public IReadOnlyList<string> Header { get; }
-
         public IReadOnlyList<TiaVersion> TiaVersions { get; }
 
+        /// <summary>
+        /// What the form asks for, in the order it shows it. A block's author, version or namespace
+        /// is a variable like any other (the maintainer's design, 2026-12-28; they were a
+        /// <c>header</c> list before): what a future TIA version adds to a block's header is a line
+        /// in a template, not a change here.
+        /// </summary>
         public IReadOnlyList<TemplateVariable> Variables { get; }
 
         public IReadOnlyList<GeneratedType> GeneratedTypes { get; }

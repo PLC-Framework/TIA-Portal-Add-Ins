@@ -22,24 +22,6 @@ namespace BlockTemplate.Rendering
             string file = Path.GetFileName(template.ManifestPath);
             RenderModel model = new RenderModel();
 
-            foreach (string key in values.Header.Keys.Where(k => !manifest.Header.Contains(k, StringComparer.OrdinalIgnoreCase)))
-                problems.Add(new TemplateProblem(file, null, "The values name a header field '" + key + "' it does not have. " +
-                                                             "Its fields are " + Listed(manifest.Header) + "."));
-
-            foreach (string field in manifest.Header)
-            {
-                values.Header.TryGetValue(field, out string value);
-                model.Header.Add(new KeyValuePair<string, string>(field, value ?? string.Empty));
-            }
-
-            model.Name = model.Header.Where(h => h.Key == TemplateNames.NameField).Select(h => h.Value).FirstOrDefault();
-
-            if (manifest.GeneratedTypes.Count > 0 && string.IsNullOrWhiteSpace(model.Name))
-                problems.Add(new TemplateProblem(file, null, "header." + TemplateNames.NameField + " is empty, and the generated types are named after it."));
-
-            foreach (GeneratedType type in manifest.GeneratedTypes)
-                model.Types[type.Id] = type.NameFor(model.Name ?? string.Empty);
-
             foreach (string key in values.Variables.Keys.Where(k => !manifest.Variables.Any(v => string.Equals(v.Id, k, StringComparison.OrdinalIgnoreCase))))
                 problems.Add(new TemplateProblem(file, null, "The values name a variable '" + key + "' it does not have."));
 
@@ -49,6 +31,17 @@ namespace BlockTemplate.Rendering
                 object resolved = Variable(variable, value, file, problems);
                 if (resolved != null) model.Values[variable.Id] = resolved;
             }
+
+            // Before the TIA version's values join them: one called name is not the object's name.
+            model.Name = model.Values.TryGetValue(TemplateNames.NameVariable, out object name) ? name as string : null;
+
+            // Null with types to name is a name that did not pass, said above.
+            if (manifest.GeneratedTypes.Count > 0 && model.Name != null && string.IsNullOrWhiteSpace(model.Name))
+                problems.Add(new TemplateProblem(file, null, "Variable '" + TemplateNames.NameVariable +
+                                                             "' is empty, and the generated types are named after it."));
+
+            foreach (GeneratedType type in manifest.GeneratedTypes)
+                model.Types[type.Id] = type.NameFor(model.Name ?? string.Empty);
 
             if (manifest.TiaVersions.Count > 0)
             {

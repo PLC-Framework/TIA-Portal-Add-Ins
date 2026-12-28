@@ -10,7 +10,8 @@ namespace BlockTemplate.Manifest.Parsing
 {
     /// <summary>
     /// The manifest's <c>generatedTypes</c>: the PLC data types made with the object, each from a
-    /// sub-template of its own and named <c>prefix + header.name + suffix</c>.
+    /// sub-template of its own and named <c>prefix + name + suffix</c>, after the variable
+    /// <c>name</c>.
     /// </summary>
     internal static class GeneratedTypesSection
     {
@@ -18,11 +19,17 @@ namespace BlockTemplate.Manifest.Parsing
 
         private static readonly string[] Keys = { "name", "prefix", "suffix" };
 
+        /// <param name="variables">The variables that read, <c>name</c> to be among them.</param>
+        /// <param name="written">
+        /// The variables as the file has them: one called <c>name</c> that did not read has its own
+        /// problem said already, and is not missing.
+        /// </param>
         /// <param name="whole">
         /// Every entry gave an id. Only then can a sub-template no entry describes be called a stray:
         /// otherwise it may be the one a broken entry meant.
         /// </param>
-        public static List<GeneratedType> Read(JsonProblems problems, JToken token, IReadOnlyList<string> header, out bool whole)
+        public static List<GeneratedType> Read(JsonProblems problems, JToken token, IReadOnlyList<TemplateVariable> variables,
+                                               JToken written, out bool whole)
         {
             List<GeneratedType> types = new List<GeneratedType>();
             JArray array = problems.List(token, Key, "a list of { \"name\": ..., \"prefix\": ..., \"suffix\": ... }");
@@ -59,7 +66,7 @@ namespace BlockTemplate.Manifest.Parsing
                 string prefix = Text(problems, entry, "prefix", at);
                 string suffix = Text(problems, entry, "suffix", at);
 
-                // Two types named alike for every header.name could never both be generated: the
+                // Two types named alike for every name could never both be generated: the
                 // second would meet the first in the project. Whatever the case, the conservative
                 // reading of a name. Codex's ninth review of stage 1.1 found two passing.
                 if (prefix != null && suffix != null)
@@ -78,14 +85,30 @@ namespace BlockTemplate.Manifest.Parsing
                 if (id != null) types.Add(new GeneratedType(id, prefix ?? string.Empty, suffix ?? string.Empty));
             }
 
-            // A type's name is prefix + header.name + suffix, so with no name in the header there is
-            // nothing to build it from.
-            if (array.Count > 0 && !header.Contains(TemplateNames.NameField, StringComparer.Ordinal))
-                problems.Add(token, Key + " are named prefix + header." + TemplateNames.NameField + " + suffix, and the header has no \"" +
-                                    TemplateNames.NameField + "\".");
+            if (array.Count > 0) Named(problems, token, variables, written);
 
             return types;
         }
+
+        /// <summary>
+        /// A type's name is <c>prefix + name + suffix</c>, so without a text variable <c>name</c>
+        /// there is nothing to build it from. Spelled exactly so, as the template would read it.
+        /// </summary>
+        private static void Named(JsonProblems problems, JToken token, IReadOnlyList<TemplateVariable> variables, JToken written)
+        {
+            const string rule = Key + " are named prefix + " + TemplateNames.NameVariable + " + suffix, and ";
+            TemplateVariable name = variables.FirstOrDefault(v => v.Id == TemplateNames.NameVariable);
+
+            if (name != null && name.Type != TemplateVariableType.String)
+                problems.Add(token, rule + "the variable '" + TemplateNames.NameVariable + "' is not a string.");
+            else if (name == null && !Writes(written, TemplateNames.NameVariable))
+                problems.Add(token, rule + "no variable is called '" + TemplateNames.NameVariable + "'.");
+        }
+
+        /// <summary>Whether any entry of <paramref name="variables"/> is called so, whatever else is wrong with it.</summary>
+        private static bool Writes(JToken variables, string name) =>
+            variables is JArray array &&
+            array.OfType<JObject>().Any(entry => entry["name"] is JToken said && said.Type == JTokenType.String && (string)said == name);
 
         /// <summary>An optional string, empty when absent - or null, with the problem said, when it is not one.</summary>
         private static string Text(JsonProblems problems, JObject entry, string key, string at)

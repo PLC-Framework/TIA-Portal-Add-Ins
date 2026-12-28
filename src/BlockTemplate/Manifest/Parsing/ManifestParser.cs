@@ -10,14 +10,14 @@ namespace BlockTemplate.Manifest.Parsing
     /// A template's manifest read into a <see cref="TemplateManifest"/> or into every problem it
     /// has, each at its line. Reads the JSON, checks the top for keys nobody knows, and hands each
     /// section to its own reader - in the order one section's answer is the next one's question:
-    /// the variables' names before the TIA versions that may not take them, the header before the
-    /// types named after it.
+    /// the variables before the TIA versions that may not take their names, and before the types
+    /// named after one of them.
     /// </summary>
     internal static class ManifestParser
     {
         private static readonly string[] Keys =
         {
-            FormatSection.SchemaKey, FormatSection.VersionKey, HeaderSection.Key, TiaVersionsSection.Key, VariablesSection.Key, GeneratedTypesSection.Key
+            FormatSection.SchemaKey, FormatSection.VersionKey, TiaVersionsSection.Key, VariablesSection.Key, GeneratedTypesSection.Key
         };
 
         /// <summary>
@@ -51,12 +51,11 @@ namespace BlockTemplate.Manifest.Parsing
 
             said.Keys(top, Keys, "the manifest");
 
-            List<string> header = HeaderSection.Read(said, top[HeaderSection.Key]);
             List<TemplateVariable> variables = VariablesSection.Read(said, top[VariablesSection.Key], out HashSet<string> names);
             List<TiaVersion> versions = TiaVersionsSection.Read(said, top[TiaVersionsSection.Key], names);
-            List<GeneratedType> types = GeneratedTypesSection.Read(said, top[GeneratedTypesSection.Key], header, out typesWhole);
+            List<GeneratedType> types = GeneratedTypesSection.Read(said, top[GeneratedTypesSection.Key], variables, top[VariablesSection.Key], out typesWhole);
 
-            return new TemplateManifest(header, versions, variables, types);
+            return new TemplateManifest(versions, variables, types);
         }
     }
 }

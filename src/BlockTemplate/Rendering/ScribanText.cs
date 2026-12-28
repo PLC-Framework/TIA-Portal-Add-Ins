@@ -15,12 +15,12 @@ namespace BlockTemplate.Rendering
     ///
     /// - **Strict**: a name the template uses and nothing defines is an error at its line, where
     ///   Scriban's default renders it as nothing - a typo would otherwise be a silent hole in a block.
-    ///   A member that is not there is one too, <c>header.nmae</c> included.
+    ///   A member that is not there is one too, <c>types.setings</c> included.
     /// - **Numbers in the invariant culture**: 0.5 is <c>0.5</c> on a Spanish Windows too.
     /// - **A fresh context per text, and no template loader**, so <c>include</c> reaches nothing.
     ///   Reusing a context is what Scriban's one critical advisory needed, fixed in 7.0.0.
-    /// - **The model is read-only**, with a writable scope on top where the template's own
-    ///   assignments land: it may make <c>{{ x = 5 }}</c>, and may not change what the form said.
+    /// - **One scope, the model**, its names read-only: a template may make <c>{{ x = 5 }}</c>, and
+    ///   may not change what the form said - see <see cref="RenderModel"/>.
     /// - **A text past Scriban's limit is an error**, 1,048,576 characters. By default Scriban cuts it
     ///   there without a word, and a block missing its end would reach TIA Portal; cut inside a
     ///   <c>capture</c>, the whole text came out empty. Measured on 7.5.0.
@@ -50,7 +50,6 @@ namespace BlockTemplate.Rendering
 
             context.PushCulture(CultureInfo.InvariantCulture);
             context.PushGlobal(model);
-            context.PushGlobal(new ScriptObject());   // where the template's own assignments land
 
             try
             {
