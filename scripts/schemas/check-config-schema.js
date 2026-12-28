@@ -5,8 +5,8 @@
 //   - every variant it CANNOT express is accepted - proving the documented limit rather
 //     than trusting the prose. Those are exactly what Core's validators exist for.
 //
-// This exists because the contract is now stated three times: the README table, Core's
-// validators, and the schema. Add a type to a closed set in CodingStyleValidator.cs and the
+// This exists because the contract is now stated three times: the tables of docs/index.html,
+// Core's validators, and the schema. Add a type to a closed set in CodingStyleValidator.cs and the
 // schema does not follow on its own - this is what turns that drift into a failing run.
 //
 // ajv is installed into .vnode\ at the repository root, which git ignores: this is a .NET
