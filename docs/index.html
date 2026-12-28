@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>45</td><td>2026-12-28</td><td>A template's manifest gains the type <code>enumeration</code>, a fixed choice, whose <code>values</code> are what it offers. A <code>list</code> starts with its <code>values</code>, no longer a <code>default</code>, and needs a <code>min</code> and a <code>max</code>. No application uses it yet.</td></tr>
               <tr><td>44</td><td>2026-12-28</td><td>The variables of a template's manifest are stricter: <code>boolean</code>, <code>integer</code> and <code>float</code> replace <code>bool</code> and <code>numeric</code>, a number needs a <code>min</code> and a <code>max</code>, and a <code>string</code> needs both or a <code>pattern</code>. One that its own rules leave no room to be empty has to be filled in before anything is generated. No application uses it yet.</td></tr>
               <tr><td>43</td><td>2026-12-28</td><td>The template engine reads each kind of variable in a type of its own: the file tree in <em>Architecture</em> shows them. Nothing changes in what a manifest may say.</td></tr>
               <tr><td>42</td><td>2026-12-28</td><td>A template's manifest has no <code>header</code> any more: a block's author, version or namespace is a variable like any other, which the template writes as <code>{{ author }}</code>. No application uses it yet.</td></tr>
@@ -1551,7 +1552,7 @@ From   E:\exports\adt                                        [...]
 │       ├── ManifestParser.cs         reads the JSON, checks the top, hands each section to its reader
 │       ├── FormatSection.cs          $schema and version, both required: a manifest in another format is not read
 │       ├── VariablesSection.cs       what every variable shares, then each kind by its own reader
-│       ├── ListVariable.cs · NumberVariable.cs · TextVariable.cs
+│       ├── ListVariable.cs · NumberVariable.cs · TextVariable.cs · EnumerationVariable.cs
 │       ├── TiaVersionsSection.cs · GeneratedTypesSection.cs
 │       └── NameRules.cs              a word the template writes bare, and a file name's part
 ├── Reading/                          BlockTemplate.Reading - a template on disk
@@ -4692,6 +4693,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>45</td><td>2026-12-28</td><td>El manifiesto de una plantilla admite el tipo <code>enumeration</code>, una elección fija cuyas opciones son sus <code>values</code>. Una <code>list</code> empieza con sus <code>values</code>, ya no con un <code>default</code>, y necesita <code>min</code> y <code>max</code>. Todavía no lo usa ninguna aplicación.</td></tr>
               <tr><td>44</td><td>2026-12-28</td><td>Las variables del manifiesto de una plantilla son más estrictas: <code>boolean</code>, <code>integer</code> y <code>float</code> sustituyen a <code>bool</code> y <code>numeric</code>, un número necesita <code>min</code> y <code>max</code>, y un <code>string</code>, los dos o un <code>pattern</code>. La que no puede quedar vacía según sus propias reglas hay que rellenarla antes de generar nada. Todavía no lo usa ninguna aplicación.</td></tr>
               <tr><td>43</td><td>2026-12-28</td><td>El motor de plantillas lee cada tipo de variable en una clase propia: el árbol de ficheros de <em>Arquitectura</em> las muestra. No cambia nada de lo que puede decir un manifiesto.</td></tr>
               <tr><td>42</td><td>2026-12-28</td><td>El manifiesto de una plantilla ya no tiene <code>header</code>: el autor, la versión o el namespace de un bloque son variables como las demás, y la plantilla las escribe así: <code>{{ author }}</code>. Todavía no lo usa ninguna aplicación.</td></tr>
@@ -6195,7 +6197,7 @@ From   E:\exports\adt                                        [...]
 │       ├── ManifestParser.cs         reads the JSON, checks the top, hands each section to its reader
 │       ├── FormatSection.cs          $schema and version, both required: a manifest in another format is not read
 │       ├── VariablesSection.cs       what every variable shares, then each kind by its own reader
-│       ├── ListVariable.cs · NumberVariable.cs · TextVariable.cs
+│       ├── ListVariable.cs · NumberVariable.cs · TextVariable.cs · EnumerationVariable.cs
 │       ├── TiaVersionsSection.cs · GeneratedTypesSection.cs
 │       └── NameRules.cs              a word the template writes bare, and a file name's part
 ├── Reading/                          BlockTemplate.Reading - a template on disk

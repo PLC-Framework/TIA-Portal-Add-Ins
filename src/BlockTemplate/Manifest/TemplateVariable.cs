@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace BlockTemplate.Manifest
 {
     /// <summary>
@@ -7,7 +9,8 @@ namespace BlockTemplate.Manifest
     /// </summary>
     public sealed class TemplateVariable
     {
-        internal TemplateVariable(string id, TemplateVariableType type, decimal? min, decimal? max, object @default, string pattern = null)
+        internal TemplateVariable(string id, TemplateVariableType type, decimal? min, decimal? max, object @default,
+                                  string pattern = null, IReadOnlyList<string> choices = null)
         {
             Id = id;
             Type = type;
@@ -15,6 +18,7 @@ namespace BlockTemplate.Manifest
             Max = max;
             Default = @default;
             Pattern = pattern;
+            Choices = choices;
         }
 
         /// <summary>The name the template uses for it: <c>{{ sensors }}</c>.</summary>
@@ -24,8 +28,7 @@ namespace BlockTemplate.Manifest
 
         /// <summary>
         /// The fewest entries of a list, the fewest characters of a string, or the smallest number.
-        /// Null when a list sets none, for a boolean, and for a string that has a
-        /// <see cref="Pattern"/>.
+        /// Null for a boolean, an enumeration, and a string that has a <see cref="Pattern"/>.
         /// </summary>
         public decimal? Min { get; }
 
@@ -38,10 +41,14 @@ namespace BlockTemplate.Manifest
         /// </summary>
         public string Pattern { get; }
 
+        /// <summary>What an enumeration offers, in the file's order. Null for every other type.</summary>
+        public IReadOnlyList<string> Choices { get; }
+
         /// <summary>
         /// What the field starts with: an <c>IReadOnlyList&lt;string&gt;</c> for a list, a
         /// <see cref="bool"/>, a <see cref="decimal"/> or a <see cref="string"/>. A file that sets
-        /// none gets an empty list, <c>false</c>, **null for a number**, or an empty string. An empty
+        /// none gets an empty list, <c>false</c>, **null for a number**, or an empty string; an
+        /// enumeration always starts at the first of its <see cref="Choices"/>. An empty
         /// one may be outside its own range: it says nothing yet, and is held to it when rendering.
         /// </summary>
         public object Default { get; }

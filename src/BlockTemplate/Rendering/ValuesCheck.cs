@@ -122,6 +122,11 @@ namespace BlockTemplate.Rendering
 
                     return variable.Type == TemplateVariableType.Integer ? Whole(number.Value) : WithDecimals(number.Value);
 
+                case TemplateVariableType.Enumeration:
+                    if (variable.Choices.Contains(value as string, StringComparer.Ordinal)) return value;
+                    problems.Add(new TemplateProblem(file, null, at + " must be one of its values: " + Listed(variable.Choices.Select(c => "'" + c + "'")) + "."));
+                    return null;
+
                 default:
                     if (!(value is string text))
                     {
