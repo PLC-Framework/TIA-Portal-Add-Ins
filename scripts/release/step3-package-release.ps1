@@ -17,7 +17,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $scripts = Split-Path $PSScriptRoot -Parent
-. (Join-Path $scripts "paths.ps1")
+. (Join-Path $scripts "installer\paths.ps1")
 
 $repo    = RepoRoot $PSScriptRoot
 $deploy  = Join-Path $repo ".deploy"
@@ -76,10 +76,8 @@ Copy-Item (Join-Path $deploy "addins") $staging -Recurse
 
 # ------------------------------------------------------------------------- the installer
 
-# The same scripts the maintainer runs, under the names a stranger expects. They are copied
-# rather than rewritten: a second implementation of the install would be the one nobody
-# tests. step2 names itself in its own messages, so it tells the reader to right-click
-# install.cmd once it is called that.
+# The same scripts the maintainer runs, under the same names. They are copied rather than
+# rewritten: a second implementation of the install would be the one nobody tests.
 #
 # The PowerShell goes one level down and only the two .cmd launchers stay in plain sight, so
 # what somebody sees on unpacking is what they should double-click. install.ps1 finds the
@@ -88,20 +86,20 @@ Copy-Item (Join-Path $deploy "addins") $staging -Recurse
 $inner = Join-Path $staging ".installer"
 New-Item -ItemType Directory -Force $inner | Out-Null
 
-Copy-Item (Join-Path $scripts "paths.ps1")            $inner
-Copy-Item (Join-Path $PSScriptRoot "uninstall.ps1")   $inner
-Copy-Item (Join-Path $scripts "deploy\step2-deploy-vm.ps1") (Join-Path $inner "install.ps1")
+$source = Join-Path $scripts "installer"
 
-Copy-Item (Join-Path $PSScriptRoot "uninstall.cmd")      $staging
-Copy-Item (Join-Path $scripts "deploy\step2-deploy-vm.cmd") (Join-Path $staging "install.cmd")
+Copy-Item (Join-Path $source "paths.ps1")     $inner
+Copy-Item (Join-Path $source "install.ps1")   $inner
+Copy-Item (Join-Path $source "uninstall.ps1") $inner
 
-# Each wrapper names its own .ps1 beside itself; in the archive that file moved, so both
-# have to be pointed into .installer\ - and install.cmd at the renamed one.
-foreach ($pair in @(@{ Cmd = "install.cmd"; Ps = "install.ps1"; Was = "step2-deploy-vm.ps1" },
-                    @{ Cmd = "uninstall.cmd"; Ps = "uninstall.ps1"; Was = "uninstall.ps1" })) {
+Copy-Item (Join-Path $source "install.cmd")   $staging
+Copy-Item (Join-Path $source "uninstall.cmd") $staging
 
-    $cmd = Join-Path $staging $pair.Cmd
-    (Get-Content $cmd -Raw).Replace('%~dp0' + $pair.Was, '%~dp0.installer\' + $pair.Ps) |
+# Each wrapper names its own .ps1 beside itself; in the archive that file is one level down, so
+# both have to be pointed into .installer\.
+foreach ($wrapper in @("install", "uninstall")) {
+    $cmd = Join-Path $staging "$wrapper.cmd"
+    (Get-Content $cmd -Raw).Replace("%~dp0$wrapper.ps1", "%~dp0.installer\$wrapper.ps1") |
         Set-Content $cmd -Encoding Ascii
 }
 
