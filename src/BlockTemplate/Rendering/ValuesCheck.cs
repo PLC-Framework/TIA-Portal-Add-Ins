@@ -123,8 +123,19 @@ namespace BlockTemplate.Rendering
                     return variable.Type == TemplateVariableType.Integer ? Whole(number.Value) : WithDecimals(number.Value);
 
                 default:
-                    if (value is string) return value;
-                    problems.Add(new TemplateProblem(file, null, at + " must be a text."));
+                    if (!(value is string text))
+                    {
+                        problems.Add(new TemplateProblem(file, null, at + " must be a text."));
+                        return null;
+                    }
+
+                    string wrong = variable.Pattern != null ? TextPattern.Mismatch(variable.Pattern, text)
+                        : RangeText.Outside(text.Length, variable.Min, variable.Max)
+                            ? "holds " + text.Length + " characters, outside its own " + RangeText.Of(variable.Min, variable.Max) + "."
+                            : null;
+
+                    if (wrong == null) return text;
+                    problems.Add(new TemplateProblem(file, null, at + " " + wrong));
                     return null;
             }
         }

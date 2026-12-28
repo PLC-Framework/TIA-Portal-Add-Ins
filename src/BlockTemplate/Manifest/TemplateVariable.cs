@@ -7,13 +7,14 @@ namespace BlockTemplate.Manifest
     /// </summary>
     public sealed class TemplateVariable
     {
-        internal TemplateVariable(string id, TemplateVariableType type, decimal? min, decimal? max, object @default)
+        internal TemplateVariable(string id, TemplateVariableType type, decimal? min, decimal? max, object @default, string pattern = null)
         {
             Id = id;
             Type = type;
             Min = min;
             Max = max;
             Default = @default;
+            Pattern = pattern;
         }
 
         /// <summary>The name the template uses for it: <c>{{ sensors }}</c>.</summary>
@@ -22,13 +23,20 @@ namespace BlockTemplate.Manifest
         public TemplateVariableType Type { get; }
 
         /// <summary>
-        /// The fewest entries of a list, or the smallest number. Null when the file sets none;
-        /// a bool and a string never have one.
+        /// The fewest entries of a list, the fewest characters of a string, or the smallest number.
+        /// Null when a list sets none, for a boolean, and for a string that has a
+        /// <see cref="Pattern"/>.
         /// </summary>
         public decimal? Min { get; }
 
-        /// <summary>The most entries of a list, or the largest number. Null when the file sets none.</summary>
+        /// <summary>The most entries, the most characters, or the largest number. Null as <see cref="Min"/> is.</summary>
         public decimal? Max { get; }
+
+        /// <summary>
+        /// The regular expression a whole string has to match, instead of a <see cref="Min"/> and a
+        /// <see cref="Max"/>. Null for a string that has those, and for every other type.
+        /// </summary>
+        public string Pattern { get; }
 
         /// <summary>
         /// What the field starts with: an <c>IReadOnlyList&lt;string&gt;</c> for a list, a

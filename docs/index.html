@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>44</td><td>2026-12-28</td><td>The variables of a template's manifest are stricter: <code>boolean</code>, <code>integer</code> and <code>float</code> replace <code>bool</code> and <code>numeric</code>, a number needs a <code>min</code> and a <code>max</code>, and a <code>string</code> needs both or a <code>pattern</code>. One that its own rules leave no room to be empty has to be filled in before anything is generated. No application uses it yet.</td></tr>
               <tr><td>43</td><td>2026-12-28</td><td>The template engine reads each kind of variable in a type of its own: the file tree in <em>Architecture</em> shows them. Nothing changes in what a manifest may say.</td></tr>
               <tr><td>42</td><td>2026-12-28</td><td>A template's manifest has no <code>header</code> any more: a block's author, version or namespace is a variable like any other, which the template writes as <code>{{ author }}</code>. No application uses it yet.</td></tr>
               <tr><td>41</td><td>2026-12-28</td><td>A template's manifest says what it is written against: <code>$schema</code> and <code>version</code> are required, and its entries are named by <code>name</code>. The template engine also accepts TIA Portal <code>21.1</code>. No application uses it yet.</td></tr>
@@ -1541,6 +1542,7 @@ From   E:\exports\adt                                        [...]
 │   ├── TiaVersion.cs · TiaVersionVariable.cs · GeneratedType.cs
 │   ├── TemplateNames.cs              types, uid, name and Scriban's own words, each spelled once
 │   ├── RangeText.cs                  how a range is worded, for the manifest and for a form's values alike
+│   ├── TextPattern.cs                a text held to its pattern, whole and within half a second, worded the same way
 │   ├── Json/                         BlockTemplate.Manifest.Json - the JSON reader, knowing nothing of what a manifest means
 │   │   ├── ManifestJson.cs           Json.NET set up: decimals, no dates, no duplicate keys, undefined said
 │   │   ├── ExactNumbers.cs           the literal held against the decimal: no octal, no hex, no rounding
@@ -4690,6 +4692,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>44</td><td>2026-12-28</td><td>Las variables del manifiesto de una plantilla son más estrictas: <code>boolean</code>, <code>integer</code> y <code>float</code> sustituyen a <code>bool</code> y <code>numeric</code>, un número necesita <code>min</code> y <code>max</code>, y un <code>string</code>, los dos o un <code>pattern</code>. La que no puede quedar vacía según sus propias reglas hay que rellenarla antes de generar nada. Todavía no lo usa ninguna aplicación.</td></tr>
               <tr><td>43</td><td>2026-12-28</td><td>El motor de plantillas lee cada tipo de variable en una clase propia: el árbol de ficheros de <em>Arquitectura</em> las muestra. No cambia nada de lo que puede decir un manifiesto.</td></tr>
               <tr><td>42</td><td>2026-12-28</td><td>El manifiesto de una plantilla ya no tiene <code>header</code>: el autor, la versión o el namespace de un bloque son variables como las demás, y la plantilla las escribe así: <code>{{ author }}</code>. Todavía no lo usa ninguna aplicación.</td></tr>
               <tr><td>41</td><td>2026-12-28</td><td>El manifiesto de una plantilla dice con qué formato está escrito: <code>$schema</code> y <code>version</code> son obligatorios, y sus entradas se nombran con <code>name</code>. El motor de plantillas admite además TIA Portal <code>21.1</code>. Todavía no lo usa ninguna aplicación.</td></tr>
@@ -6183,6 +6186,7 @@ From   E:\exports\adt                                        [...]
 │   ├── TiaVersion.cs · TiaVersionVariable.cs · GeneratedType.cs
 │   ├── TemplateNames.cs              types, uid, name and Scriban's own words, each spelled once
 │   ├── RangeText.cs                  how a range is worded, for the manifest and for a form's values alike
+│   ├── TextPattern.cs                a text held to its pattern, whole and within half a second, worded the same way
 │   ├── Json/                         BlockTemplate.Manifest.Json - the JSON reader, knowing nothing of what a manifest means
 │   │   ├── ManifestJson.cs           Json.NET set up: decimals, no dates, no duplicate keys, undefined said
 │   │   ├── ExactNumbers.cs           the literal held against the decimal: no octal, no hex, no rounding

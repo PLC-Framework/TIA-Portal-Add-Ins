@@ -10,8 +10,9 @@ namespace BlockTemplate.Manifest.Parsing
     /// <summary>
     /// The manifest's <c>variables</c>: typed - a list of strings, a boolean, an integer, a float
     /// or a string - with a default that must fit its own <c>min</c> and <c>max</c>, unless it is
-    /// empty: that one is held to them when rendering. A list's bounds count entries; a number's are
-    /// values, and required; a boolean or a string has neither.
+    /// empty: that one is held to them when rendering. A list's bounds count entries, a string's
+    /// characters, and a number's are values; a string may have a <c>pattern</c> instead, and a
+    /// boolean has neither.
     ///
     /// **What every kind shares is read here** - the name, the type and the bounds - and the rest by
     /// a type of its own: <see cref="ListVariable"/>, <see cref="NumberVariable"/> and
@@ -21,7 +22,7 @@ namespace BlockTemplate.Manifest.Parsing
     {
         public const string Key = "variables";
 
-        private static readonly string[] Keys = { "name", "type", "min", "max", "default" };
+        private static readonly string[] Keys = { "name", "type", "min", "max", "pattern", "default" };
 
         /// <param name="names">
         /// Every id a variable took, whatever else was wrong with it - so a TIA value named alike is
@@ -93,15 +94,20 @@ namespace BlockTemplate.Manifest.Parsing
 
         private static TemplateVariable Variable(JsonProblems problems, JObject entry, string at, string id, TemplateVariableType type)
         {
-            switch (type)
-            {
-                case TemplateVariableType.Boolean:
-                    Unbounded(problems, entry, at, type);
-                    return Boolean(problems, entry, at, id);
+            bool patterned = !ManifestJson.Absent(entry["pattern"]);
+            if (patterned && type != TemplateVariableType.String)
+                problems.Add(entry["pattern"], at + ".pattern means nothing for type " + Spelling(type) + ": only a string has one.");
 
-                case TemplateVariableType.String:
-                    Unbounded(problems, entry, at, type);
-                    return TextVariable.Read(problems, entry, at, id);
+            if (type == TemplateVariableType.Boolean)
+            {
+                Unbounded(problems, entry, at, "a boolean: it is true or false.");
+                return Boolean(problems, entry, at, id);
+            }
+
+            if (type == TemplateVariableType.String && patterned)
+            {
+                Unbounded(problems, entry, at, "a string with a pattern: it has one or the other.");
+                return TextVariable.ReadPatterned(problems, entry, at, id);
             }
 
             decimal? min = Bound(problems, entry, "min", at, type);
@@ -113,9 +119,12 @@ namespace BlockTemplate.Manifest.Parsing
             if (!ranged)
                 problems.Add(entry["max"], at + ".max is " + RangeText.Show(max.Value) + ", below its min of " + RangeText.Show(min.Value) + ".");
 
-            return type == TemplateVariableType.List
-                ? ListVariable.Read(problems, entry, at, id, min, max, ranged)
-                : NumberVariable.Read(problems, entry, at, id, type, min, max, ranged);
+            switch (type)
+            {
+                case TemplateVariableType.List: return ListVariable.Read(problems, entry, at, id, min, max, ranged);
+                case TemplateVariableType.String: return TextVariable.Read(problems, entry, at, id, min, max, ranged);
+                default: return NumberVariable.Read(problems, entry, at, id, type, min, max, ranged);
+            }
         }
 
         private static TemplateVariable Boolean(JsonProblems problems, JObject entry, string at, string id)
@@ -129,42 +138,45 @@ namespace BlockTemplate.Manifest.Parsing
             return null;
         }
 
-        /// <summary>Says a <c>min</c> or a <c>max</c> given to a kind that has none.</summary>
-        private static void Unbounded(JsonProblems problems, JObject entry, string at, TemplateVariableType type)
+        /// <summary>Says a <c>min</c> or a <c>max</c> given to what has none, and why.</summary>
+        private static void Unbounded(JsonProblems problems, JObject entry, string at, string why)
         {
             foreach (string bound in new[] { "min", "max" })
                 if (!ManifestJson.Absent(entry[bound]))
-                    problems.Add(entry[bound], at + "." + bound + " means nothing for a " + type.ToString().ToLowerInvariant() +
-                                               ": only a list and a number have one.");
+                    problems.Add(entry[bound], at + "." + bound + " means nothing for " + why);
         }
 
         /// <summary>
-        /// A list's bound is a whole count, never negative, and may be left out; a number's is a
-        /// number of its own kind, and may not. Null when it is absent or is not one - said, unless a
-        /// list leaves it out.
+        /// A number's bound is a number of its own kind; a list's and a string's are a whole count,
+        /// never negative. Only a list may leave one out. Null when it is absent or is not one - said,
+        /// unless a list leaves it out.
         /// </summary>
         private static decimal? Bound(JsonProblems problems, JObject entry, string key, string at, TemplateVariableType type)
         {
             JToken token = entry[key];
-            bool count = type == TemplateVariableType.List;
+            bool list = type == TemplateVariableType.List;
+            bool text = type == TemplateVariableType.String;
 
             if (ManifestJson.Absent(token))
             {
-                if (!count) problems.Add(entry, at + " has no " + key + ": a number has both a min and a max.");
+                if (!list)
+                    problems.Add(entry, at + " has no " + key + ": a " + (text ? "string has both a min and a max, or a pattern." : "number has both a min and a max."));
                 return null;
             }
 
-            if (!count) return NumberVariable.Number(problems, token, at + "." + key, type);
+            if (!list && !text) return NumberVariable.Number(problems, token, at + "." + key, type);
 
             if (token.Type == JTokenType.Integer)
             {
-                decimal? entries = ExactNumbers.Read(problems, token, at + "." + key);
-                if (entries == null) return null;
-                if (entries.Value >= 0) return entries;
+                decimal? count = ExactNumbers.Read(problems, token, at + "." + key);
+                if (count == null) return null;
+                if (count.Value >= 0) return count;
             }
 
-            problems.Add(token, at + "." + key + " must be a whole number of entries, 0 or more.");
+            problems.Add(token, at + "." + key + " must be a whole number of " + (list ? "entries" : "characters") + ", 0 or more.");
             return null;
         }
+
+        private static string Spelling(TemplateVariableType type) => type.ToString().ToLowerInvariant();
     }
 }
