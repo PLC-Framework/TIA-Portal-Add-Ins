@@ -5,20 +5,39 @@ using Newtonsoft.Json.Linq;
 namespace BlockTemplate.Manifest.Parsing
 {
     /// <summary>
-    /// A <c>numeric</c> variable: a number inside its <c>min</c> and <c>max</c>, every digit kept as
-    /// the file writes it. With no default it starts at its <c>min</c>, or at zero.
+    /// An <c>integer</c> or a <c>float</c> variable: a number inside its <c>min</c> and <c>max</c>,
+    /// both required, every digit kept as the file writes it. With no default it starts at its
+    /// <c>min</c>.
     /// </summary>
     internal static class NumberVariable
     {
+        /// <summary>
+        /// A number of the variable's kind, or null with the problem said. An integer is its
+        /// digits alone, neither <c>5.0</c> nor <c>1e1</c>; a float may be written without decimals.
+        /// </summary>
+        public static decimal? Number(JsonProblems problems, JToken token, string at, TemplateVariableType type)
+        {
+            if (type == TemplateVariableType.Integer && token.Type == JTokenType.Float)
+            {
+                problems.Add(token, at + " must be a whole number, written with no decimals and no exponent.");
+                return null;
+            }
+
+            return ExactNumbers.Read(problems, token, at);
+        }
+
+        /// <param name="min">Null when it is missing or did not read, said already.</param>
+        /// <param name="max">Null when it is missing or did not read, said already.</param>
         /// <param name="ranged">
         /// Whether the bounds make a range. When they do not, that is said already, and the default
         /// is still checked for being a number.
         /// </param>
         /// <returns>The variable, or null with its problem said.</returns>
-        public static TemplateVariable Read(JsonProblems problems, JObject entry, string at, string id, decimal? min, decimal? max, bool ranged)
+        public static TemplateVariable Read(JsonProblems problems, JObject entry, string at, string id, TemplateVariableType type,
+                                            decimal? min, decimal? max, bool ranged)
         {
             JToken token = entry["default"];
-            decimal? value = ManifestJson.Absent(token) ? min ?? 0m : ExactNumbers.Read(problems, token, at + ".default");
+            decimal? value = ManifestJson.Absent(token) ? min : Number(problems, token, at + ".default", type);
 
             if (value == null || !ranged) return null;
 
@@ -29,7 +48,7 @@ namespace BlockTemplate.Manifest.Parsing
                 return null;
             }
 
-            return new TemplateVariable(id, TemplateVariableType.Numeric, min, max, value.Value);
+            return new TemplateVariable(id, type, min, max, value.Value);
         }
     }
 }

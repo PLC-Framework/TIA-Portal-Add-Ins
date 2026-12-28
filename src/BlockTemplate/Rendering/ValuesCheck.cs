@@ -93,16 +93,23 @@ namespace BlockTemplate.Rendering
 
                     return entries;
 
-                case TemplateVariableType.Bool:
+                case TemplateVariableType.Boolean:
                     if (value is bool) return value;
                     problems.Add(new TemplateProblem(file, null, at + " must be true or false."));
                     return null;
 
-                case TemplateVariableType.Numeric:
+                case TemplateVariableType.Integer:
+                case TemplateVariableType.Float:
                     decimal? number = Number(value);
                     if (number == null)
                     {
                         problems.Add(new TemplateProblem(file, null, at + " must be a number."));
+                        return null;
+                    }
+
+                    if (variable.Type == TemplateVariableType.Integer && number.Value != decimal.Truncate(number.Value))
+                    {
+                        problems.Add(new TemplateProblem(file, null, at + " is " + RangeText.Show(number.Value) + ", and must be a whole number."));
                         return null;
                     }
 
@@ -113,7 +120,7 @@ namespace BlockTemplate.Rendering
                         return null;
                     }
 
-                    return number.Value;
+                    return variable.Type == TemplateVariableType.Integer ? Whole(number.Value) : WithDecimals(number.Value);
 
                 default:
                     if (value is string) return value;
@@ -121,6 +128,19 @@ namespace BlockTemplate.Rendering
                     return null;
             }
         }
+
+        /// <summary>
+        /// An integer as Scriban counts with one: over a decimal, <c>{{ for i in 1..count }}</c> is an
+        /// error. One past <see cref="long"/> stays a decimal with no decimals. Measured on 7.5.0.
+        /// </summary>
+        private static object Whole(decimal value) =>
+            value >= long.MinValue && value <= long.MaxValue ? (object)(long)value : decimal.Truncate(value);
+
+        /// <summary>
+        /// A float with at least one decimal, so that 5 is written <c>5.0</c>; one that has them keeps
+        /// them as they are. Only a number of 28 digits or more has no room left for one.
+        /// </summary>
+        private static decimal WithDecimals(decimal value) => value + 0.0m;
 
         /// <summary>
         /// A decimal, or a whole number made one. Never a <see cref="double"/>: the manifest keeps
