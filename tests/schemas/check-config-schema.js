@@ -24,20 +24,7 @@ const fs = require("fs");
 const path = require("path");
 const Ajv = require("ajv");
 
-// Found by the solution file rather than by counting folders up from here, so that moving this
-// test does not break it: it has already moved twice.
-function repoRoot(from) {
-    let dir = from;
-
-    for (;;) {
-        if (fs.existsSync(path.join(dir, "TIA-Portal-Add-Ins.slnx"))) return dir;
-
-        const parent = path.dirname(dir);
-        if (parent === dir) throw new Error("TIA-Portal-Add-Ins.slnx not found above " + from);
-
-        dir = parent;
-    }
-}
+const repoRoot = require("./repo-root");
 
 const repo = repoRoot(__dirname);
 const schema = JSON.parse(fs.readFileSync(

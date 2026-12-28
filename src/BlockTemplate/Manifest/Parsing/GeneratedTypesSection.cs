@@ -10,22 +10,27 @@ namespace BlockTemplate.Manifest.Parsing
 {
     /// <summary>
     /// The manifest's <c>generatedTypes</c>: the PLC data types made with the object, each from a
-    /// sub-template of its own and named <c>prefix + header.name + suffix</c>.
+    /// sub-template of its own and named <c>prefix + name + suffix</c>, after the variable
+    /// <c>name</c>.
     /// </summary>
     internal static class GeneratedTypesSection
     {
         public const string Key = "generatedTypes";
 
-        private static readonly string[] Keys = { "id", "prefix", "suffix" };
+        private static readonly string[] Keys = { "name", "prefix", "suffix" };
 
+        /// <param name="variables">
+        /// The variables as the file has them, <c>name</c> to be among them: one that did not read
+        /// has its own problem said already, and is not missing.
+        /// </param>
         /// <param name="whole">
         /// Every entry gave an id. Only then can a sub-template no entry describes be called a stray:
         /// otherwise it may be the one a broken entry meant.
         /// </param>
-        public static List<GeneratedType> Read(JsonProblems problems, JToken token, IReadOnlyList<string> header, out bool whole)
+        public static List<GeneratedType> Read(JsonProblems problems, JToken token, JToken variables, out bool whole)
         {
             List<GeneratedType> types = new List<GeneratedType>();
-            JArray array = problems.List(token, Key, "a list of { \"id\": ..., \"prefix\": ..., \"suffix\": ... }");
+            JArray array = problems.List(token, Key, "a list of { \"name\": ..., \"prefix\": ..., \"suffix\": ... }");
             whole = array != null || ManifestJson.Absent(token);
             if (array == null) return types;
 
@@ -44,7 +49,7 @@ namespace BlockTemplate.Manifest.Parsing
 
                 problems.Keys(entry, Keys, at);
 
-                string id = NameRules.FilePart(problems, entry, "id", at);
+                string id = NameRules.FilePart(problems, entry, "name", at);
 
                 // An id given twice is still an id that read: both entries name the same file, so no
                 // other file can be the one either meant, and a stray beside them is still said.
@@ -52,14 +57,14 @@ namespace BlockTemplate.Manifest.Parsing
                 if (id == null) whole = false;
                 else if (!seen.Add(id))
                 {
-                    problems.Add(entry["id"], at + ".id '" + id + "' names another type already.");
+                    problems.Add(entry["name"], at + ".name '" + id + "' names another type already.");
                     id = null;
                 }
 
                 string prefix = Text(problems, entry, "prefix", at);
                 string suffix = Text(problems, entry, "suffix", at);
 
-                // Two types named alike for every header.name could never both be generated: the
+                // Two types named alike for every name could never both be generated: the
                 // second would meet the first in the project. Whatever the case, the conservative
                 // reading of a name. Codex's ninth review of stage 1.1 found two passing.
                 if (prefix != null && suffix != null)
@@ -78,13 +83,36 @@ namespace BlockTemplate.Manifest.Parsing
                 if (id != null) types.Add(new GeneratedType(id, prefix ?? string.Empty, suffix ?? string.Empty));
             }
 
-            // A type's name is prefix + header.name + suffix, so with no name in the header there is
-            // nothing to build it from.
-            if (array.Count > 0 && !header.Contains(TemplateNames.NameField, StringComparer.Ordinal))
-                problems.Add(token, Key + " are named prefix + header." + TemplateNames.NameField + " + suffix, and the header has no \"" +
-                                    TemplateNames.NameField + "\".");
+            if (array.Count > 0) Named(problems, token, variables);
 
             return types;
+        }
+
+        /// <summary>
+        /// A type's name is <c>prefix + name + suffix</c>, so without a text variable <c>name</c>
+        /// there is nothing to build it from. Spelled exactly so, as the template would read it.
+        /// </summary>
+        private static void Named(JsonProblems problems, JToken token, JToken variables)
+        {
+            const string rule = Key + " are named prefix + " + TemplateNames.NameVariable + " + suffix, and ";
+            JObject name = (variables as JArray)?.OfType<JObject>().FirstOrDefault(IsName);
+
+            if (name == null)
+            {
+                problems.Add(token, rule + "no variable is called '" + TemplateNames.NameVariable + "'.");
+                return;
+            }
+
+            // A type that spells none is said where it is written.
+            TemplateVariableType? type = VariablesSection.Spelled(name["type"]);
+            if (type.HasValue && type != TemplateVariableType.String)
+                problems.Add(token, rule + "the variable '" + TemplateNames.NameVariable + "' is not a string.");
+        }
+
+        private static bool IsName(JObject variable)
+        {
+            JToken name = variable["name"];
+            return name?.Type == JTokenType.String && (string)name == TemplateNames.NameVariable;
         }
 
         /// <summary>An optional string, empty when absent - or null, with the problem said, when it is not one.</summary>

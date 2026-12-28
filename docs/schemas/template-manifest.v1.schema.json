@@ -1,0 +1,338 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://plc-framework.github.io/TIA-Portal-Add-Ins/schemas/template-manifest.v1.schema.json",
+  "title": "PLC-Framework template manifest",
+  "description": "What the .json of a block template may say, checked while it is typed. The template engine has the last word: it also checks what JSON Schema cannot express - names used twice, a min above its max, a default outside its own limits, a pattern that is no regular expression.",
+
+  "allowComments": true,
+  "allowTrailingCommas": true,
+
+  "type": "object",
+  "required": [
+    "$schema",
+    "version"
+  ],
+  "additionalProperties": false,
+
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "Where this schema is. The editor reads it to check the file; the template engine never opens it."
+    },
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "description": "The format the manifest follows. Not the template's own edition, which is in its file name."
+    },
+    "tiaVersions": {
+      "type": ["array", "null"],
+      "items": {
+        "$ref": "#/definitions/tiaVersion"
+      },
+      "description": "What differs between TIA Portal versions, which the operator never sees. Every version sets the same names."
+    },
+    "variables": {
+      "type": ["array", "null"],
+      "items": {
+        "$ref": "#/definitions/variable"
+      },
+      "description": "What the operator fills in, in the order the form asks for it."
+    },
+    "generatedTypes": {
+      "type": ["array", "null"],
+      "items": {
+        "$ref": "#/definitions/generatedType"
+      },
+      "description": "The PLC data types made with the block, each from a file of its own. Each is named prefix + name + suffix, so they need a string variable called name."
+    }
+  },
+
+  "if": {
+    "required": ["generatedTypes"],
+    "properties": {
+      "generatedTypes": {
+        "type": "array",
+        "minItems": 1
+      }
+    }
+  },
+  "then": {
+    "required": ["variables"],
+    "properties": {
+      "variables": {
+        "type": "array",
+        "contains": {
+          "type": "object",
+          "required": ["name", "type"],
+          "properties": {
+            "name": { "const": "name" },
+            "type": { "const": "string" }
+          }
+        }
+      }
+    }
+  },
+
+  "definitions": {
+    "word": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "not": {
+        "anyOf": [
+          {
+            "pattern": "^([Tt][Yy][Pp][Ee][Ss]|[Uu][Ii][Dd])$"
+          },
+          {
+            "enum": [
+              "if", "else", "end", "for", "case", "when", "while", "break", "continue", "func", "import", "readonly",
+              "with", "capture", "ret", "wrap", "do", "tablerow", "this", "true", "false", "null",
+              "array", "blank", "date", "empty", "html", "include", "include_join", "math", "object", "regex", "string", "timespan"
+            ]
+          }
+        ]
+      },
+      "errorMessage": "Not a name a template can write: a letter or _ first, then letters, digits and _, and neither types, uid nor a word of Scriban's own.",
+      "description": "How the template writes it: {{ name }}. A letter or _ first, then letters, digits and _. Not types or uid, which the template uses itself, nor a word of Scriban's own, such as if, for or string."
+    },
+
+    "tiaVersion": {
+      "type": "object",
+      "required": ["version"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*(\\.[1-9][0-9]*)?$",
+          "errorMessage": "A TIA Portal version in quotes, such as \"20\" or \"21.1\", with no leading zero and no \".0\".",
+          "description": "The TIA Portal version in quotes: \"20\", \"21\" or \"21.1\". No leading zero and no \".0\"."
+        },
+        "variables": {
+          "type": ["array", "null"],
+          "items": {
+            "$ref": "#/definitions/tiaValue"
+          },
+          "description": "The values the template reads when it is generated for this version."
+        }
+      }
+    },
+
+    "tiaValue": {
+      "type": "object",
+      "required": ["name", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/word"
+        },
+        "value": {
+          "type": ["string", "number", "boolean"],
+          "description": "A text, a number, or true or false."
+        }
+      }
+    },
+
+    "generatedType": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[^\\s\\u0000-\\u001f\"<>|:*?\\\\/.]([^\\u0000-\\u001f\"<>|:*?\\\\/.]*[^\\s\\u0000-\\u001f\"<>|:*?\\\\/.])?$",
+          "errorMessage": "Cannot be part of a file name: no dot, no space at either end, and nothing Windows refuses in one.",
+          "description": "The part of the type's file name that says which one it is. No dot, no space at either end, and nothing Windows refuses in a file name."
+        },
+        "prefix": {
+          "type": ["string", "null"],
+          "description": "What the type's name has before the block's."
+        },
+        "suffix": {
+          "type": ["string", "null"],
+          "description": "What the type's name has after the block's."
+        }
+      }
+    },
+
+    "variable": {
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/word"
+        },
+        "type": {
+          "enum": ["list", "boolean", "integer", "float", "string", "enumeration"],
+          "description": "What the variable holds. It decides which other keys it has."
+        }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "list" } } },
+          "then": { "$ref": "#/definitions/list" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "boolean" } } },
+          "then": { "$ref": "#/definitions/boolean" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "integer" } } },
+          "then": { "$ref": "#/definitions/integer" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "float" } } },
+          "then": { "$ref": "#/definitions/float" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "string" } } },
+          "then": { "$ref": "#/definitions/string" }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "enumeration" } } },
+          "then": { "$ref": "#/definitions/enumeration" }
+        }
+      ]
+    },
+
+    "list": {
+      "required": ["min", "max"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {},
+        "type": {},
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The fewest entries the list may have."
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The most entries the list may have."
+        },
+        "values": {
+          "type": ["array", "null"],
+          "items": { "type": "string" },
+          "description": "The texts it starts with, between min and max of them. With none it starts empty, and the operator fills it in."
+        }
+      }
+    },
+
+    "boolean": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {},
+        "type": {},
+        "default": {
+          "type": ["boolean", "null"],
+          "description": "What it starts with: true or false. Left out, false."
+        }
+      }
+    },
+
+    "integer": {
+      "required": ["min", "max"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {},
+        "type": {},
+        "min": {
+          "type": "integer",
+          "description": "The lowest value allowed, written with no decimals and no exponent."
+        },
+        "max": {
+          "type": "integer",
+          "description": "The highest value allowed, written with no decimals and no exponent."
+        },
+        "default": {
+          "type": ["integer", "null"],
+          "description": "What it starts with, between min and max. Left out, it starts empty and the operator fills it in."
+        }
+      }
+    },
+
+    "float": {
+      "required": ["min", "max"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {},
+        "type": {},
+        "min": {
+          "type": "number",
+          "description": "The lowest value allowed."
+        },
+        "max": {
+          "type": "number",
+          "description": "The highest value allowed."
+        },
+        "default": {
+          "type": ["number", "null"],
+          "description": "What it starts with, between min and max. Left out, it starts empty and the operator fills it in. The template always writes it with decimals: 5 as 5.0."
+        }
+      }
+    },
+
+    "string": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {},
+        "type": {},
+        "min": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "The fewest characters it may have. With 0 it may be left empty. Not beside a pattern."
+        },
+        "max": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "The most characters it may have. Not beside a pattern."
+        },
+        "pattern": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "A .NET regular expression the whole text has to match, instead of a min and a max."
+        },
+        "default": {
+          "type": ["string", "null"],
+          "description": "The text it starts with, which meets the limits or the pattern. Left out or \"\", it starts empty."
+        }
+      },
+      "if": {
+        "required": ["pattern"],
+        "properties": {
+          "pattern": { "not": { "type": "null" } }
+        }
+      },
+      "then": {
+        "properties": {
+          "min": { "type": "null", "errorMessage": "A string has a min and a max, or a pattern: not both." },
+          "max": { "type": "null", "errorMessage": "A string has a min and a max, or a pattern: not both." }
+        }
+      },
+      "else": {
+        "required": ["min", "max"],
+        "properties": {
+          "min": { "type": "integer" },
+          "max": { "type": "integer" }
+        }
+      }
+    },
+
+    "enumeration": {
+      "required": ["values"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {},
+        "type": {},
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string" },
+          "description": "What there is to choose from, none twice. The first is the one it starts with."
+        }
+      }
+    }
+  }
+}

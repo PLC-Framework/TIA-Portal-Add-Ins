@@ -75,6 +75,12 @@ foreach ($name in $satellites) {
     Write-Host ("   {0,-46} {1}" -f $exe.Name, $exe.LastWriteTime.ToString("HH:mm:ss"))
 }
 
+# Under bin\, so that they are installed, packaged and removed with the applications: every PC
+# then has them at one address, which a template's $schema can name.
+Write-Host "`nJSON schemas -> .deploy\bin\schemas\" -ForegroundColor Cyan
+Copy-Tree (Join-Path $repo "docs\schemas") (Join-Path $binaries "schemas")
+Get-ChildItem (Join-Path $binaries "schemas") -File | ForEach-Object { Write-Host "   $($_.Name)" }
+
 Write-Host "`npackages -> .deploy\addins\" -ForegroundColor Cyan
 foreach ($v in $versions) {
     $package = Join-Path $repo "src\$($v.Project)\bin\Debug\net48\$($v.Package)"

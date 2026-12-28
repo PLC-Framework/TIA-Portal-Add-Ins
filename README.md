@@ -50,7 +50,7 @@ One page, in English and Spanish, at **[plc-framework.github.io/TIA-Portal-Add-I
 5. [Architecture](docs/index.html#architecture) — the layering, the naming convention, where everything installs
 6. [Openness notes](docs/index.html#openness-notes) — the Add-In API as the assemblies declare it, V20/V21 differences, the Publisher, partial trust
 7. [Development](docs/index.html#development) — building, testing, and how releases are cut
-8. [Reference](docs/index.html#reference) — the [S7-1x00 Webserver API](docs/index.html#s7-1x00-webserver-api) measured against two real CPUs, [S7 export files](docs/index.html#s7-exports), and the Openness object model of [V20](docs/index.html#tia-portal-v20-openness-object-model) and [V21](docs/index.html#tia-portal-v21-openness-object-model)
+8. [Reference](docs/index.html#reference) — the [S7-1x00 Webserver API](docs/index.html#s7-1x00-webserver-api) measured against two real CPUs, [S7 export files](docs/index.html#s7-exports), [template manifests](docs/index.html#template-manifest), and the Openness object model of [V20](docs/index.html#tia-portal-v20-openness-object-model) and [V21](docs/index.html#tia-portal-v21-openness-object-model)
 
 ## How this was built
 

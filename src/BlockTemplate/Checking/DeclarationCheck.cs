@@ -16,7 +16,7 @@ namespace BlockTemplate.Checking
     ///   import's overwrite question to ask about - the one check that stands between a template and
     ///   an object the project already has.
     /// - **A generated type is one data type, under the name the block calls it by**:
-    ///   <c>prefix + header.name + suffix</c>, spelled as the manifest spells it. A sub-template
+    ///   <c>prefix + name + suffix</c>, spelled as the manifest spells it. A sub-template
     ///   declaring another name makes a type nothing calls, and the block a call to a type that will
     ///   never exist - which TIA would report against the block, far from the cause. Writing the name
     ///   as <c>{{ types.&lt;id&gt; }}</c> is what keeps the two together.

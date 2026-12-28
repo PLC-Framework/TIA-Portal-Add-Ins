@@ -32,8 +32,8 @@ namespace BlockTemplate.Checking
         public GeneratedType Type { get; }
 
         /// <summary>
-        /// The name it was rendered under: <c>header.name</c> for the template's own object, the
-        /// generated type's full name for a type. Null when the header has no <c>name</c>.
+        /// The name it was rendered under: the variable <c>name</c> for the template's own object,
+        /// the generated type's full name for a type. Null when the template has no such text.
         /// </summary>
         public string Name { get; }
 

@@ -14,8 +14,7 @@ namespace BlockTemplate.Rendering
     /// file it makes - or into every problem, never both. Pure: nothing is read from disk and nothing
     /// is written.
     ///
-    /// **What the template sees** (stage 1.2, 2026-10-01): <c>header.&lt;field&gt;</c>, or
-    /// <c>header["another-value"]</c> for a field that is not a word; every variable bare,
+    /// **What the template sees** (stage 1.2, 2026-10-01): every variable bare,
     /// <c>{{ sensors }}</c>; the chosen TIA version's values bare too, <c>{{ FlgNet }}</c>;
     /// <c>types.&lt;id&gt;</c>, each generated type's full name, so the name is written once, in the
     /// manifest; and <c>uid("key")</c> and <c>uid()</c>.
