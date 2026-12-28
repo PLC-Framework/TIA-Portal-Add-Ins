@@ -11,7 +11,7 @@ namespace BlockTemplate.Manifest
             Variables = variables;
         }
 
-        /// <summary>The TIA Portal major version, as digits with no leading zero: <c>20</c>, <c>21</c>.</summary>
+        /// <summary>The TIA Portal version as TIA names it: <c>20</c>, <c>21</c>, <c>21.1</c>.</summary>
         public string Version { get; }
 
         public IReadOnlyList<TiaVersionVariable> Variables { get; }

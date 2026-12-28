@@ -21,7 +21,7 @@ namespace BlockTemplate.Rendering
             TiaVersion = tiaVersion;
         }
 
-        /// <summary>The TIA Portal major version rendered for, <c>"20"</c> or <c>"21"</c>: which of <c>tiaVersions</c> applies.</summary>
+        /// <summary>The TIA Portal version rendered for, <c>"20"</c> or <c>"21.1"</c>: which of <c>tiaVersions</c> applies.</summary>
         public string TiaVersion { get; }
 
         /// <summary>The header's fields, each a text; absent and null are both empty.</summary>

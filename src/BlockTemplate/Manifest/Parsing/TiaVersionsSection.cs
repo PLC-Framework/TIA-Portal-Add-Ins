@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -22,10 +21,11 @@ namespace BlockTemplate.Manifest.Parsing
         private static readonly string[] ValueKeys = { "id", "value" };
 
         /// <summary>
-        /// A TIA Portal major version, spelled one way only: <c>"020"</c> would be a second entry for
-        /// V20 and the one the executable never asks for. Codex's thirteenth review of stage 1.1.
+        /// A TIA Portal version as TIA names it, <c>20</c> or <c>21.1</c>, spelled one way only:
+        /// <c>"020"</c> would be a second entry for V20 and the one the executable never asks for, and
+        /// so would <c>"21.0"</c> for V21. Codex's thirteenth review of stage 1.1.
         /// </summary>
-        private static readonly Regex TiaMajor = new Regex("^[1-9][0-9]*$", RegexOptions.CultureInvariant);
+        private static readonly Regex TiaRelease = new Regex(@"^[1-9][0-9]*(\.[1-9][0-9]*)?\z", RegexOptions.CultureInvariant);
 
         /// <param name="taken">The variables' names, which a TIA version's value may not take too.</param>
         public static List<TiaVersion> Read(JsonProblems problems, JToken token, HashSet<string> taken)
@@ -47,7 +47,7 @@ namespace BlockTemplate.Manifest.Parsing
 
                 problems.Keys(entry, Keys, at);
 
-                string version = Major(problems, entry, at);
+                string version = Release(problems, entry, at);
                 if (version != null && !seen.Add(version))
                 {
                     problems.Add(entry["version"], at + ".version " + version + " is listed already.");
@@ -89,26 +89,23 @@ namespace BlockTemplate.Manifest.Parsing
             return versions;
         }
 
-        private static string Major(JsonProblems problems, JObject entry, string at)
+        private static string Release(JsonProblems problems, JObject entry, string at)
         {
             JToken token = entry["version"];
 
             if (ManifestJson.Absent(token))
             {
-                problems.Add(entry, at + " has no version: the TIA Portal major version, \"20\" or \"21\".");
+                problems.Add(entry, at + " has no version: the TIA Portal version in quotes, such as \"20\" or \"21.1\".");
                 return null;
             }
 
-            // A number is taken as written: Json.NET reads 020 as octal 16, which is not a TIA Portal.
-            string version = token.Type == JTokenType.String ? (string)token
-                           : token.Type == JTokenType.Integer ? problems.Literal(token) ?? Convert.ToString(((JValue)token).Value, CultureInfo.InvariantCulture)
-                           : null;
+            // In quotes only: it is a name and not a quantity, and a number would lose how it was
+            // written - 21.10 is 21.1 to JSON, and Json.NET reads 020 as octal 16.
+            string version = token.Type == JTokenType.String ? (string)token : null;
 
-            if (version != null && token.Type == JTokenType.Integer && !ExactNumbers.IsJsonNumber(version)) version = null;
-
-            if (version == null || !TiaMajor.IsMatch(version))
+            if (version == null || !TiaRelease.IsMatch(version))
             {
-                problems.Add(token, at + ".version must be a TIA Portal major version in digits, such as \"20\", with no leading zero.");
+                problems.Add(token, at + ".version must be a TIA Portal version in quotes, such as \"20\" or \"21.1\", with no leading zero and no \".0\".");
                 return null;
             }
 
