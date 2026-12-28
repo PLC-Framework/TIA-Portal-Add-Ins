@@ -16,7 +16,7 @@ namespace BlockTemplate.Manifest.Parsing
     {
         public const string Key = "generatedTypes";
 
-        private static readonly string[] Keys = { "id", "prefix", "suffix" };
+        private static readonly string[] Keys = { "name", "prefix", "suffix" };
 
         /// <param name="whole">
         /// Every entry gave an id. Only then can a sub-template no entry describes be called a stray:
@@ -25,7 +25,7 @@ namespace BlockTemplate.Manifest.Parsing
         public static List<GeneratedType> Read(JsonProblems problems, JToken token, IReadOnlyList<string> header, out bool whole)
         {
             List<GeneratedType> types = new List<GeneratedType>();
-            JArray array = problems.List(token, Key, "a list of { \"id\": ..., \"prefix\": ..., \"suffix\": ... }");
+            JArray array = problems.List(token, Key, "a list of { \"name\": ..., \"prefix\": ..., \"suffix\": ... }");
             whole = array != null || ManifestJson.Absent(token);
             if (array == null) return types;
 
@@ -44,7 +44,7 @@ namespace BlockTemplate.Manifest.Parsing
 
                 problems.Keys(entry, Keys, at);
 
-                string id = NameRules.FilePart(problems, entry, "id", at);
+                string id = NameRules.FilePart(problems, entry, "name", at);
 
                 // An id given twice is still an id that read: both entries name the same file, so no
                 // other file can be the one either meant, and a stray beside them is still said.
@@ -52,7 +52,7 @@ namespace BlockTemplate.Manifest.Parsing
                 if (id == null) whole = false;
                 else if (!seen.Add(id))
                 {
-                    problems.Add(entry["id"], at + ".id '" + id + "' names another type already.");
+                    problems.Add(entry["name"], at + ".name '" + id + "' names another type already.");
                     id = null;
                 }
 

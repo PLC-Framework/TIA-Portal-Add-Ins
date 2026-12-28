@@ -18,7 +18,7 @@ namespace BlockTemplate.Manifest.Parsing
         public const string Key = "tiaVersions";
 
         private static readonly string[] Keys = { "version", "variables" };
-        private static readonly string[] ValueKeys = { "id", "value" };
+        private static readonly string[] ValueKeys = { "name", "value" };
 
         /// <summary>
         /// A TIA Portal version as TIA names it, <c>20</c> or <c>21.1</c>, spelled one way only:
@@ -118,7 +118,7 @@ namespace BlockTemplate.Manifest.Parsing
         {
             List<TiaVersionVariable> values = new List<TiaVersionVariable>();
             named = new List<string>();
-            JArray array = problems.List(token, at + ".variables", "a list of { \"id\": ..., \"value\": ... }");
+            JArray array = problems.List(token, at + ".variables", "a list of { \"name\": ..., \"value\": ... }");
             if (array == null) return values;
 
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -131,15 +131,15 @@ namespace BlockTemplate.Manifest.Parsing
 
                 problems.Keys(entry, ValueKeys, where);
 
-                string id = NameRules.Word(problems, entry, "id", where);
+                string id = NameRules.Word(problems, entry, "name", where);
                 if (id != null && taken.Contains(id))
                 {
-                    problems.Add(entry["id"], where + ".id '" + id + "' is the name of a variable too: the template could not tell the two apart.");
+                    problems.Add(entry["name"], where + ".name '" + id + "' is the name of a variable too: the template could not tell the two apart.");
                     id = null;
                 }
                 else if (id != null && !seen.Add(id))
                 {
-                    problems.Add(entry["id"], where + ".id '" + id + "' is set already for this version.");
+                    problems.Add(entry["name"], where + ".name '" + id + "' is set already for this version.");
                     id = null;
                 }
 

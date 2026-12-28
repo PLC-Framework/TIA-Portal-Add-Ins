@@ -17,7 +17,7 @@ namespace BlockTemplate.Manifest.Parsing
     {
         public const string Key = "variables";
 
-        private static readonly string[] Keys = { "id", "type", "min", "max", "default" };
+        private static readonly string[] Keys = { "name", "type", "min", "max", "default" };
 
         /// <param name="names">
         /// Every id a variable took, whatever else was wrong with it - so a TIA value named alike is
@@ -30,7 +30,7 @@ namespace BlockTemplate.Manifest.Parsing
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             names = seen;
 
-            JArray array = problems.List(token, Key, "a list of { \"id\": ..., \"type\": ... }");
+            JArray array = problems.List(token, Key, "a list of { \"name\": ..., \"type\": ... }");
             if (array == null) return variables;
 
             for (int i = 0; i < array.Count; i++)
@@ -41,10 +41,10 @@ namespace BlockTemplate.Manifest.Parsing
 
                 problems.Keys(entry, Keys, at);
 
-                string id = NameRules.Word(problems, entry, "id", at);
+                string id = NameRules.Word(problems, entry, "name", at);
                 bool unique = id != null && seen.Add(id);
                 if (id != null && !unique)
-                    problems.Add(entry["id"], at + ".id '" + id + "' is another variable's already.");
+                    problems.Add(entry["name"], at + ".name '" + id + "' is another variable's already.");
 
                 TemplateVariableType? type = Type(problems, entry, at);
                 if (type == null) continue;
