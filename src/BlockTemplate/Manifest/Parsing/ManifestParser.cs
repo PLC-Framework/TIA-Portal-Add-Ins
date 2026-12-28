@@ -17,11 +17,12 @@ namespace BlockTemplate.Manifest.Parsing
     {
         private static readonly string[] Keys =
         {
-            HeaderSection.Key, TiaVersionsSection.Key, VariablesSection.Key, GeneratedTypesSection.Key
+            FormatSection.SchemaKey, FormatSection.VersionKey, HeaderSection.Key, TiaVersionsSection.Key, VariablesSection.Key, GeneratedTypesSection.Key
         };
 
         /// <summary>
-        /// The manifest as far as it reads - **null only when there is no object to read at all**.
+        /// The manifest as far as it reads - **null only when there is no object to read at all, or
+        /// it is written in another format**.
         /// What did read comes back beside the problems, because the reader holds the sub-templates
         /// against it: a missing one is worth saying on the same read as an unknown key, and Codex's
         /// fourth review of stage 1.1 found it waiting for the key to be fixed. It is never handed to
@@ -42,9 +43,11 @@ namespace BlockTemplate.Manifest.Parsing
             JObject top = root as JObject;
             if (top == null)
             {
-                said.Add(root, "The manifest must be an object: { \"header\": [...], \"variables\": [...], ... }.");
+                said.Add(root, "The manifest must be an object: { \"$schema\": \"...\", \"version\": 1, \"variables\": [...], ... }.");
                 return null;
             }
+
+            if (!FormatSection.Read(said, top)) return null;
 
             said.Keys(top, Keys, "the manifest");
 

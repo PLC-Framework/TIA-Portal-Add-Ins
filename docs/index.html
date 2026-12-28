@@ -48,6 +48,7 @@
               <tr><th>Rev.</th><th>Date</th><th>Change</th></tr>
             </thead>
             <tbody>
+              <tr><td>41</td><td>2026-12-28</td><td>A template's manifest says what it is written against: <code>$schema</code> and <code>version</code> are required, and its entries are named by <code>name</code>. The template engine also accepts TIA Portal <code>21.1</code>. No application uses it yet.</td></tr>
               <tr><td>40</td><td>2026-12-28</td><td>The scripts are laid out by who runs them: <code>scripts\installer\</code> holds the installer and the uninstaller, under the names the release archive gives them, and <code>scripts\release\</code> what only the development PC runs. The schema test moves to <code>tests\schemas\</code>.</td></tr>
               <tr><td>39</td><td>2026-12-28</td><td>The deployment sections say what the scripts do today: where the files staged in <code>bin\</code> go, and how the release archive finds its own.</td></tr>
               <tr><td>38</td><td>2026-12-27</td><td><strong>Import objects</strong> asks before importing a source that declares a block by its number, and a <code>TITLE</code> with a comment sign in it no longer hides the blocks after it.</td></tr>
@@ -1544,6 +1545,7 @@ From   E:\exports\adt                                        [...]
 │   │   └── JsonProblems.cs           problems at their line, and the shape questions every section asks
 │   └── Parsing/                      BlockTemplate.Manifest.Parsing - the parser, one reader per section
 │       ├── ManifestParser.cs         reads the JSON, checks the top, hands each section to its reader
+│       ├── FormatSection.cs          $schema and version, both required: a manifest in another format is not read
 │       ├── HeaderSection.cs · VariablesSection.cs · TiaVersionsSection.cs · GeneratedTypesSection.cs
 │       └── NameRules.cs              a word the template writes bare, and a file name's part
 ├── Reading/                          BlockTemplate.Reading - a template on disk
@@ -4684,6 +4686,7 @@ END_FUNCTION
               <tr><th>Rev.</th><th>Fecha</th><th>Cambio</th></tr>
             </thead>
             <tbody>
+              <tr><td>41</td><td>2026-12-28</td><td>El manifiesto de una plantilla dice con qué formato está escrito: <code>$schema</code> y <code>version</code> son obligatorios, y sus entradas se nombran con <code>name</code>. El motor de plantillas admite además TIA Portal <code>21.1</code>. Todavía no lo usa ninguna aplicación.</td></tr>
               <tr><td>40</td><td>2026-12-28</td><td>Los scripts se ordenan según quién los ejecuta: <code>scripts\installer\</code> contiene el instalador y el desinstalador, con los nombres que llevan en el archivo de versión, y <code>scripts\release\</code> lo que solo ejecuta el PC de desarrollo. La prueba del esquema pasa a <code>tests\schemas\</code>.</td></tr>
               <tr><td>39</td><td>2026-12-28</td><td>Las secciones de despliegue dicen lo que los scripts hacen hoy: adónde van los ficheros preparados en <code>bin\</code>, y cómo encuentra los suyos el paquete de versión.</td></tr>
               <tr><td>38</td><td>2026-12-27</td><td><strong>Import objects</strong> pregunta antes de importar una fuente que declara un bloque por su número, y un <code>TITLE</code> con un signo de comentario ya no esconde los bloques que lo siguen.</td></tr>
@@ -6180,6 +6183,7 @@ From   E:\exports\adt                                        [...]
 │   │   └── JsonProblems.cs           problems at their line, and the shape questions every section asks
 │   └── Parsing/                      BlockTemplate.Manifest.Parsing - the parser, one reader per section
 │       ├── ManifestParser.cs         reads the JSON, checks the top, hands each section to its reader
+│       ├── FormatSection.cs          $schema and version, both required: a manifest in another format is not read
 │       ├── HeaderSection.cs · VariablesSection.cs · TiaVersionsSection.cs · GeneratedTypesSection.cs
 │       └── NameRules.cs              a word the template writes bare, and a file name's part
 ├── Reading/                          BlockTemplate.Reading - a template on disk
