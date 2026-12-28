@@ -21,6 +21,9 @@ namespace BlockTemplate.Rendering
     ///   Reusing a context is what Scriban's one critical advisory needed, fixed in 7.0.0.
     /// - **The model is read-only**, with a writable scope on top where the template's own
     ///   assignments land: it may make <c>{{ x = 5 }}</c>, and may not change what the form said.
+    /// - **A text past Scriban's limit is an error**, 1,048,576 characters. By default Scriban cuts it
+    ///   there without a word, and a block missing its end would reach TIA Portal; cut inside a
+    ///   <c>capture</c>, the whole text came out empty. Measured on 7.5.0.
     /// </summary>
     internal static class ScribanText
     {
@@ -40,7 +43,9 @@ namespace BlockTemplate.Rendering
             {
                 StrictVariables = true,
                 EnableRelaxedMemberAccess = false,
-                TemplateLoader = null
+                TemplateLoader = null,
+                OnOutputLimit = ScriptLimitBehavior.Throw,
+                OnStringLimit = ScriptLimitBehavior.Throw
             };
 
             context.PushCulture(CultureInfo.InvariantCulture);
