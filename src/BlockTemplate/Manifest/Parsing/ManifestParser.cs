@@ -53,7 +53,7 @@ namespace BlockTemplate.Manifest.Parsing
 
             List<TemplateVariable> variables = VariablesSection.Read(said, top[VariablesSection.Key], out HashSet<string> names);
             List<TiaVersion> versions = TiaVersionsSection.Read(said, top[TiaVersionsSection.Key], names);
-            List<GeneratedType> types = GeneratedTypesSection.Read(said, top[GeneratedTypesSection.Key], variables, top[VariablesSection.Key], out typesWhole);
+            List<GeneratedType> types = GeneratedTypesSection.Read(said, top[GeneratedTypesSection.Key], top[VariablesSection.Key], out typesWhole);
 
             return new TemplateManifest(versions, variables, types);
         }

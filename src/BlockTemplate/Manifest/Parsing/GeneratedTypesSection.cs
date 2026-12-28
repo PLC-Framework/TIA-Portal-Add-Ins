@@ -19,17 +19,15 @@ namespace BlockTemplate.Manifest.Parsing
 
         private static readonly string[] Keys = { "name", "prefix", "suffix" };
 
-        /// <param name="variables">The variables that read, <c>name</c> to be among them.</param>
-        /// <param name="written">
-        /// The variables as the file has them: one called <c>name</c> that did not read has its own
-        /// problem said already, and is not missing.
+        /// <param name="variables">
+        /// The variables as the file has them, <c>name</c> to be among them: one that did not read
+        /// has its own problem said already, and is not missing.
         /// </param>
         /// <param name="whole">
         /// Every entry gave an id. Only then can a sub-template no entry describes be called a stray:
         /// otherwise it may be the one a broken entry meant.
         /// </param>
-        public static List<GeneratedType> Read(JsonProblems problems, JToken token, IReadOnlyList<TemplateVariable> variables,
-                                               JToken written, out bool whole)
+        public static List<GeneratedType> Read(JsonProblems problems, JToken token, JToken variables, out bool whole)
         {
             List<GeneratedType> types = new List<GeneratedType>();
             JArray array = problems.List(token, Key, "a list of { \"name\": ..., \"prefix\": ..., \"suffix\": ... }");
@@ -85,7 +83,7 @@ namespace BlockTemplate.Manifest.Parsing
                 if (id != null) types.Add(new GeneratedType(id, prefix ?? string.Empty, suffix ?? string.Empty));
             }
 
-            if (array.Count > 0) Named(problems, token, variables, written);
+            if (array.Count > 0) Named(problems, token, variables);
 
             return types;
         }
@@ -94,21 +92,28 @@ namespace BlockTemplate.Manifest.Parsing
         /// A type's name is <c>prefix + name + suffix</c>, so without a text variable <c>name</c>
         /// there is nothing to build it from. Spelled exactly so, as the template would read it.
         /// </summary>
-        private static void Named(JsonProblems problems, JToken token, IReadOnlyList<TemplateVariable> variables, JToken written)
+        private static void Named(JsonProblems problems, JToken token, JToken variables)
         {
             const string rule = Key + " are named prefix + " + TemplateNames.NameVariable + " + suffix, and ";
-            TemplateVariable name = variables.FirstOrDefault(v => v.Id == TemplateNames.NameVariable);
+            JObject name = (variables as JArray)?.OfType<JObject>().FirstOrDefault(IsName);
 
-            if (name != null && name.Type != TemplateVariableType.String)
-                problems.Add(token, rule + "the variable '" + TemplateNames.NameVariable + "' is not a string.");
-            else if (name == null && !Writes(written, TemplateNames.NameVariable))
+            if (name == null)
+            {
                 problems.Add(token, rule + "no variable is called '" + TemplateNames.NameVariable + "'.");
+                return;
+            }
+
+            // A type that spells none is said where it is written.
+            TemplateVariableType? type = VariablesSection.Spelled(name["type"]);
+            if (type.HasValue && type != TemplateVariableType.String)
+                problems.Add(token, rule + "the variable '" + TemplateNames.NameVariable + "' is not a string.");
         }
 
-        /// <summary>Whether any entry of <paramref name="variables"/> is called so, whatever else is wrong with it.</summary>
-        private static bool Writes(JToken variables, string name) =>
-            variables is JArray array &&
-            array.OfType<JObject>().Any(entry => entry["name"] is JToken said && said.Type == JTokenType.String && (string)said == name);
+        private static bool IsName(JObject variable)
+        {
+            JToken name = variable["name"];
+            return name?.Type == JTokenType.String && (string)name == TemplateNames.NameVariable;
+        }
 
         /// <summary>An optional string, empty when absent - or null, with the problem said, when it is not one.</summary>
         private static string Text(JsonProblems problems, JObject entry, string key, string at)

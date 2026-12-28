@@ -71,17 +71,23 @@ namespace BlockTemplate.Manifest.Parsing
                 return null;
             }
 
-            switch (token.Type == JTokenType.String ? (string)token : null)
+            TemplateVariableType? type = Spelled(token);
+            if (type == null) problems.Add(token, at + ".type must be list, boolean, integer, float or string, spelled so.");
+            return type;
+        }
+
+        /// <summary>The type a <c>type</c> key spells, or null when it spells none.</summary>
+        public static TemplateVariableType? Spelled(JToken token)
+        {
+            switch (token?.Type == JTokenType.String ? (string)token : null)
             {
                 case "list": return TemplateVariableType.List;
                 case "boolean": return TemplateVariableType.Boolean;
                 case "integer": return TemplateVariableType.Integer;
                 case "float": return TemplateVariableType.Float;
                 case "string": return TemplateVariableType.String;
+                default: return null;
             }
-
-            problems.Add(token, at + ".type must be list, boolean, integer, float or string, spelled so.");
-            return null;
         }
 
         private static TemplateVariable Variable(JsonProblems problems, JObject entry, string at, string id, TemplateVariableType type)
