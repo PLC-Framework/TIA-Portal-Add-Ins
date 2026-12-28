@@ -98,6 +98,7 @@ const mustFail = {
     "name starting with a digit":          variable({ name: "1x", type: "boolean" }),
     "name with a hyphen":                  variable({ name: "a-b", type: "boolean" }),
     "name with an accent":                 variable({ name: "año", type: "boolean" }),
+    "name ending in a line feed":          variable({ name: "x\n", type: "boolean" }),
     "name the template uses":              variable({ name: "types", type: "boolean" }),
     "name the template uses, any case":    variable({ name: "Uid", type: "boolean" }),
     "name Scriban keeps":                  variable({ name: "if", type: "boolean" }),

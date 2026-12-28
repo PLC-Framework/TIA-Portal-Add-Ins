@@ -32,7 +32,7 @@ namespace BlockTemplate.Manifest
         internal static readonly IReadOnlyList<string> Reserved = new[] { Types, Uid };
 
         /// <summary>A name a template can write bare - <c>{{ sensors }}</c>: a letter or _ first, then letters, digits and _.</summary>
-        internal static readonly Regex Word = new Regex("^[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant);
+        internal static readonly Regex Word = new Regex(@"^[A-Za-z_][A-Za-z0-9_]*\z", RegexOptions.CultureInvariant);
 
         /// <summary>
         /// How a template writes a generated type's name: <c>types.settings</c>, or
